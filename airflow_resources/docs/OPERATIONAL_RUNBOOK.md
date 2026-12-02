@@ -268,7 +268,6 @@ VALUES (242, 'UMCM', 'ODAG1', 'WKLY', 'BUCKET', 1, 'Behavioral Health', 1, '*', 
          JOIN REF_$ENV.BH_PROC_CODES c ON c.PROC_CD = a.PROC_CD AND c.ACT_IND = 1
          JOIN REF_$ENV.PROVIDER p ON p.PROV_ID = a.SVC_PROV_ID
          WHERE a.BTCH_ID = ''{batch_id}'' AND p.PROV_TY IN (''PSY'', ''LCSW'')');
--- no Rule_Sql_Txt: every case no earlier bucket took
 INSERT INTO {{META_DB}}.GOVT_RGLTRY_SamplingRule (Rule_ID, Project_Cd, Table_Nm, Run_Ty, Rule_Class_Cd, Seq_Nbr, Rule_Nm, Level_Nbr, Parent_Path_Txt, Quota_Cd)
 VALUES (243, 'UMCM', 'ODAG1', 'WKLY', 'BUCKET', 2, 'Other', 1, '*', 'REMAINDER');
 ```
