@@ -288,11 +288,11 @@ the source is never logged.
 ## Local version (command line)
 
 `local/` runs the same engine (imported from `airflow/sampling`) with a command line, for development, DEV rehearsal and admin work. Credentials
-come from `local/dev.env` (copy `dev.env.example`; gitignored) or the shell.
+come from `local/dev.env` (copy `dev.env.example` and fill in `TERADATA_*` and `SAMPLING_META_DB`; gitignored) or the shell.
 
 ```bash
 cd local
-cp dev.env.example dev.env          # fill in TERADATA_* and SAMPLING_META_DB
+cp dev.env.example dev.env
 pip install -r requirements.txt
 python run_sampling.py test-connection
 python run_sampling.py validate --project UMCM --check-sql
