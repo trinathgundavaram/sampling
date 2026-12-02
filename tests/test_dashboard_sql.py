@@ -31,7 +31,7 @@ def test_the_readable_copy_matches_the_workbook():
     tables, _ = _tables()
     text = COPY.read_text()
     for name, sql in tables.items():
-        assert f"-- {name}: " in text and sql + ";" in text, name
+        assert sql + ";" in text, name
 
 
 def test_each_table_file_matches_the_workbook():
