@@ -1,10 +1,23 @@
 # ODAG1 Sampling dashboard: build it from scratch in Tableau
 
-This guide builds the whole workbook by hand in Tableau Desktop: one data source with 16 tables, 13 parameters, 37 calculated fields, 32 worksheets and **6 dashboards**. Only the 6 dashboards are visible at the end: every worksheet is hidden, and the dashboards are linked by buttons and click actions.
+The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: one data source with 17 tables, 13 parameters, 37 calculated fields, 32 worksheets and **6 dashboards**. Every worksheet is hidden, so only the 6 dashboards show as tabs. This guide is what is inside it, step by step, so you can check it or build the same thing by hand.
+
+**Quick start: use the ready workbook**
+
+1. Pull the repository (Part 1, step 1) and open `ODAG1_Sampling_Dashboard.twb` in Tableau Desktop.
+2. Tableau asks you to sign in to Teradata. The file says `TERADATA_SERVER` instead of the real server name: click **Edit connection** (or go to the **Data Source** tab, click the Teradata connection, **Edit Connection...**), type the server, your user name and password, **Sign In**.
+3. Make it an extract and publish it (2.3).
+4. Add the click actions by hand (Part 7). The file has no actions, buttons or dynamic drop-down lists yet: those are easiest to add in Tableau.
+5. Optional: make the **Batch** and **GRE run** drop-downs list the values, and the report window move with today's date (Part 3, *Optional*).
+6. **File > Save**. Before putting it back in git, take the server name out (Part 8, step 11).
+
+If a sheet shows a red error after you sign in, open it (right-click the dashboard item, **Go to Sheet**) and compare its pills with Part 5.
+
+To build it yourself instead, follow every part in order.
 
 Nothing is created in Teradata: Tableau only reads. The sampling tables, the ODAG1 table and GOVT_RGLTRY_RequestControl are read from **HSLABBOSS**; the GRE rules engine tables from **HSABC_V**.
 
-Follow the parts in order and type every name exactly as written, because the calculated fields refer to fields and parameters by name.
+When building by hand, follow the parts in order and type every name exactly as written, because the calculated fields refer to fields and parameters by name.
 
 ## Contents
 
@@ -37,9 +50,9 @@ The dashboards:
    git -C C:\Script\frameworks\GOV_RGLTRY\Sampling pull
    ```
 
-2. Open `C:\Script\frameworks\GOV_RGLTRY\Sampling\airflow_resources\docs\tableau\custom_sql\`. Each of the 16 files holds one complete query: open it in Notepad, **Ctrl+A**, **Ctrl+C**, and paste it into Tableau.
+2. Open `C:\Script\frameworks\GOV_RGLTRY\Sampling\airflow_resources\docs\tableau\custom_sql\`. Each of the 17 files holds one complete query: open it in Notepad, **Ctrl+A**, **Ctrl+C**, and paste it into Tableau.
 3. Your Teradata user needs SELECT on **HSLABBOSS** and **HSABC_V**.
-4. Start Tableau Desktop, **File > New**, and save straight away (**File > Save As**, type **Tableau Workbook (*.twb)**) as `C:\Script\frameworks\GOV_RGLTRY\Sampling\airflow_resources\docs\tableau\ODAG1_Sampling_Dashboard_v2.twb`. Press **Ctrl+S** often.
+4. Building by hand: start Tableau Desktop, **File > New**, and save straight away (**File > Save As**, type **Tableau Workbook (*.twb)**) as `C:\Script\frameworks\GOV_RGLTRY\Sampling\airflow_resources\docs\tableau\ODAG1_Sampling_Dashboard_v2.twb`. Press **Ctrl+S** often.
 
 ## Part 2: The data source
 
@@ -47,32 +60,42 @@ The dashboards:
 
 1. On the Start page, **Connect > To a Server > Teradata** (under *More...* if not listed).
 2. Enter the server, your authentication, user name and password, **Sign In**.
-3. On the Data Source page, in **Database**, choose **HSLABBOSS**. Leave the connection **Live**.
+3. On the Data Source page, in **Database**, choose **HSLABBOSS**. Leave the connection **Live** while you add the tables; 2.3 turns it into an extract before you build any sheet.
 
-### 2.2 Add the 16 tables
+### 2.2 Add the 17 tables
 
-Every table is a Custom SQL query. The queries name their database in full, so the one connection reads HSLABBOSS and HSABC_V. For the first table, drag **New Custom SQL** (bottom of the left pane) onto the empty canvas. For every other one, drag **New Custom SQL** so it lands next to the table in *Drag onto*; Tableau draws a relationship line. Paste the file, **OK**, then rename the table (its drop-down arrow on the canvas, **Rename**). In **Edit Relationship**, pick the left field and the right field, keep **=**, and close.
+Every table is a Custom SQL query. The queries name their database in full, so the one connection reads HSLABBOSS and HSABC_V.
+
+For each row of the table below:
+
+1. Drag **New Custom SQL** (bottom of the left pane) onto the canvas. For the first table drop it on the empty canvas; for every other one drop it next to the table in *Drag onto*, so Tableau draws a relationship line to it.
+2. Paste the file, **OK**.
+3. **Rename the table straight away.** Tableau calls every Custom SQL table *Custom SQL Query*, then *Custom SQL Query1*, *Custom SQL Query2*... and those names are what you would see in the Data pane and in every calculated field. Click the table's drop-down arrow on the canvas (or right-click it), **Rename**, type the name from *Rename to* exactly, Enter. The table names in this guide (*Universe*, *Runs*, *ODAG1 data*...) are these names.
+4. In **Edit Relationship**, pick the left field and the right field, keep **=**, and close.
 
 | Step | File | Rename to | Drag onto | Relationship (left = right) |
 |---|---|---|---|---|
 | 1 | `01_Universe.sql` | Universe | the empty canvas | none, first table |
-| 2 | `02_Runs.sql` | Runs | Universe | `Smpl_Run_ID` = `Runs_Smpl_Run_ID` |
-| 3 | `04_Sample.sql` | Sample | Universe | `Case_Key` = `Smp_Case_Key` |
-| 4 | `06_Universe_risks_and_errors.sql` | Universe risks and errors | Universe | `Case_Key` = `DQ_Case_Key` |
-| 5 | `16_ODAG1_data.sql` | ODAG1 data | Universe | four pairs, see below |
-| 6 | `05_Run_figures.sql` | Run figures | Runs | `Runs_Smpl_Run_ID` = `Stat_Smpl_Run_ID` |
-| 7 | `07_Revalidation.sql` | Revalidation | Runs | `Runs_Smpl_Run_ID` = `Reval_Smpl_Run_ID` |
-| 8 | `09_Batches.sql` | Batches | Runs | `Runs_Smpl_Run_ID` = `Batch_Smpl_Run_ID` |
-| 9 | `10_Retention.sql` | Retention | Runs | `Model_Link` = `Retention_Link` |
-| 10 | `03_Rules.sql` | Rules | Run figures | `Stat_Rule_ID` = `Rule_ID` |
-| 11 | `08_Refinement.sql` | Refinement | Rules | `Rule_ID` = `Refine_Rule_ID` |
-| 12 | `11_GRE_rules.sql` | GRE rules | Runs | `Model_Link` = `GRE_Link` |
-| 13 | `12_GRE_results.sql` | GRE results | GRE rules | `GR_Rule_ID` = `GS_Rule_ID` |
-| 14 | `13_GRE_exceptions.sql` | GRE exceptions | GRE rules | `GR_Rule_ID` = `GX_Rule_ID` |
-| 15 | `15_GRE_rule_errors.sql` | GRE rule errors | GRE rules | `GR_Rule_ID` = `GE_Rule_ID` |
-| 16 | `14_GRE_rule_audit.sql` | GRE rule audit | GRE results | `GS_Run_ID` = `GA_Run_ID` |
+| 2 | `17_Selection.sql` | Selection | Universe | two pairs: `BTCH_ID` = `Sel_Run_Key` and `Case_Key` = `Sel_Case_Key` |
+| 3 | `02_Runs.sql` | Runs | Selection | `Smpl_Run_ID` = `Runs_Smpl_Run_ID` |
+| 4 | `04_Sample.sql` | Sample | Universe | `Case_Key` = `Smp_Case_Key` |
+| 5 | `06_Universe_risks_and_errors.sql` | Universe risks and errors | Universe | `Case_Key` = `DQ_Case_Key` |
+| 6 | `16_ODAG1_data.sql` | ODAG1 data | Universe | four pairs, see below |
+| 7 | `05_Run_figures.sql` | Run figures | Runs | `Runs_Smpl_Run_ID` = `Stat_Smpl_Run_ID` |
+| 8 | `07_Revalidation.sql` | Revalidation | Runs | `Runs_Smpl_Run_ID` = `Reval_Smpl_Run_ID` |
+| 9 | `09_Batches.sql` | Batches | Runs | `Runs_Smpl_Run_ID` = `Batch_Smpl_Run_ID` |
+| 10 | `10_Retention.sql` | Retention | Runs | `Model_Link` = `Retention_Link` |
+| 11 | `03_Rules.sql` | Rules | Run figures | `Stat_Rule_ID` = `Rule_ID` |
+| 12 | `08_Refinement.sql` | Refinement | Rules | `Rule_ID` = `Refine_Rule_ID` |
+| 13 | `11_GRE_rules.sql` | GRE rules | Runs | `Model_Link` = `GRE_Link` |
+| 14 | `12_GRE_results.sql` | GRE results | GRE rules | `GR_Rule_ID` = `GS_Rule_ID` |
+| 15 | `13_GRE_exceptions.sql` | GRE exceptions | GRE rules | `GR_Rule_ID` = `GX_Rule_ID` |
+| 16 | `15_GRE_rule_errors.sql` | GRE rule errors | GRE rules | `GR_Rule_ID` = `GE_Rule_ID` |
+| 17 | `14_GRE_rule_audit.sql` | GRE rule audit | GRE results | `GS_Run_ID` = `GA_Run_ID` |
 
-**ODAG1 data** (step 5) is the ODAG1 table itself, every row, version and pull (daily, weekly, monthly), plus a few helper columns and each pull's report period (`Odag1_Rpt_Start_Dt`, `Odag1_Rpt_End_Dt`, `Odag1_Rpt_Version`, `Odag1_Req_Dt`) from HSLABBOSS.GOVT_RGLTRY_RequestControl, matched on batch id and run type (project UMCM, table ODAG1). A pull with no RequestControl row has no report period. Its columns have the same names as Universe's, so Tableau shows them with ` (ODAG1 data)` after the name. That is expected for this table only. In **Edit Relationship** click **Add more fields** until there are four pairs:
+**Selection** (step 2) is the sampling engine's result for each weekly case: status, reason, bucket and run. Tableau links it to Universe by batch and case key, so Teradata never has to join the two big tables. In **Edit Relationship** click **Add more fields** to add the second pair. A universe case the engine did not look at has no Selection row; its `Sample_Status` shows as **Null**. To show it as *Not sampled*, right-click `Sample_Status` in the Data pane, **Aliases...**, set the alias of **Null** to `Not sampled`, OK. If Null is not listed there, right-click **Null** in any sheet's color legend instead, **Edit Alias...**, and type `Not sampled`.
+
+**ODAG1 data** (step 6) is the ODAG1 table itself, every row, version and pull (daily, weekly, monthly), plus a few helper columns and each pull's report period (`Odag1_Rpt_Start_Dt`, `Odag1_Rpt_End_Dt`, `Odag1_Rpt_Version`, `Odag1_Req_Dt`) from HSLABBOSS.GOVT_RGLTRY_RequestControl, matched on batch id and run type (project UMCM, table ODAG1). A pull with no RequestControl row has no report period. Its columns have the same names as Universe's, so Tableau shows them with ` (ODAG1 data)` after the name. That is expected for this table only. In **Edit Relationship** click **Add more fields** until there are four pairs:
 
 | Universe | ODAG1 data |
 |---|---|
@@ -81,18 +104,18 @@ Every table is a Custom SQL query. The queries name their database in full, so t
 | `SRC_DATA_KEY` | `SRC_DATA_KEY (ODAG1 data)` |
 | `AUTHZN_REVSN_NUM` | `AUTHZN_REVSN_NUM (ODAG1 data)` |
 
-Check after each table: click it and look at the grid at the bottom. Apart from ODAG1 data, no field name may end in brackets (for example `Stat_Run_Key (Runs)`). If one does, that table got the wrong query: its drop-down, **Edit Custom SQL Query**, paste the right file.
+Check after each table: its name on the canvas is the *Rename to* name, not *Custom SQL Query*. Click it and look at the grid at the bottom. Apart from ODAG1 data, no field name may end in brackets (for example `Stat_Run_Key (Runs)`). If one does, that table got the wrong query: its drop-down, **Edit Custom SQL Query**, paste the right file.
 
 The finished canvas:
 
 ```
-Universe ─┬─ Runs ─┬─ Run figures ── Rules ── Refinement
-          │        ├─ Revalidation
-          │        ├─ Batches
-          │        ├─ Retention
-          │        └─ GRE rules ─┬─ GRE results ── GRE rule audit
-          │                      ├─ GRE exceptions
-          │                      └─ GRE rule errors
+Universe ─┬─ Selection ── Runs ─┬─ Run figures ── Rules ── Refinement
+          │                     ├─ Revalidation
+          │                     ├─ Batches
+          │                     ├─ Retention
+          │                     └─ GRE rules ─┬─ GRE results ── GRE rule audit
+          │                                   ├─ GRE exceptions
+          │                                   └─ GRE rule errors
           ├─ Sample
           ├─ Universe risks and errors
           └─ ODAG1 data
@@ -104,71 +127,99 @@ Which table holds what:
 
 | Table | Holds |
 |---|---|
-| Universe | the current weekly ODAG1 universe, one row per case, with derived area, determination, timeliness, the engine's data checks and the sampling outcome |
+| Universe | the current weekly ODAG1 universe, one row per case, with derived area, determination, timeliness and the data checks |
+| Selection | the sampling outcome of each weekly case: status, exclusion and reason, bucket, priority and run |
 | Runs | one row per sampling run: status, counts, timings, reasons, delivery |
 | Sample | the selected cases with their bucket, weight and reason |
 | Run figures | targets, caps, candidates and selections per bucket and cap |
-| Universe risks and errors | one row per data issue the sampling engine found in the weekly universe |
+| Universe risks and errors | one row per data issue found in the weekly universe (10 row-level checks) |
 | Revalidation, Refinement, Batches, Retention | internal controls, framework batches and stored rows by year |
 | Rules | the sampling configuration |
 | GRE rules, GRE results, GRE exceptions, GRE rule audit, GRE rule errors | the rules engine: data validation rules for ODAG1 and ODAG1_FILE, results per rule and run, one exception per record per rule, runs, and rules that failed to run |
 | ODAG1 data | every row of the ODAG1 table with its report period, for requirement 1, the record drill-through and the universe pulls |
 
+
+### 2.3 Make it an extract and schedule the refresh
+
+The dashboards read an extract, a copy of the data that Tableau keeps in its own file. Teradata is then read once per refresh, one table at a time, instead of on every click.
+
+1. On the Data Source page, top right, choose **Extract**, then click **Edit** next to it.
+2. **Data Storage**: choose **Logical tables**. **Number of Rows**: **All rows**. Leave the filters empty. **OK**.
+3. Go to any sheet (Sheet 1). Tableau asks where to save the extract: save it in your Documents folder, not in the repository. The first extract reads 10 years and can take a while; let it finish.
+4. **Server > Publish Data Source > ODAG1 Sampling**. Choose the project; under **Authentication** choose **Embedded password**; tick **Update workbook to use the published data source**; **Publish**.
+5. On Tableau Server, open the published data source, **Extract Refreshes** tab, **New Extract Refresh**: **Full refresh**, the schedule you want (for example daily at 6 AM and 2 PM), **Create**.
+
+Why this does not run out of spool:
+
+- Every query reads one table, with no window functions, no cross join and no join between two big tables. The joins that used to run in Teradata (Universe to SampleSelection, Universe to the issue list) are now relationships, and Tableau does them inside the extract.
+- **Logical tables** makes Tableau pull each table with its own query, so no query joins the tables.
+- 10 years of ODAG1 is about 110 million rows (daily, weekly and monthly pulls). If the refresh of **ODAG1 data** alone still reports *No more spool space*, the query itself is fine but the answer is bigger than your Teradata user's spool limit: ask the DBA to raise spool for the account that refreshes the extract.
+
 ## Part 3: The parameters
 
-Go to **Sheet 1**. Four of the parameters take their starting value from a calculated field, so create those two fields first. In the Data pane click the arrow at the top, **Create Calculated Field...**, type the name, paste the formula, **OK**:
+Go to **Sheet 1**. In the Data pane click the arrow at the top, **Create Parameter...**, and create these 13.
 
-- **Latest batch** (uses Runs):
-
-  ```
-  { MAX([Run_Key]) }
-  ```
-
-- **Latest GRE run** (uses GRE results):
-
-  ```
-  { MAX([GS_Run_Key]) }
-  ```
-
-- **Ten years ago** (uses no table):
-
-  ```
-  { MAX(DATEADD('year', -10, TODAY())) }
-  ```
-
-- **Today** (uses no table):
-
-  ```
-  { MAX(TODAY()) }
-  ```
-
-Now create the parameters: Data pane arrow, **Create Parameter...**.
-
-| Name | Data type | Value when workbook opens | Allowable values | Settings |
+| Name | Data type | Current value | Allowable values | Settings |
 |---|---|---|---|---|
 | Alert threshold (% change) | Float | 0.2 | Range | Minimum 0, Maximum 1, Step size 0.05 |
 | Standard decision days | Integer | 14 | Range | Minimum 1, Maximum 60, Step size 1 |
 | Expedited decision days | Integer | 3 | Range | Minimum 1, Maximum 14, Step size 1 |
 | Delivery deadline hour (Friday, CT) | Integer | 15 | Range | Minimum 0, Maximum 23, Step size 1 |
 | Weekly target | Integer | 150 | Range | Minimum 1, Maximum 1000, Step size 1 |
-| Batch | String | Latest batch | List | When workbook opens, take the values from field **Run_Key** (Runs) |
-| GRE run | String | Latest GRE run | List | When workbook opens, take the values from field **GS_Run_Key** (GRE results) |
+| Batch | String | (leave empty) | All |  |
+| GRE run | String | (leave empty) | All |  |
 | Selected record | String | (leave empty) | All |  |
 | High-risk compliance flags | Integer | 3 | Range | Minimum 1, Maximum 20, Step size 1 |
-| Report from | Date | Ten years ago | All |  |
-| Report to | Date | Today | All |  |
+| Report from | Date | 1/1/2016 | All |  |
+| Report to | Date | 12/31/2036 | All |  |
 | Slice by | String | Run type | List | Type these values, one per row: Run type, Batch ID, Report period, Universe version, File name, Contract, PBP, FDR name, Determination type, Standard or expedited, Expedited processed as standard, Timeframe extension, Part B drug, Requester type, Med necessity denial, Service category, Status reason, Requesting provider type, Servicing provider type, CPT code, Request month, Determination month |
-| Then by | String | Report period | List | Same values as **Slice by** (on the Slice by parameter, copy them: **Add values from > Slice by** or type them) |
+| Then by | String | Report period | List | The same values as **Slice by** |
 
-For **Report from** and **Report to**: *Value when workbook opens* the calculated field **Ten years ago** / **Today**, *Allowable values* **All**. So the universe tab opens on the last 10 years and you can type any other dates.
-
-For **Batch** and **GRE run**: in *Value when workbook opens* pick the calculated field (**Latest batch**, **Latest GRE run**); under *Allowable values* choose **List**, then **When workbook opens** and pick the field named in the table. The drop-downs then always list the current batches and runs and open on the latest.
+**Batch** and **GRE run** empty means *the latest*: the **In batch** and **In GRE run** fields (Part 4) then show the latest batch or GRE run of each table. Type a batch id (for example `20261128_W`) or click a run (Part 7) to show another one.
 
 **Selected record** holds the record you click; the click actions fill it (Part 7). **High-risk compliance flags** is how many Compliance Flags make a record high risk (requirement 2.04 says *high volume* without a number; 3 is a starting value you can change on the dashboard).
 
+**Report from** and **Report to** start wide open (2016 to 2036), so the universe tab shows everything loaded, which is 10 years.
+
+**Optional: drop-down lists and a moving window.** After Part 4 has created **Latest batch**, **Latest GRE run**, **Ten years ago** and **Today**, you can edit the parameters (right-click, **Edit...**):
+
+- **Batch**: *Allowable values* **List**, **When workbook opens** pick `Run_Key`; *Value when workbook opens* **Latest batch**.
+- **GRE run**: *Allowable values* **List**, **When workbook opens** pick `GS_Run_Key`; *Value when workbook opens* **Latest GRE run**.
+- **Report from** / **Report to**: *Value when workbook opens* **Ten years ago** / **Today**.
+
+Then the Batch and GRE run controls list every batch and run, and the report window always starts at the last 10 years.
+
 ## Part 4: The calculated fields
 
-Create these in this order (later ones use earlier ones). A field that uses one table's columns only must stay that way; do not mix tables in one row-level formula.
+Create these in this order (later ones use earlier ones). A field that uses one table's columns only must stay that way; do not mix tables in one row-level formula. In the Data pane click the arrow at the top, **Create Calculated Field...**, type the name, paste the formula, **OK**.
+
+### Latest batch
+
+Uses Runs.
+
+```
+{ MAX([Run_Key]) }
+```
+
+### Latest GRE run
+
+Uses GRE results.
+
+```
+{ MAX([GS_Run_Key]) }
+```
+
+### Ten years ago
+
+```
+{ MAX(DATEADD('year', -10, TODAY())) }
+```
+
+### Today
+
+```
+{ MAX(TODAY()) }
+```
 
 ### Candidates
 
@@ -271,7 +322,7 @@ SUM(IF [Smp_Determination] = 'Denied' AND [Smp_OON_Ind] = 1 THEN 1 ELSE 0 END)
 Uses Universe.
 
 ```
-[BTCH_ID] = [Batch]
+IF [Batch] = '' THEN [BTCH_ID] = { FIXED : MAX([BTCH_ID]) } ELSE [BTCH_ID] = [Batch] END
 ```
 
 ### In batch (Sample)
@@ -279,7 +330,7 @@ Uses Universe.
 Uses Sample.
 
 ```
-[SMPL_RUN_KEY] = [Batch]
+IF [Batch] = '' THEN [SMPL_RUN_KEY] = { FIXED : MAX([SMPL_RUN_KEY]) } ELSE [SMPL_RUN_KEY] = [Batch] END
 ```
 
 ### In batch (Run figures)
@@ -287,7 +338,7 @@ Uses Sample.
 Uses Run figures.
 
 ```
-[Stat_Run_Key] = [Batch]
+IF [Batch] = '' THEN [Stat_Run_Key] = { FIXED : MAX([Stat_Run_Key]) } ELSE [Stat_Run_Key] = [Batch] END
 ```
 
 ### In batch (Issues)
@@ -295,7 +346,7 @@ Uses Run figures.
 Uses Universe risks and errors.
 
 ```
-[DQ_BTCH_ID] = [Batch]
+IF [Batch] = '' THEN [DQ_BTCH_ID] = { FIXED : MAX([DQ_BTCH_ID]) } ELSE [DQ_BTCH_ID] = [Batch] END
 ```
 
 ### In GRE run (results)
@@ -303,7 +354,7 @@ Uses Universe risks and errors.
 Uses GRE results.
 
 ```
-[GS_Run_Key] = [GRE run]
+IF [GRE run] = '' THEN [GS_Run_Key] = { FIXED : MAX([GS_Run_Key]) } ELSE [GS_Run_Key] = [GRE run] END
 ```
 
 ### In GRE run (exceptions)
@@ -311,7 +362,7 @@ Uses GRE results.
 Uses GRE exceptions.
 
 ```
-[GX_Run_Key] = [GRE run]
+IF [GRE run] = '' THEN [GX_Run_Key] = { FIXED : MAX([GX_Run_Key]) } ELSE [GX_Run_Key] = [GRE run] END
 ```
 
 ### Record key (Sample)
@@ -452,7 +503,7 @@ END
 
 Notes:
 
-- **In batch (...)** and **In GRE run (...)** are the filters behind the Batch and GRE run drop-downs. The sampling run key is the batch id, so one Batch value works for Universe, Sample, Run figures and the engine checks.
+- **In batch (...)** and **In GRE run (...)** are the filters behind the Batch and GRE run controls. When the parameter is empty they keep the latest batch or run of their own table. The sampling run key is the batch id, so one Batch value works for Universe, Sample, Run figures and the engine checks.
 - **Record key (...)**, `GX_Src_Data_Key` and `Src_Data_Key_Txt` are the same ODAG1 `SRC_DATA_KEY` written as text without a trailing `.0`, so a click on a case, an engine check or a GRE risk finds the ODAG1 rows.
 - **In report window** keeps a pull only when its whole report period is inside **Report from** to **Report to**. A pull with no report period in RequestControl is left out.
 - **Slice 1** and **Slice 2** turn the field named in **Slice by** / **Then by** into text, so one table can show any two ODAG1 fields. The value list of the parameters must match the WHEN names exactly.
@@ -465,6 +516,7 @@ General rules:
 
 - Drag fields from the **Data** pane; type the name in its search box to find it.
 - A plain name means the field as a dimension (blue). `SUM(x)` is the default for a measure. For `AVG`, `MIN`, `MAX`, `COUNTD`, right-click the pill, **Measure**, and pick it. `ATTR(x)`: right-click, **Attribute**.
+- `CNT(Src_Data_Key_Txt)` counts ODAG1 rows: drag `Src_Data_Key_Txt`, right-click the pill, **Measure > Count**.
 - A filter on a calculated True/False field: tick **True** only.
 - In lists, **Rows** take many fields; that is intended. Widen columns on the dashboard if text is cut.
 - Build the sheets in this order; each says which dashboard it goes on.
@@ -477,11 +529,12 @@ Tables: ODAG1 data. Also used on **1 Overview**.
 
 1. Create a new worksheet and rename its tab **Universe KPIs**.
 1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text** on the Marks card.
-1. On the **Measure Values** card (below Marks), drag every pill off, then drag in, in this order: `ODAG1 data (Count)`, `COUNTD(AUTHZN_ID (ODAG1 data))` (right-click the pill: **Measure > Count (Distinct)**), `COUNTD(BTCH_ID (ODAG1 data))` (right-click the pill: **Measure > Count (Distinct)**).
+1. On the **Measure Values** card (below Marks), drag every pill off, then drag in, in this order: `CNT(Src_Data_Key_Txt)`, `COUNTD(AUTHZN_ID (ODAG1 data))` (right-click the pill: **Measure > Count (Distinct)**), `COUNTD(BTCH_ID (ODAG1 data))` (right-click the pill: **Measure > Count (Distinct)**).
 1. Right-click each column header, **Edit Alias...**, and rename them: **Rows**, **Authorizations**, **Pulls**.
 1. Click **Text** on the Marks card, **...**, select all, font size **20**, **bold**, OK. Set **Fit** (toolbar) to **Entire View**.
 1. Drag `In report window` onto **Filters**, tick only **True**, OK.
 1. Drag `Odag1_Curr_Ind` onto **Filters**, tick only **Y**, OK.
+1. Drag `Odag1_Run_Ty` onto **Filters**, **All**, OK. Drag `BTCH_ID (ODAG1 data)` onto **Filters**, **All**, OK (the dashboard shows these two as drop-downs).
 1. Double-click the title and type: **Universe data (requirement 1), current ODAG1 rows**
 
 #### 5.2 Universe pulls
@@ -489,11 +542,12 @@ Tables: ODAG1 data. Also used on **1 Overview**.
 Tables: ODAG1 data.
 
 1. Create a new worksheet and rename its tab **Universe pulls**.
-1. **Rows:** drag, in this order, `Odag1_Run_Ty`, `BTCH_ID (ODAG1 data)`, `Odag1_Batch_Dt` (right-click the pill: **Exact Date**, then **Discrete**), `FILE_NM (ODAG1 data)`, `Odag1_Rpt_Start_Dt` (right-click the pill: **Exact Date**, then **Discrete**), `Odag1_Rpt_End_Dt` (right-click the pill: **Exact Date**, then **Discrete**), `Odag1_Rpt_Version`, `UNVRS_VRSN_CD (ODAG1 data)`, `MIN(Odag1_Determination_Dt)` (right-click the pill: **Measure > Minimum**, then right-click again: **Exact Date**, then **Discrete**), `MAX(Odag1_Determination_Dt)` (right-click the pill: **Measure > Maximum**, then right-click again: **Exact Date**, then **Discrete**).
-1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text**. On the **Measure Values** card drag every pill off, then drag in, in this order: `ODAG1 data (Count)`, `COUNTD(AUTHZN_ID (ODAG1 data))` (right-click the pill: **Measure > Count (Distinct)**).
-1. Right-click each column header, **Edit Alias...**: **Rows**, **Authorizations**.
+1. **Rows:** drag, in this order, `Odag1_Run_Ty`, `BTCH_ID (ODAG1 data)`, `Odag1_Batch_Dt` (right-click the pill: **Exact Date**, then **Discrete**), `FILE_NM (ODAG1 data)`, `Odag1_Rpt_Start_Dt` (right-click the pill: **Exact Date**, then **Discrete**), `Odag1_Rpt_End_Dt` (right-click the pill: **Exact Date**, then **Discrete**), `Odag1_Rpt_Version`, `UNVRS_VRSN_CD (ODAG1 data)`.
+1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text**. On the **Measure Values** card drag every pill off, then drag in, in this order: `CNT(Src_Data_Key_Txt)`, `COUNTD(AUTHZN_ID (ODAG1 data))` (right-click the pill: **Measure > Count (Distinct)**), `MIN(Odag1_Determination_Dt)` (right-click the pill: **Measure > Minimum**), `MAX(Odag1_Determination_Dt)` (right-click the pill: **Measure > Maximum**).
+1. Right-click each column header, **Edit Alias...**: **Rows**, **Authorizations**, **First determination**, **Last determination**.
 1. Drag `In report window` onto **Filters**, tick only **True**, OK.
 1. Drag `Odag1_Curr_Ind` onto **Filters**, tick only **Y**, OK.
+1. Drag `Odag1_Run_Ty` onto **Filters**, **All**, OK. Drag `BTCH_ID (ODAG1 data)` onto **Filters**, **All**, OK (the dashboard shows these two as drop-downs).
 1. Sort `BTCH_ID (ODAG1 data)`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Descending**, close.
 1. Double-click the title and type: **Universe pulls with their report period (click a pull to filter the table and rows; right-click to make it the sampling batch)**
 
@@ -505,12 +559,12 @@ Tables: ODAG1 data.
 1. **Columns:** `Slice 2`.
 1. **Rows:** drag, in this order, `Slice 1`.
 1. On the Marks card choose **Square**.
-1. Drag `ODAG1 data (Count)` onto **Color** on the Marks card.
-1. Drag `ODAG1 data (Count)` onto **Label** on the Marks card.
+1. Drag `CNT(Src_Data_Key_Txt)` onto **Color** on the Marks card.
+1. Drag `CNT(Src_Data_Key_Txt)` onto **Label** on the Marks card.
 1. Drag `COUNTD(AUTHZN_ID (ODAG1 data))` (right-click the pill: **Measure > Count (Distinct)**) onto **Tooltip** on the Marks card.
 1. Drag `In report window` onto **Filters**, tick only **True**, OK.
 1. Drag `Odag1_Curr_Ind` onto **Filters**, tick only **Y**, OK.
-1. **Analysis > Totals > Show Row Grand Totals** and **Show Column Grand Totals**.
+1. Drag `Odag1_Run_Ty` onto **Filters**, **All**, OK. Drag `BTCH_ID (ODAG1 data)` onto **Filters**, **All**, OK (the dashboard shows these two as drop-downs).
 1. Double-click the title and type: **Rows by the two fields you pick in Slice by and Then by (click a cell to filter the rows below)**
 
 #### 5.4 Every universe row
@@ -520,9 +574,10 @@ Tables: ODAG1 data.
 1. Create a new worksheet and rename its tab **Every universe row**.
 1. In the Data pane, under **ODAG1 data**, click the first column (`BTCH_ID (ODAG1 data)`), then **Shift+click** the last original column of the table (the one just above `Src_Data_Key_Txt`). Drag the whole selection onto **Rows**: **Add all members**.
 1. Drag `Odag1_Run_Ty`, `Odag1_Rpt_Start_Dt`, `Odag1_Rpt_End_Dt` and `Src_Data_Key_Txt` to the front of **Rows**, in that order (dates: right-click, **Exact Date**, **Discrete**).
-1. Drag `ODAG1 data (Count)` onto **Text** on the Marks card.
+1. Drag `CNT(Src_Data_Key_Txt)` onto **Text** on the Marks card.
 1. Drag `In report window` onto **Filters**, tick only **True**, OK.
 1. Drag `Odag1_Curr_Ind` onto **Filters**, tick only **Y**, OK.
+1. Drag `Odag1_Run_Ty` onto **Filters**, **All**, OK. Drag `BTCH_ID (ODAG1 data)` onto **Filters**, **All**, OK (the dashboard shows these two as drop-downs).
 1. Double-click the title and type: **Every current ODAG1 row and column in the report window**
 
 ### Sheets for 3 Universe risks and errors
@@ -537,6 +592,7 @@ Tables: GRE exceptions. Also used on **1 Overview**.
 1. Right-click each column header, **Edit Alias...**, and rename them: **Risks and errors**, **Records**, **High-risk records**, **Open**, **Rules hit**.
 1. Click **Text** on the Marks card, **...**, select all, font size **20**, **bold**, OK. Set **Fit** (toolbar) to **Entire View**.
 1. Drag `In GRE run (exceptions)` onto **Filters**, tick only **True**, OK.
+1. Drag `GX_Batch` onto **Filters**, **All**, OK.
 1. Double-click the title, type `Universe risks and errors, GRE run` and a space, then click **Insert > Parameters.GRE run**, OK.
 
 #### 5.6 Results by type
@@ -550,6 +606,7 @@ Tables: GRE exceptions.
 1. Drag `GX_Severity` onto **Color** on the Marks card.
 1. Drag `SUM(GX_Exception_Cnt)` onto **Label** on the Marks card.
 1. Drag `In GRE run (exceptions)` onto **Filters**, tick only **True**, OK.
+1. Drag `GX_Batch` onto **Filters**, **All**, OK.
 1. Double-click the title and type: **By result type (Compliance Flag, Data Validation Error, Timeliness) and category**
 
 #### 5.7 GRE results by rule
@@ -584,8 +641,8 @@ Tables: GRE exceptions.
 1. Drag `GX_Rule_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**) onto **Detail** on the Marks card.
 1. Drag `ATTR(GX_Business_Rule)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
 1. Drag `In GRE run (exceptions)` onto **Filters**, tick only **True**, OK.
+1. Drag `GX_Batch` onto **Filters**, **All**, OK.
 1. Sort `Risk order`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Descending**, close.
-1. Right-click the `Risk order` pill and untick **Show Header** (it only sets the order).
 1. Double-click the title and type: **Risks and errors by record, highest risk first (click a row to open the ODAG1 record)**
 
 #### 5.9 ODAG1 record
@@ -595,7 +652,7 @@ Tables: ODAG1 data. Also used on **4 Weekly sample**.
 1. Create a new worksheet and rename its tab **ODAG1 record**.
 1. In the Data pane, under **ODAG1 data**, click the first column (`BTCH_ID (ODAG1 data)`), then **Shift+click** the last original column of the table (the one just above `Src_Data_Key_Txt`). Drag the whole selection onto **Rows**. Tableau asks whether to add all of them: **Add all members**. These are every column of the ODAG1 table.
 1. Drag `Src_Data_Key_Txt` and `Odag1_Run_Ty` to the front of **Rows** so the key and pull type show first.
-1. Drag `ODAG1 data (Count)` onto **Text** on the Marks card.
+1. Drag `CNT(Src_Data_Key_Txt)` onto **Text** on the Marks card.
 1. Drag `Selected record row` onto **Filters**, tick only **True**, OK.
 1. Double-click the title, type `ODAG1 record` and a space, then click **Insert > Parameters.Selected record** and type `: every version and every pull`, OK.
 
@@ -708,21 +765,20 @@ Tables: Sample.
 
 #### 5.18 Engine checks
 
-Tables: Universe risks and errors.
+Tables: Universe risks and errors, Selection.
 
 1. Create a new worksheet and rename its tab **Engine checks**.
-1. **Rows:** drag, in this order, `Severity_Txt`, `Issue_Txt`, `Record key (Issues)`, `DQ_AUTHZN_ID`, `Column_Nm`, `Value_Txt`, `DQ_Functional_Area`, `DQ_Determination`, `DQ_Sample_Status`.
+1. **Rows:** drag, in this order, `Severity_Txt`, `Issue_Txt`, `Record key (Issues)`, `DQ_AUTHZN_ID`, `Column_Nm`, `Value_Txt`, `DQ_Functional_Area`, `DQ_Determination`, `Sample_Status`.
 1. On the Marks card choose **Text**.
 1. Drag `SUM(Issue_Cnt)` onto **Text** on the Marks card.
 1. Drag `In batch (Issues)` onto **Filters**, tick only **True**, OK.
-1. **Analysis > Totals > Add All Subtotals** and **Show Column Grand Totals**, so each issue type shows its count.
 1. Double-click the title and type: **Checks the sampling engine ran on the weekly universe (click a row to open its ODAG1 record below)**
 
 ### Sheets for 5 Sample metrics and CPT trends
 
 #### 5.19 Universe funnel
 
-Tables: Universe.
+Tables: Universe, Selection.
 
 1. Create a new worksheet and rename its tab **Universe funnel**.
 1. **Columns:** `SUM(Case_Cnt)`.
@@ -735,7 +791,7 @@ Tables: Universe.
 
 #### 5.20 Universe by area
 
-Tables: Universe.
+Tables: Universe, Selection.
 
 1. Create a new worksheet and rename its tab **Universe by area**.
 1. **Columns:** `Determination`.
@@ -753,7 +809,7 @@ Tables: Universe.
 
 #### 5.21 Top CPT codes
 
-Tables: Universe.
+Tables: Universe, Selection.
 
 1. Create a new worksheet and rename its tab **Top CPT codes**.
 1. **Columns:** `SUM(Case_Cnt)`.
@@ -823,11 +879,9 @@ Tables: Sample. Also used on **1 Overview**.
 Tables: Universe risks and errors.
 
 1. Create a new worksheet and rename its tab **Engine check trends**.
-1. **Columns:** `WEEK(DQ_Batch_Dt)` (right-click the pill and choose **More > Week Number** and then **Continuous**).
-1. **Rows:** `SUM(Issue_Cnt)` (one below the other).
-1. On the Marks card choose **Line** on the **All** tab.
-1. On the Marks tab for `SUM(Issue_Cnt)`, choose **Bar** and drag `Severity_Txt` onto **Color**.
-1. Change calculations (the ones with a triangle) compute **Table (across)**, which is the default; leave it.
+1. **Columns:** `WEEK(DQ_Batch_Dt)` (right-click the pill and choose the second **Week Number** (Week 5, 2015)).
+1. **Rows:** `SUM(Issue_Cnt)`.
+1. On the Marks card choose **Bar** and drag `Severity_Txt` onto **Color**.
 1. Double-click the title and type: **Engine checks by week**
 
 ### Sheets for 6 Operations and configuration
@@ -910,26 +964,17 @@ Each dashboard is **1600** wide and **1000** high, except **3 Universe risks and
 3. At the bottom of the Dashboard pane click **Floating**, so every item can be placed exactly.
 4. Drag each item in, then on the **Layout** tab type its **Position** (x, y) and **Size** (w, h).
 5. Each sheet: on its title bar arrow choose **Fit > Entire View** for KPIs and charts, **Fit > Fit Width** for lists.
-6. A sheet can sit on more than one dashboard (for example **ODAG1 record**, the KPI rows and some trends): drag the same sheet in again.
+6. **Batch** and **GRE run** show as a box you type in until you make them lists (Part 3, *Optional*); empty means the latest.
+7. A sheet can sit on more than one dashboard (for example **ODAG1 record**, the KPI rows and some trends): drag the same sheet in again.
 
-Every dashboard has the same header row: a title on the left and a button for each of the other five dashboards.
+Every dashboard has the same header: a text object at x **10**, y **0**, w **1580**, h **50** with the dashboard name *(size 16, bold)* on the first line and what it covers *(size 9)* on the second.
 
-| Item | x | y | w | h |
-|---|---|---|---|---|
-| Text object: the title and what it covers | 10 | 0 | 600 | 50 |
-| Navigation button 1 | 620 | 8 | 186 | 36 |
-| Navigation button 2 | 816 | 8 | 186 | 36 |
-| Navigation button 3 | 1012 | 8 | 186 | 36 |
-| Navigation button 4 | 1208 | 8 | 186 | 36 |
-| Navigation button 5 | 1404 | 8 | 186 | 36 |
-
-Navigation buttons: drag **Navigation** from *Objects*. Click the button's arrow, **Edit Button...**: *Navigate to* the dashboard, *Button Style* **Text**, *Title* the dashboard name, OK. Each dashboard gets one button for each of the others, in the order 1 to 6. In Desktop, **Alt+click** a button to follow it while editing.
+You move between dashboards with the tabs at the top (in Desktop, and on Tableau Server when you publish with **Show Sheets as Tabs** ticked). If you want buttons as well, drag **Navigation** from *Objects* into the header, **Edit Button...**, *Navigate to* the dashboard; the ready workbook has none.
 
 ### 1 Overview
 
 Size **1600 x 1000**. Text object (two lines): **1 Overview** *(size 16, bold)* / *Everything together: the universe (requirement 1), its risks and errors (requirement 2) and the weekly sample (requirement 4), with trends.* *(size 9)*
 
-Buttons: **2 Universe data**, **3 Universe risks and errors**, **4 Weekly sample**, **5 Sample metrics and CPT trends**, **6 Operations and configuration**.
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
@@ -951,7 +996,6 @@ Controls: select any sheet on the dashboard, its arrow (**More options**), **Par
 
 Size **1600 x 1000**. Text object (two lines): **2 Universe data** *(size 16, bold)* / *Requirement 1 (1.01 to 1.03): every current ODAG1 row for up to 10 years, by run type, batch and report period, sliced by any two fields.* *(size 9)*
 
-Buttons: **1 Overview**, **3 Universe risks and errors**, **4 Weekly sample**, **5 Sample metrics and CPT trends**, **6 Operations and configuration**.
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
@@ -977,7 +1021,6 @@ Filter card `BTCH_ID (ODAG1 data)`: select the sheet **Universe pulls**, its arr
 
 Size **1600 x 1400**. Text object (two lines): **3 Universe risks and errors** *(size 16, bold)* / *Requirement 2 (2.01 to 2.06): GRE rule results, risks and errors by rule, result type, category, risk and priority, the full ODAG1 record, GRE runs, errors and rules.* *(size 9)*
 
-Buttons: **1 Overview**, **2 Universe data**, **4 Weekly sample**, **5 Sample metrics and CPT trends**, **6 Operations and configuration**.
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
@@ -1003,7 +1046,6 @@ Filter card `GX_Batch`: select the sheet **Risk trends**, its arrow, **Filters**
 
 Size **1600 x 1000**. Text object (two lines): **4 Weekly sample** *(size 16, bold)* / *Requirement 4 (4.01, 4.03): the weekly sample, prioritized cases, functional area, clinical auditor, the engine's universe checks and 10.02 targets and caps.* *(size 9)*
 
-Buttons: **1 Overview**, **2 Universe data**, **3 Universe risks and errors**, **5 Sample metrics and CPT trends**, **6 Operations and configuration**.
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
@@ -1023,7 +1065,6 @@ Controls: select any sheet on the dashboard, its arrow (**More options**), **Par
 
 Size **1600 x 1000**. Text object (two lines): **5 Sample metrics and CPT trends** *(size 16, bold)* / *Requirements 4 and 7 (4.01, 4.02, 7.02 to 7.04): universe to sample, CPT codes and their trends, aberrations over the alert threshold.* *(size 9)*
 
-Buttons: **1 Overview**, **2 Universe data**, **3 Universe risks and errors**, **4 Weekly sample**, **6 Operations and configuration**.
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
@@ -1047,7 +1088,6 @@ Controls: select any sheet on the dashboard, its arrow (**More options**), **Par
 
 Size **1600 x 1000**. Text object (two lines): **6 Operations and configuration** *(size 16, bold)* / *Requirements 3, 6, 8, 9 and 10: runs on schedule, batches, revalidation and sign-off, refinement, 10-year retention and the sampling configuration.* *(size 9)*
 
-Buttons: **1 Overview**, **2 Universe data**, **3 Universe risks and errors**, **4 Weekly sample**, **5 Sample metrics and CPT trends**.
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
@@ -1065,7 +1105,7 @@ Controls: select any sheet on the dashboard, its arrow (**More options**), **Par
 
 ## Part 7: The actions (links between sheets)
 
-Open each dashboard, **Dashboard > Actions...**, **Add Action**, and create the actions listed for it. *Run on* **Select** fires on a click; **Menu** puts a link in the tooltip menu (right-click or hover a mark).
+The ready workbook has no actions yet: add them by hand. Open each dashboard, **Dashboard > Actions...**, **Add Action**, and create the actions listed for it. *Run on* **Select** fires on a click; **Menu** puts a link in the tooltip menu (right-click or hover a mark).
 
 - **Change Parameter**: *Source sheets* the sheet, *Target parameter*, *Source field*, *Aggregation* **None**, *Clearing the selection will* **Keep current value**.
 - **Go to Sheet**: *Source sheets* the sheet, *Target sheet* the dashboard.
@@ -1113,9 +1153,9 @@ The drill-through needs the ODAG1 GRE rules to list `SRC_DATA_KEY` in `src_key_c
 
 ## Part 8: Hide the sheets and check
 
-1. Right-click each dashboard tab, **Hide All Sheets**. Only the 6 dashboards remain as tabs; the sheets are still in the workbook (right-click a dashboard item, **Go to Sheet** to edit one).
+1. Right-click each dashboard tab, **Hide All Sheets** (already done in the ready workbook). Only the 6 dashboards remain as tabs; the sheets are still in the workbook (right-click a dashboard item, **Go to Sheet** to edit one).
 2. Drag the dashboard tabs into the order 1 to 6 and save.
-3. Open **1 Overview**: the three KPI rows and trends show data. Click a KPI row: its dashboard opens.
+3. Open **1 Overview**: the three KPI rows and trends show data. Click a KPI row: its dashboard opens (once the Part 7 actions are added).
 4. Open **2 Universe data**: the KPIs show the last 10 years of current rows. Change **Run type** and the report dates: every sheet changes. Change **Slice by** and **Then by**: the table changes. Click a cell: the rows below filter.
 5. Open **3 Universe risks and errors**, pick a GRE run, click a risk: the ODAG1 record changes. Click a rule in *GRE results by rule*: the list filters to it.
 6. Open **4 Weekly sample**: the KPIs show the latest batch. Click a case: its ODAG1 rows show at the bottom.
@@ -1123,10 +1163,10 @@ The drill-through needs the ODAG1 GRE rules to list `SRC_DATA_KEY` in `src_key_c
 8. Open **6 Operations and configuration**, click a run in the run log, then open **4 Weekly sample**: it shows that batch.
 9. If a sheet shows a red error, open it (**Go to Sheet**) and check its pills against Part 5. If the GRE sheets are empty, check that HSABC_V has rows whose rule_group starts with ODAG1, and that the GRE run drop-down holds a run. If the universe tab is empty, check that RequestControl has rows for project UMCM, table ODAG1, with report dates in the window.
 10. **File > Save**, close Tableau, and open the file again to make sure it opens cleanly.
-11. Before putting the workbook in git, take the server name out (PowerShell):
+11. Before putting the workbook in git, save it over `ODAG1_Sampling_Dashboard.twb` and take the server name out (PowerShell):
 
     ```
-    $f = "C:\Script\frameworks\GOV_RGLTRY\Sampling\airflow_resources\docs\tableau\ODAG1_Sampling_Dashboard_v2.twb"; (Get-Content $f -Raw) -replace "server='[^']*'", "server='TERADATA_SERVER'" | Set-Content $f -Encoding utf8
+    $f = "C:\Script\frameworks\GOV_RGLTRY\Sampling\airflow_resources\docs\tableau\ODAG1_Sampling_Dashboard.twb"; (Get-Content $f -Raw) -replace "server='[^']*'", "server='TERADATA_SERVER'" -replace 'server="[^"]*"', 'server="TERADATA_SERVER"' | Set-Content $f -Encoding utf8
     ```
 
 ## Part 9: What each requirement uses

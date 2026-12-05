@@ -4,19 +4,26 @@ from pathlib import Path
 
 DOCS = Path(__file__).parent.parent / "airflow_resources" / "docs" / "tableau"
 TWB = DOCS / "ODAG1_Sampling_Dashboard.twb"
-COPY = DOCS / "ODAG1_dashboard_custom_sql.sql"
+SQL = DOCS / "custom_sql"
+TABLE_NAMES = {"01": "Universe", "02": "Runs", "03": "Rules", "04": "Sample", "05": "Run figures",
+               "06": "Universe risks and errors", "07": "Revalidation", "08": "Refinement", "09": "Batches",
+               "10": "Retention", "11": "GRE rules", "12": "GRE results", "13": "GRE exceptions",
+               "14": "GRE rule audit", "15": "GRE rule errors", "16": "ODAG1 data", "17": "Selection"}
+
+
+def _root():
+    return ET.parse(TWB).getroot()
 
 
 def _tables():
-    root = ET.parse(TWB).getroot()
-    ds = next(d for d in root.iter("datasource") if d.get("name") == "federated.odag1_sampling")
+    ds = next(d for d in _root().iter("datasource") if d.get("name") == "federated.odag1_sampling")
     graph = next(e for e in ds if e.tag.endswith("object-graph"))
     return {o.get("caption"): o.find("properties/relation").text for o in graph.iter("object")}, ds
 
 
 def test_custom_sql_has_no_angle_brackets():
-    tables, _ = _tables()
-    found = {name: sorted(set(re.findall(r"[<>]", sql))) for name, sql in tables.items() if re.search(r"[<>]", sql)}
+    found = {f.name: sorted(set(re.findall(r"[<>]", f.read_text()))) for f in SQL.glob("*.sql")
+             if re.search(r"[<>]", f.read_text())}
     assert not found, found
 
 
@@ -27,19 +34,32 @@ def test_every_copy_of_a_table_sql_is_the_same():
             assert rel.text == tables[rel.get("name")], rel.get("name")
 
 
-def test_the_readable_copy_matches_the_workbook():
+def test_each_table_file_is_a_named_table_in_the_workbook():
     tables, _ = _tables()
-    text = COPY.read_text()
-    for name, sql in tables.items():
-        assert sql + ";" in text, name
-
-
-def test_each_table_file_matches_the_workbook():
-    tables, _ = _tables()
-    files = sorted(f for f in (DOCS / "custom_sql").glob("*.sql") if int(f.name[:2]) <= 10)
-    assert [f.stem.split("_", 1)[1].replace("_", " ") for f in files] == list(tables)
+    files = sorted(SQL.glob("*.sql"))
+    assert len(files) == 17 and len(tables) == 17
     for f in files:
-        assert f.read_text() == tables[f.stem.split("_", 1)[1].replace("_", " ")] + "\n", f.name
+        assert f.read_text().strip() == tables[TABLE_NAMES[f.name[:2]]].strip(), f.name
+
+
+def test_every_relationship_joins_two_tables_on_their_own_fields():
+    _, ds = _tables()
+    graph = next(e for e in ds if e.tag.endswith("object-graph"))
+    ids = {o.get("id"): o.get("caption") for o in graph.iter("object")}
+    owner = {m.findtext("local-name"): m.findtext("parent-name")[1:-1]
+             for m in ds.find("connection").find("metadata-records")}
+    rels = graph.find("relationships").findall("relationship")
+    assert len(rels) == 16
+    linked = set()
+    for r in rels:
+        a = ids[r.find("first-end-point").get("object-id")]
+        b = ids[r.find("second-end-point").get("object-id")]
+        linked |= {a, b}
+        for eq in r.iter("expression"):
+            if eq.get("op") == "=":
+                left, right = (e.get("op") for e in eq)
+                assert owner[left] == a and owner[right] == b, (a, b, left, right)
+    assert linked == set(ids.values())
 
 
 def test_every_field_is_mapped_to_its_table():
@@ -52,24 +72,84 @@ def test_every_field_is_mapped_to_its_table():
         assert maps[m.findtext("local-name")] == f"{m.findtext('parent-name')}.[{m.findtext('remote-name')}]"
 
 
-def test_gre_files_have_unique_columns_and_no_angle_brackets():
+def test_the_workbook_has_every_sheet_dashboard_parameter_and_calculation():
+    root = _root()
+    params = next(d for d in root.iter("datasource") if d.get("name") == "Parameters")
+    _, ds = _tables()
+    calcs = [c for c in ds.findall("column") if c.find("calculation") is not None]
+    sheets = [w.get("name") for w in root.find("worksheets")]
+    assert len(params.findall("column")) == 13
+    assert len(calcs) == 37
+    assert len(sheets) == 32
+    assert [d.get("name") for d in root.find("dashboards")] == [
+        "1 Overview", "2 Universe data", "3 Universe risks and errors", "4 Weekly sample",
+        "5 Sample metrics and CPT trends", "6 Operations and configuration"]
+    on_dashboards = {z.get("name") for d in root.find("dashboards") for z in d.iter("zone")
+                     if z.get("name") and z.get("type") is None}
+    assert on_dashboards == set(sheets)
+    assert {w.get("name") for w in root.find("windows") if w.get("hidden") == "true"} == set(sheets)
+
+
+def test_calculations_only_use_fields_calculations_and_parameters_that_exist():
+    root = _root()
+    _, ds = _tables()
+    names = {c.get("name") for c in ds.findall("column")} | {m.get("key") for m in ds.find("connection").find("cols")}
+    params = {c.get("name") for c in next(d for d in root.iter("datasource") if d.get("name") == "Parameters")}
+    for c in ds.findall("column"):
+        calc = c.find("calculation")
+        if calc is None:
+            continue
+        formula = re.sub(r"'[^']*'", "''", calc.get("formula"))
+        for p in re.findall(r"\[Parameters\]\.(\[[^\]]+\])", formula):
+            assert p in params, (c.get("caption"), p)
+        for ref in re.findall(r"\[[^\[\]]+\]", re.sub(r"\[Parameters\]\.\[[^\]]+\]", "", formula)):
+            assert ref in names, (c.get("caption"), ref)
+
+
+def test_the_workbook_keeps_the_server_name_out():
+    text = TWB.read_text()
+    assert 'server="TERADATA_SERVER"' in text
+    assert "hstntd" not in text.lower()
+
+
+def test_the_big_tables_read_one_table_with_no_join_window_or_cross_join():
+    for name in ("01_Universe.sql", "06_Universe_risks_and_errors.sql", "17_Selection.sql"):
+        text = (SQL / name).read_text().upper()
+        assert " JOIN " not in text and " OVER " not in text and "SYS_CALENDAR" not in text, name
+        assert len(set(re.findall(r"FROM (HSLABBOSS\.\w+)", text))) == 1, name
+
+
+def test_universe_and_selection_share_the_relationship_keys():
+    universe = (SQL / "01_Universe.sql").read_text()
+    selection = (SQL / "17_Selection.sql").read_text()
+    for field in ("t.BTCH_ID", "AS Case_Key"):
+        assert field in universe, field
+    for field in ("AS Sel_Run_Key", "AS Sel_Case_Key", "AS Sample_Status", "AS Exclusion_Check", "x.Selected_Ind",
+                  "AS Smpl_Run_ID"):
+        assert field in selection, field
+
+
+def test_risks_has_one_branch_per_row_level_issue():
+    text = (SQL / "06_Universe_risks_and_errors.sql").read_text()
+    assert text.count("\nUNION ALL\n") == 9
+    assert "DQ_Sample_Status" not in text
+
+
+def test_gre_files_have_unique_columns():
     names = []
-    for f in sorted((DOCS / "custom_sql").glob("*_GRE_*.sql")):
-        text = f.read_text()
-        assert not re.search(r"[<>]", text), f.name
-        names += re.findall(r" AS (G[A-Z]*_\w+)\b", text.split("\nFROM ")[0])
+    for f in sorted(SQL.glob("*_GRE_*.sql")):
+        names += re.findall(r" AS (G[A-Z]*_\w+)\b", f.read_text().split("\nFROM ")[0])
     assert len(names) == 112
     assert len(names) == len(set(n.upper() for n in names))
 
 
-def test_odag1_data_file_has_the_record_key_and_no_angle_brackets():
-    text = (DOCS / "custom_sql" / "16_ODAG1_data.sql").read_text()
-    assert not re.search(r"[<>]", text)
+def test_odag1_data_file_has_the_record_key():
+    text = (SQL / "16_ODAG1_data.sql").read_text()
     assert "AS Src_Data_Key_Txt" in text and "HSLABBOSS.SDO_GOVT_RGLTRY_CLNCL_AUD_UM_AUTHZN_ODAG1 o" in text
 
 
 def test_odag1_data_file_takes_report_dates_from_request_control():
-    text = (DOCS / "custom_sql" / "16_ODAG1_data.sql").read_text()
+    text = (SQL / "16_ODAG1_data.sql").read_text()
     assert "LEFT JOIN (" in text and "FROM HSLABBOSS.GOVT_RGLTRY_RequestControl" in text
     assert "c.Rc_Btch_ID = TRIM(o.BTCH_ID) AND c.Rc_Run_Ty = UPPER(TRIM(o.RUN_TY))" in text
     for a in ("Odag1_Rpt_Start_Dt", "Odag1_Rpt_End_Dt", "Odag1_Rpt_Version", "Odag1_Req_Dt"):
@@ -77,6 +157,5 @@ def test_odag1_data_file_takes_report_dates_from_request_control():
 
 
 def test_gre_files_read_hsabc_v():
-    for f in sorted((DOCS / "custom_sql").glob("*_GRE_*.sql")):
-        dbs = set(re.findall(r"\b(HS\w+)\.", f.read_text()))
-        assert dbs == {"HSABC_V"}, (f.name, dbs)
+    for f in sorted(SQL.glob("*_GRE_*.sql")):
+        assert set(re.findall(r"\b(HS\w+)\.", f.read_text())) == {"HSABC_V"}, f.name
