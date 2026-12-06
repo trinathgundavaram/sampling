@@ -6,7 +6,7 @@ The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: o
 
 1. Pull the repository (Part 1, step 1) and open `ODAG1_Sampling_Dashboard.twb` in Tableau Desktop.
 2. Tableau asks you to sign in to Teradata. The file says `TERADATA_SERVER` instead of the real server name: click **Edit connection** (or go to the **Data Source** tab, click the Teradata connection, **Edit Connection...**), type the server, your user name and password, **Sign In**.
-3. Make it an extract and publish it (2.3).
+3. Before any dashboard runs, make it an extract. On a live connection every sheet sends its own query to Teradata and the dashboards can take 30 minutes or more. If a **Processing request** box appears, click **Cancel**. Click **Pause Auto Updates** on the toolbar, go to the **Data Source** tab, choose **Extract**, **Edit...**, **Logical Tables**, **All rows**, **OK**, then click any sheet tab and save the extract. When it finishes, click **Resume Auto Updates**. Then publish it (2.3).
 4. Add the click actions by hand (Part 7). The file has no actions, buttons or dynamic drop-down lists yet: those are easiest to add in Tableau.
 5. Optional: make the **Batch** and **GRE run** drop-downs list the values, and the report window move with today's date (Part 3, *Optional*).
 6. **File > Save**. Before putting it back in git, take the server name out (Part 8, step 11).
