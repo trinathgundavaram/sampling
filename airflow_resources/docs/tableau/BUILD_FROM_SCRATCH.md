@@ -60,7 +60,7 @@ The dashboards:
 ### 2.1 Connect
 
 1. On the Start page, **Connect > To a Server > Teradata** (under *More...* if not listed).
-2. Enter the server, your authentication, user name and password, **Sign In**.
+2. Enter the server, set **Authentication** to **LDAP**, enter your user name and password, **Sign In**. The ready workbook already has LDAP set.
 3. On the Data Source page, in **Database**, choose **HSLABBOSS**. Leave the connection **Live** while you add the tables; 2.3 turns it into an extract before you build any sheet.
 
 ### 2.2 Add the 17 tables

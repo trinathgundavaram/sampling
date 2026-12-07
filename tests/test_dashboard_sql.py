@@ -231,3 +231,9 @@ def test_every_table_has_its_table_column():
 def test_the_data_source_has_no_layout_tableau_would_reject():
     _, ds = _tables()
     assert ds.find("layout") is None
+
+
+def test_the_workbook_signs_in_to_teradata_with_ldap():
+    _, ds = _tables()
+    td = next(c for c in ds.iter("connection") if c.get("class") == "teradata")
+    assert td.get("authentication") == "auth-ldap"
