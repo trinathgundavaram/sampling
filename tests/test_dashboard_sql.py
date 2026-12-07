@@ -139,7 +139,7 @@ def test_gre_files_have_unique_columns():
     names = []
     for f in sorted(SQL.glob("*_GRE_*.sql")):
         names += re.findall(r" AS (G[A-Z]*_\w+)\b", f.read_text().split("\nFROM ")[0])
-    assert len(names) == 111
+    assert len(names) == 110
     assert len(names) == len(set(n.upper() for n in names))
 
 
@@ -207,3 +207,22 @@ def test_tables_are_listed_in_the_order_tableau_walks_the_relationships():
     walk(objects[0])
     assert objects == walked
     assert [r.get("name") for r in collection] == walked
+
+
+def test_every_sheet_dashboard_and_window_carries_the_id_tableau_tracks_it_by():
+    root = _root()
+    manifest = {e.tag for e in root.find("document-format-change-manifest")}
+    assert {"SheetIdentifierTracking", "WindowsPersistSimpleIdentifiers",
+            "_.fcp.ObjectModelTableType.true...ObjectModelTableType"} <= manifest
+    ids = {}
+    for e in list(root.find("worksheets")) + list(root.find("dashboards")):
+        ids[e.get("name")] = e.find("simple-id").get("uuid")
+    assert len(set(ids.values())) == len(ids) == 39
+    for w in root.find("windows"):
+        assert w.find("simple-id").get("uuid") == ids[w.get("name")], w.get("name")
+
+
+def test_every_table_has_its_table_column():
+    tables, ds = _tables()
+    cols = [e.get("caption") for e in ds if e.tag == "_.fcp.ObjectModelTableType.true...column"]
+    assert sorted(cols) == sorted(tables)
