@@ -175,3 +175,12 @@ def test_each_universe_field_is_worked_out_once_per_query():
     for name, copies in (("01_Universe.sql", 1), ("04_Sample.sql", 1), ("06_Universe_risks_and_errors.sql", 10)):
         text = (SQL / name).read_text()
         assert text.count(functional_area) == copies and text.count(determination) == copies, name
+
+
+def test_no_two_tables_share_a_column_name_so_tableau_never_renames_one():
+    _, ds = _tables()
+    records = [m for m in ds.find("connection").find("metadata-records") if m.get("class") == "column"]
+    remote = [m.findtext("remote-name").upper() for m in records]
+    assert len(remote) == len(set(remote))
+    for m in records:
+        assert m.findtext("local-name") == f"[{m.findtext('remote-name')}]"

@@ -96,16 +96,16 @@ For each row of the table below:
 
 **Selection** (step 2) is the sampling engine's result for each weekly case: status, reason, bucket and run. Tableau links it to Universe by batch and case key, so Teradata never has to join the two big tables. In **Edit Relationship** click **Add more fields** to add the second pair. A universe case the engine did not look at has no Selection row; its `Sample_Status` shows as **Null**. To show it as *Not sampled*, right-click `Sample_Status` in the Data pane, **Aliases...**, set the alias of **Null** to `Not sampled`, OK. If Null is not listed there, right-click **Null** in any sheet's color legend instead, **Edit Alias...**, and type `Not sampled`.
 
-**ODAG1 data** (step 6) is the ODAG1 table itself, every row, version and pull (daily, weekly, monthly), plus a few helper columns and each pull's report period (`Odag1_Rpt_Start_Dt`, `Odag1_Rpt_End_Dt`, `Odag1_Rpt_Version`, `Odag1_Req_Dt`) from HSLABBOSS.GOVT_RGLTRY_RequestControl, matched on batch id and run type (project UMCM, table ODAG1). A pull with no RequestControl row has no report period. Its columns have the same names as Universe's, so Tableau shows them with ` (ODAG1 data)` after the name. That is expected for this table only. In **Edit Relationship** click **Add more fields** until there are four pairs:
+**ODAG1 data** (step 6) is the ODAG1 table itself, every row, version and pull (daily, weekly, monthly), plus a few helper columns and each pull's report period (`Odag1_Rpt_Start_Dt`, `Odag1_Rpt_End_Dt`, `Odag1_Rpt_Version`, `Odag1_Req_Dt`) from HSLABBOSS.GOVT_RGLTRY_RequestControl, matched on batch id and run type (project UMCM, table ODAG1). A pull with no RequestControl row has no report period. Its own columns start with `Odag1_` (for example `Odag1_BTCH_ID`), so no field name is shared with Universe and Tableau never has to rename one. In **Edit Relationship** click **Add more fields** until there are four pairs:
 
 | Universe | ODAG1 data |
 |---|---|
-| `BTCH_ID` | `BTCH_ID (ODAG1 data)` |
-| `AUTHZN_ID` | `AUTHZN_ID (ODAG1 data)` |
-| `SRC_DATA_KEY` | `SRC_DATA_KEY (ODAG1 data)` |
-| `AUTHZN_REVSN_NUM` | `AUTHZN_REVSN_NUM (ODAG1 data)` |
+| `BTCH_ID` | `Odag1_BTCH_ID` |
+| `AUTHZN_ID` | `Odag1_AUTHZN_ID` |
+| `SRC_DATA_KEY` | `Odag1_SRC_DATA_KEY` |
+| `AUTHZN_REVSN_NUM` | `Odag1_AUTHZN_REVSN_NUM` |
 
-Check after each table: its name on the canvas is the *Rename to* name, not *Custom SQL Query*. Click it and look at the grid at the bottom. Apart from ODAG1 data, no field name may end in brackets (for example `Stat_Run_Key (Runs)`). If one does, that table got the wrong query: its drop-down, **Edit Custom SQL Query**, paste the right file.
+Check after each table: its name on the canvas is the *Rename to* name, not *Custom SQL Query*. Click it and look at the grid at the bottom. No field name may end in brackets (for example `Stat_Run_Key (Runs)`). If one does, that table got the wrong query: its drop-down, **Edit Custom SQL Query**, paste the right file.
 
 The finished canvas:
 
@@ -447,25 +447,25 @@ Uses ODAG1 data.
 ```
 CASE [Slice by]
 WHEN 'Run type' THEN STR([Odag1_Run_Ty])
-WHEN 'Batch ID' THEN STR([BTCH_ID (ODAG1 data)])
+WHEN 'Batch ID' THEN STR([Odag1_BTCH_ID])
 WHEN 'Report period' THEN STR([Odag1_Rpt_Start_Dt]) + ' to ' + STR([Odag1_Rpt_End_Dt])
-WHEN 'Universe version' THEN STR([UNVRS_VRSN_CD (ODAG1 data)])
-WHEN 'File name' THEN STR([FILE_NM (ODAG1 data)])
-WHEN 'Contract' THEN STR([CNTRCT_NUM (ODAG1 data)])
-WHEN 'PBP' THEN STR([PBP_NUM (ODAG1 data)])
-WHEN 'FDR name' THEN STR([FDR_NM (ODAG1 data)])
-WHEN 'Determination type' THEN STR([AUTHZN_REQ_DETRMTN_TY (ODAG1 data)])
-WHEN 'Standard or expedited' THEN STR([AUTHZN_REQ_STD_OR_EXPDT_IND (ODAG1 data)])
-WHEN 'Expedited processed as standard' THEN STR([AUTHZN_REQ_EXPDT_PROCS_STD_IND (ODAG1 data)])
-WHEN 'Timeframe extension' THEN STR([TIMEFRAME_EXT_IND (ODAG1 data)])
-WHEN 'Part B drug' THEN STR([PART_B_DRUG_REQ_IND (ODAG1 data)])
-WHEN 'Requester type' THEN STR([REQSTR_TY_CD (ODAG1 data)])
-WHEN 'Med necessity denial' THEN STR([REQ_DENY_FOR_LACK_OF_MED_NECTY_IND (ODAG1 data)])
-WHEN 'Service category' THEN STR([SVC_CTGRY_CD (ODAG1 data)])
-WHEN 'Status reason' THEN STR([AUTHZN_STAT_RSN (ODAG1 data)])
-WHEN 'Requesting provider type' THEN STR([REQ_PROV_TY (ODAG1 data)])
-WHEN 'Servicing provider type' THEN STR([SVC_PROV_TY (ODAG1 data)])
-WHEN 'CPT code' THEN STR([CPT_PROC_CD (ODAG1 data)])
+WHEN 'Universe version' THEN STR([Odag1_UNVRS_VRSN_CD])
+WHEN 'File name' THEN STR([Odag1_FILE_NM])
+WHEN 'Contract' THEN STR([Odag1_CNTRCT_NUM])
+WHEN 'PBP' THEN STR([Odag1_PBP_NUM])
+WHEN 'FDR name' THEN STR([Odag1_FDR_NM])
+WHEN 'Determination type' THEN STR([Odag1_AUTHZN_REQ_DETRMTN_TY])
+WHEN 'Standard or expedited' THEN STR([Odag1_AUTHZN_REQ_STD_OR_EXPDT_IND])
+WHEN 'Expedited processed as standard' THEN STR([Odag1_AUTHZN_REQ_EXPDT_PROCS_STD_IND])
+WHEN 'Timeframe extension' THEN STR([Odag1_TIMEFRAME_EXT_IND])
+WHEN 'Part B drug' THEN STR([Odag1_PART_B_DRUG_REQ_IND])
+WHEN 'Requester type' THEN STR([Odag1_REQSTR_TY_CD])
+WHEN 'Med necessity denial' THEN STR([Odag1_REQ_DENY_FOR_LACK_OF_MED_NECTY_IND])
+WHEN 'Service category' THEN STR([Odag1_SVC_CTGRY_CD])
+WHEN 'Status reason' THEN STR([Odag1_AUTHZN_STAT_RSN])
+WHEN 'Requesting provider type' THEN STR([Odag1_REQ_PROV_TY])
+WHEN 'Servicing provider type' THEN STR([Odag1_SVC_PROV_TY])
+WHEN 'CPT code' THEN STR([Odag1_CPT_PROC_CD])
 WHEN 'Request month' THEN STR(YEAR([Odag1_Request_Dt])) + '-' + RIGHT('0' + STR(MONTH([Odag1_Request_Dt])), 2)
 WHEN 'Determination month' THEN STR(YEAR([Odag1_Determination_Dt])) + '-' + RIGHT('0' + STR(MONTH([Odag1_Determination_Dt])), 2)
 END
@@ -478,25 +478,25 @@ Uses ODAG1 data.
 ```
 CASE [Then by]
 WHEN 'Run type' THEN STR([Odag1_Run_Ty])
-WHEN 'Batch ID' THEN STR([BTCH_ID (ODAG1 data)])
+WHEN 'Batch ID' THEN STR([Odag1_BTCH_ID])
 WHEN 'Report period' THEN STR([Odag1_Rpt_Start_Dt]) + ' to ' + STR([Odag1_Rpt_End_Dt])
-WHEN 'Universe version' THEN STR([UNVRS_VRSN_CD (ODAG1 data)])
-WHEN 'File name' THEN STR([FILE_NM (ODAG1 data)])
-WHEN 'Contract' THEN STR([CNTRCT_NUM (ODAG1 data)])
-WHEN 'PBP' THEN STR([PBP_NUM (ODAG1 data)])
-WHEN 'FDR name' THEN STR([FDR_NM (ODAG1 data)])
-WHEN 'Determination type' THEN STR([AUTHZN_REQ_DETRMTN_TY (ODAG1 data)])
-WHEN 'Standard or expedited' THEN STR([AUTHZN_REQ_STD_OR_EXPDT_IND (ODAG1 data)])
-WHEN 'Expedited processed as standard' THEN STR([AUTHZN_REQ_EXPDT_PROCS_STD_IND (ODAG1 data)])
-WHEN 'Timeframe extension' THEN STR([TIMEFRAME_EXT_IND (ODAG1 data)])
-WHEN 'Part B drug' THEN STR([PART_B_DRUG_REQ_IND (ODAG1 data)])
-WHEN 'Requester type' THEN STR([REQSTR_TY_CD (ODAG1 data)])
-WHEN 'Med necessity denial' THEN STR([REQ_DENY_FOR_LACK_OF_MED_NECTY_IND (ODAG1 data)])
-WHEN 'Service category' THEN STR([SVC_CTGRY_CD (ODAG1 data)])
-WHEN 'Status reason' THEN STR([AUTHZN_STAT_RSN (ODAG1 data)])
-WHEN 'Requesting provider type' THEN STR([REQ_PROV_TY (ODAG1 data)])
-WHEN 'Servicing provider type' THEN STR([SVC_PROV_TY (ODAG1 data)])
-WHEN 'CPT code' THEN STR([CPT_PROC_CD (ODAG1 data)])
+WHEN 'Universe version' THEN STR([Odag1_UNVRS_VRSN_CD])
+WHEN 'File name' THEN STR([Odag1_FILE_NM])
+WHEN 'Contract' THEN STR([Odag1_CNTRCT_NUM])
+WHEN 'PBP' THEN STR([Odag1_PBP_NUM])
+WHEN 'FDR name' THEN STR([Odag1_FDR_NM])
+WHEN 'Determination type' THEN STR([Odag1_AUTHZN_REQ_DETRMTN_TY])
+WHEN 'Standard or expedited' THEN STR([Odag1_AUTHZN_REQ_STD_OR_EXPDT_IND])
+WHEN 'Expedited processed as standard' THEN STR([Odag1_AUTHZN_REQ_EXPDT_PROCS_STD_IND])
+WHEN 'Timeframe extension' THEN STR([Odag1_TIMEFRAME_EXT_IND])
+WHEN 'Part B drug' THEN STR([Odag1_PART_B_DRUG_REQ_IND])
+WHEN 'Requester type' THEN STR([Odag1_REQSTR_TY_CD])
+WHEN 'Med necessity denial' THEN STR([Odag1_REQ_DENY_FOR_LACK_OF_MED_NECTY_IND])
+WHEN 'Service category' THEN STR([Odag1_SVC_CTGRY_CD])
+WHEN 'Status reason' THEN STR([Odag1_AUTHZN_STAT_RSN])
+WHEN 'Requesting provider type' THEN STR([Odag1_REQ_PROV_TY])
+WHEN 'Servicing provider type' THEN STR([Odag1_SVC_PROV_TY])
+WHEN 'CPT code' THEN STR([Odag1_CPT_PROC_CD])
 WHEN 'Request month' THEN STR(YEAR([Odag1_Request_Dt])) + '-' + RIGHT('0' + STR(MONTH([Odag1_Request_Dt])), 2)
 WHEN 'Determination month' THEN STR(YEAR([Odag1_Determination_Dt])) + '-' + RIGHT('0' + STR(MONTH([Odag1_Determination_Dt])), 2)
 END
@@ -530,12 +530,12 @@ Tables: ODAG1 data. Also used on **1 Overview**.
 
 1. Create a new worksheet and rename its tab **Universe KPIs**.
 1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text** on the Marks card.
-1. On the **Measure Values** card (below Marks), drag every pill off, then drag in, in this order: `CNT(Src_Data_Key_Txt)`, `COUNTD(AUTHZN_ID (ODAG1 data))` (right-click the pill: **Measure > Count (Distinct)**), `COUNTD(BTCH_ID (ODAG1 data))` (right-click the pill: **Measure > Count (Distinct)**).
+1. On the **Measure Values** card (below Marks), drag every pill off, then drag in, in this order: `CNT(Src_Data_Key_Txt)`, `COUNTD(Odag1_AUTHZN_ID)` (right-click the pill: **Measure > Count (Distinct)**), `COUNTD(Odag1_BTCH_ID)` (right-click the pill: **Measure > Count (Distinct)**).
 1. Right-click each column header, **Edit Alias...**, and rename them: **Rows**, **Authorizations**, **Pulls**.
 1. Click **Text** on the Marks card, **...**, select all, font size **20**, **bold**, OK. Set **Fit** (toolbar) to **Entire View**.
 1. Drag `In report window` onto **Filters**, tick only **True**, OK.
 1. Drag `Odag1_Curr_Ind` onto **Filters**, tick only **Y**, OK.
-1. Drag `Odag1_Run_Ty` onto **Filters**, **All**, OK. Drag `BTCH_ID (ODAG1 data)` onto **Filters**, **All**, OK (the dashboard shows these two as drop-downs).
+1. Drag `Odag1_Run_Ty` onto **Filters**, **All**, OK. Drag `Odag1_BTCH_ID` onto **Filters**, **All**, OK (the dashboard shows these two as drop-downs).
 1. Double-click the title and type: **Universe data (requirement 1), current ODAG1 rows**
 
 #### 5.2 Universe pulls
@@ -543,13 +543,13 @@ Tables: ODAG1 data. Also used on **1 Overview**.
 Tables: ODAG1 data.
 
 1. Create a new worksheet and rename its tab **Universe pulls**.
-1. **Rows:** drag, in this order, `Odag1_Run_Ty`, `BTCH_ID (ODAG1 data)`, `Odag1_Batch_Dt` (right-click the pill: **Exact Date**, then **Discrete**), `FILE_NM (ODAG1 data)`, `Odag1_Rpt_Start_Dt` (right-click the pill: **Exact Date**, then **Discrete**), `Odag1_Rpt_End_Dt` (right-click the pill: **Exact Date**, then **Discrete**), `Odag1_Rpt_Version`, `UNVRS_VRSN_CD (ODAG1 data)`.
-1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text**. On the **Measure Values** card drag every pill off, then drag in, in this order: `CNT(Src_Data_Key_Txt)`, `COUNTD(AUTHZN_ID (ODAG1 data))` (right-click the pill: **Measure > Count (Distinct)**), `MIN(Odag1_Determination_Dt)` (right-click the pill: **Measure > Minimum**), `MAX(Odag1_Determination_Dt)` (right-click the pill: **Measure > Maximum**).
+1. **Rows:** drag, in this order, `Odag1_Run_Ty`, `Odag1_BTCH_ID`, `Odag1_Batch_Dt` (right-click the pill: **Exact Date**, then **Discrete**), `Odag1_FILE_NM`, `Odag1_Rpt_Start_Dt` (right-click the pill: **Exact Date**, then **Discrete**), `Odag1_Rpt_End_Dt` (right-click the pill: **Exact Date**, then **Discrete**), `Odag1_Rpt_Version`, `Odag1_UNVRS_VRSN_CD`.
+1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text**. On the **Measure Values** card drag every pill off, then drag in, in this order: `CNT(Src_Data_Key_Txt)`, `COUNTD(Odag1_AUTHZN_ID)` (right-click the pill: **Measure > Count (Distinct)**), `MIN(Odag1_Determination_Dt)` (right-click the pill: **Measure > Minimum**), `MAX(Odag1_Determination_Dt)` (right-click the pill: **Measure > Maximum**).
 1. Right-click each column header, **Edit Alias...**: **Rows**, **Authorizations**, **First determination**, **Last determination**.
 1. Drag `In report window` onto **Filters**, tick only **True**, OK.
 1. Drag `Odag1_Curr_Ind` onto **Filters**, tick only **Y**, OK.
-1. Drag `Odag1_Run_Ty` onto **Filters**, **All**, OK. Drag `BTCH_ID (ODAG1 data)` onto **Filters**, **All**, OK (the dashboard shows these two as drop-downs).
-1. Sort `BTCH_ID (ODAG1 data)`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Descending**, close.
+1. Drag `Odag1_Run_Ty` onto **Filters**, **All**, OK. Drag `Odag1_BTCH_ID` onto **Filters**, **All**, OK (the dashboard shows these two as drop-downs).
+1. Sort `Odag1_BTCH_ID`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Descending**, close.
 1. Double-click the title and type: **Universe pulls with their report period (click a pull to filter the table and rows; right-click to make it the sampling batch)**
 
 #### 5.3 Slice and dice
@@ -562,10 +562,10 @@ Tables: ODAG1 data.
 1. On the Marks card choose **Square**.
 1. Drag `CNT(Src_Data_Key_Txt)` onto **Color** on the Marks card.
 1. Drag `CNT(Src_Data_Key_Txt)` onto **Label** on the Marks card.
-1. Drag `COUNTD(AUTHZN_ID (ODAG1 data))` (right-click the pill: **Measure > Count (Distinct)**) onto **Tooltip** on the Marks card.
+1. Drag `COUNTD(Odag1_AUTHZN_ID)` (right-click the pill: **Measure > Count (Distinct)**) onto **Tooltip** on the Marks card.
 1. Drag `In report window` onto **Filters**, tick only **True**, OK.
 1. Drag `Odag1_Curr_Ind` onto **Filters**, tick only **Y**, OK.
-1. Drag `Odag1_Run_Ty` onto **Filters**, **All**, OK. Drag `BTCH_ID (ODAG1 data)` onto **Filters**, **All**, OK (the dashboard shows these two as drop-downs).
+1. Drag `Odag1_Run_Ty` onto **Filters**, **All**, OK. Drag `Odag1_BTCH_ID` onto **Filters**, **All**, OK (the dashboard shows these two as drop-downs).
 1. Double-click the title and type: **Rows by the two fields you pick in Slice by and Then by (click a cell to filter the rows below)**
 
 #### 5.4 Every universe row
@@ -573,12 +573,12 @@ Tables: ODAG1 data.
 Tables: ODAG1 data.
 
 1. Create a new worksheet and rename its tab **Every universe row**.
-1. In the Data pane, under **ODAG1 data**, click the first column (`BTCH_ID (ODAG1 data)`), then **Shift+click** the last original column of the table (the one just above `Src_Data_Key_Txt`). Drag the whole selection onto **Rows**: **Add all members**.
+1. In the Data pane, under **ODAG1 data**, click the first column (`Odag1_BTCH_ID`), then **Shift+click** the last original column of the table (the one just above `Src_Data_Key_Txt`). Drag the whole selection onto **Rows**: **Add all members**.
 1. Drag `Odag1_Run_Ty`, `Odag1_Rpt_Start_Dt`, `Odag1_Rpt_End_Dt` and `Src_Data_Key_Txt` to the front of **Rows**, in that order (dates: right-click, **Exact Date**, **Discrete**).
 1. Drag `CNT(Src_Data_Key_Txt)` onto **Text** on the Marks card.
 1. Drag `In report window` onto **Filters**, tick only **True**, OK.
 1. Drag `Odag1_Curr_Ind` onto **Filters**, tick only **Y**, OK.
-1. Drag `Odag1_Run_Ty` onto **Filters**, **All**, OK. Drag `BTCH_ID (ODAG1 data)` onto **Filters**, **All**, OK (the dashboard shows these two as drop-downs).
+1. Drag `Odag1_Run_Ty` onto **Filters**, **All**, OK. Drag `Odag1_BTCH_ID` onto **Filters**, **All**, OK (the dashboard shows these two as drop-downs).
 1. Double-click the title and type: **Every current ODAG1 row and column in the report window**
 
 ### Sheets for 3 Universe risks and errors
@@ -651,7 +651,7 @@ Tables: GRE exceptions.
 Tables: ODAG1 data. Also used on **4 Weekly sample**.
 
 1. Create a new worksheet and rename its tab **ODAG1 record**.
-1. In the Data pane, under **ODAG1 data**, click the first column (`BTCH_ID (ODAG1 data)`), then **Shift+click** the last original column of the table (the one just above `Src_Data_Key_Txt`). Drag the whole selection onto **Rows**. Tableau asks whether to add all of them: **Add all members**. These are every column of the ODAG1 table.
+1. In the Data pane, under **ODAG1 data**, click the first column (`Odag1_BTCH_ID`), then **Shift+click** the last original column of the table (the one just above `Src_Data_Key_Txt`). Drag the whole selection onto **Rows**. Tableau asks whether to add all of them: **Add all members**. These are every column of the ODAG1 table.
 1. Drag `Src_Data_Key_Txt` and `Odag1_Run_Ty` to the front of **Rows** so the key and pull type show first.
 1. Drag `CNT(Src_Data_Key_Txt)` onto **Text** on the Marks card.
 1. Drag `Selected record row` onto **Filters**, tick only **True**, OK.
@@ -1015,7 +1015,7 @@ Size **1600 x 1000**. Text object (two lines): **2 Universe data** *(size 16, bo
 | Parameter control **Report from** (Type in) | 10 | 55 | 255 | 50 |
 | Parameter control **Report to** (Type in) | 273 | 55 | 255 | 50 |
 | Filter card `Odag1_Run_Ty` (Multiple values (dropdown)) | 536 | 55 | 255 | 50 |
-| Filter card `BTCH_ID (ODAG1 data)` (Multiple values (dropdown)) | 799 | 55 | 255 | 50 |
+| Filter card `Odag1_BTCH_ID` (Multiple values (dropdown)) | 799 | 55 | 255 | 50 |
 | Parameter control **Slice by** (Single value list) | 1062 | 55 | 255 | 50 |
 | Parameter control **Then by** (Single value list) | 1325 | 55 | 255 | 50 |
 | Text object: *Set the report dates, run type and batch. Pick Slice by and Then by. Click a pull or a cell to filter the rows.* | 10 | 107 | 1580 | 25 |
@@ -1028,7 +1028,7 @@ Controls: select any sheet on the dashboard, its arrow (**More options**), **Par
 
 Filter card `Odag1_Run_Ty`: select the sheet **Universe KPIs**, its arrow, **Filters**, `Odag1_Run_Ty`. (If it is not in the list, open the sheet, drag `Odag1_Run_Ty` onto **Filters**, **All**, OK, and come back.) On the card's arrow choose **Multiple Values (dropdown)**, rename the card title to **Run type**, and **Apply to Worksheets > Selected Worksheets**: **Universe KPIs**, **Universe pulls**, **Slice and dice**, **Every universe row**.
 
-Filter card `BTCH_ID (ODAG1 data)`: select the sheet **Universe pulls**, its arrow, **Filters**, `BTCH_ID (ODAG1 data)`. (If it is not in the list, open the sheet, drag `BTCH_ID (ODAG1 data)` onto **Filters**, **All**, OK, and come back.) On the card's arrow choose **Multiple Values (dropdown)**, rename the card title to **Batch ID**, and **Apply to Worksheets > Selected Worksheets**: **Universe KPIs**, **Universe pulls**, **Slice and dice**, **Every universe row**.
+Filter card `Odag1_BTCH_ID`: select the sheet **Universe pulls**, its arrow, **Filters**, `Odag1_BTCH_ID`. (If it is not in the list, open the sheet, drag `Odag1_BTCH_ID` onto **Filters**, **All**, OK, and come back.) On the card's arrow choose **Multiple Values (dropdown)**, rename the card title to **Batch ID**, and **Apply to Worksheets > Selected Worksheets**: **Universe KPIs**, **Universe pulls**, **Slice and dice**, **Every universe row**.
 
 ### 3 Universe risks and errors
 
@@ -1133,9 +1133,9 @@ The ready workbook has no actions yet: add them by hand. Open each dashboard, **
 | 4 | 1 Overview | Go to Sheet | Universe trends | Select | 5 Sample metrics and CPT trends |  | Open sample metrics (universe trends) |
 | 5 | 1 Overview | Go to Sheet | Risk trends | Select | 3 Universe risks and errors |  | Open risks and errors (trends) |
 | 6 | 1 Overview | Go to Sheet | Sample trends | Select | 5 Sample metrics and CPT trends |  | Open sample metrics (sample trends) |
-| 7 | 2 Universe data | Filter | Universe pulls | Select | Slice and dice, Every universe row | Selected fields: BTCH_ID (ODAG1 data) = BTCH_ID (ODAG1 data) | Filter by pull |
+| 7 | 2 Universe data | Filter | Universe pulls | Select | Slice and dice, Every universe row | Selected fields: Odag1_BTCH_ID = Odag1_BTCH_ID | Filter by pull |
 | 8 | 2 Universe data | Filter | Slice and dice | Select | Every universe row | Selected fields: Slice 1 = Slice 1, Slice 2 = Slice 2 | Filter rows by cell |
-| 9 | 2 Universe data | Change Parameter | Universe pulls | Menu | Batch | BTCH_ID (ODAG1 data) | Make this pull the sampling batch |
+| 9 | 2 Universe data | Change Parameter | Universe pulls | Menu | Batch | Odag1_BTCH_ID | Make this pull the sampling batch |
 | 10 | 3 Universe risks and errors | Change Parameter | Risk and error list | Select | Selected record | GX_Src_Data_Key | Show ODAG1 record (risk) |
 | 11 | 3 Universe risks and errors | Filter | GRE results by rule | Select | Risk and error list | Selected fields: GR_Rule_ID = GX_Rule_ID | Filter risks by rule |
 | 12 | 3 Universe risks and errors | Filter | Results by type | Select | Risk and error list | All fields | Filter risks by type |
