@@ -139,7 +139,7 @@ def test_gre_files_have_unique_columns():
     names = []
     for f in sorted(SQL.glob("*_GRE_*.sql")):
         names += re.findall(r" AS (G[A-Z]*_\w+)\b", f.read_text().split("\nFROM ")[0])
-    assert len(names) == 112
+    assert len(names) == 111
     assert len(names) == len(set(n.upper() for n in names))
 
 

@@ -22,7 +22,7 @@ When building by hand, follow the parts in order and type every name exactly as 
 ## Contents
 
 1. Before you start
-2. The data source
+2. The data source (2.4: if the relationships stay red)
 3. The parameters
 4. The calculated fields
 5. The worksheets
@@ -155,6 +155,18 @@ Why this does not run out of spool:
 - Every query reads one table, with no window functions, no cross join and no join between two big tables. The joins that used to run in Teradata (Universe to SampleSelection, Universe to the issue list) are now relationships, and Tableau does them inside the extract.
 - **Logical tables** makes Tableau pull each table with its own query, so no query joins the tables.
 - 10 years of ODAG1 is about 110 million rows (daily, weekly and monthly pulls). If the refresh of **ODAG1 data** alone still reports *No more spool space*, the query itself is fine but the answer is bigger than your Teradata user's spool limit: ask the DBA to raise spool for the account that refreshes the extract.
+
+### 2.4 If the relationships stay red in the ready workbook
+
+Signed in, but the lines between the tables stay red and say *This relationship references unknown field ...*: Tableau has not read the tables' columns. One query that fails in Teradata is enough to make every line red and stop the sheets opening (error 2805CF18). Find it first: run each file in Teradata SQL Assistant with `SAMPLE 10` added at the end, or in Tableau open each table's **Edit Custom SQL** and click **Preview Results...**. Fix or report the one that fails, then **Data > ODAG1 Sampling > Refresh**. If they are still red, build the data source in Tableau and swap it in. The sheets, calculated fields and parameters stay, because every field name is the same.
+
+1. **Data > New Data Source > Teradata**, sign in.
+2. Add the 17 tables exactly as in 2.2: paste each file, rename each table, set each relationship.
+3. Rename the new data source: right-click its name at the top of the Data pane, **Rename**, `ODAG1 Sampling (new)`.
+4. Open any sheet, for example **Case list**. **Data > Replace Data Source...**: *Current* **ODAG1 Sampling**, *Replacement* **ODAG1 Sampling (new)**, **OK**. Every sheet now reads the new one; the calculated fields are copied over.
+5. Right-click the old **ODAG1 Sampling** in the Data pane, **Close**. Rename the new one to `ODAG1 Sampling`.
+6. Set the alias of **Null** on `Sample_Status` to `Not sampled` again (2.2, Selection).
+7. Make the extract (2.3) and save.
 
 ## Part 3: The parameters
 
