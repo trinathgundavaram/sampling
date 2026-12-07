@@ -82,7 +82,7 @@ def test_the_workbook_has_every_sheet_dashboard_parameter_and_calculation():
     assert len(calcs) == 37
     assert len(sheets) == 32
     assert [d.get("name") for d in root.find("dashboards")] == [
-        "1 Overview", "2 Universe data", "3 Universe risks and errors", "4 Weekly sample",
+        "0 Start here", "1 Overview", "2 Universe data", "3 Universe risks and errors", "4 Weekly sample",
         "5 Sample metrics and CPT trends", "6 Operations and configuration"]
     on_dashboards = {z.get("name") for d in root.find("dashboards") for z in d.iter("zone")
                      if z.get("name") and z.get("type") is None}
@@ -159,3 +159,19 @@ def test_odag1_data_file_takes_report_dates_from_request_control():
 def test_gre_files_read_hsabc_v():
     for f in sorted(SQL.glob("*_GRE_*.sql")):
         assert set(re.findall(r"\b(HS\w+)\.", f.read_text())) == {"HSABC_V"}, f.name
+
+
+def test_the_workbook_opens_on_a_start_page_that_runs_no_queries():
+    root = _root()
+    start = next(d for d in root.find("dashboards") if d.get("name") == "0 Start here")
+    assert all(z.get("type") in ("text", "layout-basic") for z in start.iter("zone"))
+    opened = [w.get("name") for w in root.find("windows") if w.get("maximized") == "true"]
+    assert opened == ["0 Start here"]
+
+
+def test_each_universe_field_is_worked_out_once_per_query():
+    functional_area = "CASE WHEN UPPER(TRIM(b.AUTHZN_STAT_RSN)) = 'CONCURRENT REVIEW'"
+    determination = "CASE WHEN UPPER(TRIM(b.AUTHZN_REQ_DETRMTN_TY)) = 'APPROVED'"
+    for name, copies in (("01_Universe.sql", 1), ("04_Sample.sql", 1), ("06_Universe_risks_and_errors.sql", 10)):
+        text = (SQL / name).read_text()
+        assert text.count(functional_area) == copies and text.count(determination) == copies, name

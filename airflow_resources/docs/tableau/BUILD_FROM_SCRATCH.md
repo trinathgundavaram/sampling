@@ -1,15 +1,15 @@
 # ODAG1 Sampling dashboard: build it from scratch in Tableau
 
-The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: one data source with 17 tables, 13 parameters, 37 calculated fields, 32 worksheets and **6 dashboards**. Every worksheet is hidden, so only the 6 dashboards show as tabs. This guide is what is inside it, step by step, so you can check it or build the same thing by hand.
+The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: one data source with 17 tables, 13 parameters, 37 calculated fields, 32 worksheets and **7 dashboards**: **0 Start here** plus the 6 dashboards below. Every worksheet is hidden, so only the dashboards show as tabs. The workbook opens on **0 Start here**, which holds only text and runs no queries. This guide is what is inside it, step by step, so you can check it or build the same thing by hand.
 
 **Quick start: use the ready workbook**
 
 1. Pull the repository (Part 1, step 1) and open `ODAG1_Sampling_Dashboard.twb` in Tableau Desktop.
 2. Tableau asks you to sign in to Teradata. The file says `TERADATA_SERVER` instead of the real server name: click **Edit connection** (or go to the **Data Source** tab, click the Teradata connection, **Edit Connection...**), type the server, your user name and password, **Sign In**.
-3. Before any dashboard runs, make it an extract. On a live connection every sheet sends its own query to Teradata and the dashboards can take 30 minutes or more. If a **Processing request** box appears, click **Cancel**. Click **Pause Auto Updates** on the toolbar, go to the **Data Source** tab, choose **Extract**, **Edit...**, **Logical Tables**, **All rows**, **OK**, then click any sheet tab and save the extract. When it finishes, click **Resume Auto Updates**. Then publish it (2.3).
+3. The workbook opens on **0 Start here**. Stay there and make the extract first: **Data > ODAG1 Sampling > Extract Data...**, **Data Storage: Logical Tables**, **Number of Rows: All rows**, **Extract**, and save the `.hyper` file in your Documents folder. Tableau runs each of the 17 queries once. On a live connection every sheet and filter sends its own query to Teradata, and a dashboard can take 30 minutes or more. If you opened a dashboard by mistake and a **Processing request** box appears, click **Cancel** and go back to **0 Start here**. Then publish it (2.3).
 4. Add the click actions by hand (Part 7). The file has no actions, buttons or dynamic drop-down lists yet: those are easiest to add in Tableau.
 5. Optional: make the **Batch** and **GRE run** drop-downs list the values, and the report window move with today's date (Part 3, *Optional*).
-6. **File > Save**. Before putting it back in git, take the server name out (Part 8, step 11).
+6. Click the **0 Start here** tab, then **File > Save**, so the workbook opens there next time. Before putting it back in git, take the server name out (Part 8, step 11).
 
 If a sheet shows a red error after you sign in, open it (right-click the dashboard item, **Go to Sheet**) and compare its pills with Part 5.
 
@@ -35,6 +35,7 @@ The dashboards:
 
 | Dashboard | What it shows | Requirements |
 |---|---|---|
+| 0 Start here | Text only: how to make and refresh the extract. The workbook opens here and runs no queries | none |
 | 1 Overview | Everything together: universe, risk and sample KPIs and their trends; a click opens the detail | Everything together: the universe (requirement 1), its risks and errors (requirement 2) and the weekly sample (requirement 4), with trends. |
 | 2 Universe data | Every current ODAG1 row for up to 10 years: KPIs, pulls with report periods, a slice-and-dice table and every row and column | Requirement 1 (1.01 to 1.03): every current ODAG1 row for up to 10 years, by run type, batch and report period, sliced by any two fields. |
 | 3 Universe risks and errors | GRE rule results, risks and errors with the full ODAG1 record of whatever you click, GRE runs, errors and rules | Requirement 2 (2.01 to 2.06): GRE rule results, risks and errors by rule, result type, category, risk and priority, the full ODAG1 record, GRE runs, errors and rules. |
@@ -969,6 +970,18 @@ Each dashboard is **1600** wide and **1000** high, except **3 Universe risks and
 
 Every dashboard has the same header: a text object at x **10**, y **0**, w **1580**, h **50** with the dashboard name *(size 16, bold)* on the first line and what it covers *(size 9)* on the second.
 
+### 0 Start here
+
+Size **1600 x 1000**. Header text object (two lines): **0 Start here** *(size 16, bold)* / *Read this first. This page runs no queries, so the workbook opens at once.* *(size 9)*. Then three text objects *(size 9)*, nothing else, so the page sends no query:
+
+| Item | x | y | w | h |
+|---|---|---|---|---|
+| Text: *1. Make the extract before opening any other dashboard: Data menu > ODAG1 Sampling > Extract Data... > Data Storage: Logical Tables, Number of Rows: All rows > Extract. Save the .hyper file. Tableau runs each of the 17 queries once.* | 10 | 70 | 1580 | 60 |
+| Text: *2. Without the extract, every sheet and every filter sends its own query to Teradata, and a dashboard can take 30 minutes or more to open.* | 10 | 140 | 1580 | 60 |
+| Text: *3. When the extract has finished, open 1 Overview. After each weekly run, refresh it: Data menu > ODAG1 Sampling > Extract > Refresh. Once published, Tableau Server refreshes it on a schedule (guide 2.3).* | 10 | 210 | 1580 | 60 |
+
+Drag the **0 Start here** tab to the far left and save the workbook while it is the open tab: Tableau opens a workbook on the tab it was saved on.
+
 You move between dashboards with the tabs at the top (in Desktop, and on Tableau Server when you publish with **Show Sheets as Tabs** ticked). If you want buttons as well, drag **Navigation** from *Objects* into the header, **Edit Button...**, *Navigate to* the dashboard; the ready workbook has none.
 
 ### 1 Overview
@@ -1153,7 +1166,7 @@ The drill-through needs the ODAG1 GRE rules to list `SRC_DATA_KEY` in `src_key_c
 
 ## Part 8: Hide the sheets and check
 
-1. Right-click each dashboard tab, **Hide All Sheets** (already done in the ready workbook). Only the 6 dashboards remain as tabs; the sheets are still in the workbook (right-click a dashboard item, **Go to Sheet** to edit one).
+1. Right-click each dashboard tab, **Hide All Sheets** (already done in the ready workbook). Only the 7 dashboards remain as tabs; the sheets are still in the workbook (right-click a dashboard item, **Go to Sheet** to edit one).
 2. Drag the dashboard tabs into the order 1 to 6 and save.
 3. Open **1 Overview**: the three KPI rows and trends show data. Click a KPI row: its dashboard opens (once the Part 7 actions are added).
 4. Open **2 Universe data**: the KPIs show the last 10 years of current rows. Change **Run type** and the report dates: every sheet changes. Change **Slice by** and **Then by**: the table changes. Click a cell: the rows below filter.
