@@ -184,3 +184,26 @@ def test_no_two_tables_share_a_column_name_so_tableau_never_renames_one():
     assert len(remote) == len(set(remote))
     for m in records:
         assert m.findtext("local-name") == f"[{m.findtext('remote-name')}]"
+
+
+def test_tables_are_listed_in_the_order_tableau_walks_the_relationships():
+    _, ds = _tables()
+    graph = next(e for e in ds if e.tag.endswith("object-graph"))
+    objects = [o.get("caption") for o in graph.iter("object")]
+    ids = {o.get("id"): o.get("caption") for o in graph.iter("object")}
+    edges = [(ids[r.find("first-end-point").get("object-id")], ids[r.find("second-end-point").get("object-id")])
+             for r in graph.find("relationships").findall("relationship")]
+    collection = next(e for e in ds.find("connection") if e.get("type") == "collection")
+    walked = []
+
+    def walk(n):
+        walked.append(n)
+        linked = [b for a, b in edges if a == n] + [a for a, b in edges if b == n]
+        assert sorted(linked, key=str.lower) == sorted(linked)
+        for k in sorted(linked, key=str.lower):
+            if k not in walked:
+                walk(k)
+
+    walk(objects[0])
+    assert objects == walked
+    assert [r.get("name") for r in collection] == walked
