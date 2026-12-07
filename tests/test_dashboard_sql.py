@@ -226,3 +226,8 @@ def test_every_table_has_its_table_column():
     tables, ds = _tables()
     cols = [e.get("caption") for e in ds if e.tag == "_.fcp.ObjectModelTableType.true...column"]
     assert sorted(cols) == sorted(tables)
+
+
+def test_the_data_source_has_no_layout_tableau_would_reject():
+    _, ds = _tables()
+    assert ds.find("layout") is None
