@@ -239,18 +239,19 @@ def test_the_workbook_signs_in_to_teradata_with_ldap():
     assert td.get("authentication") == "auth-ldap"
 
 
-def test_the_step_by_step_test_workbook_reads_each_table_on_its_own():
-    test = DOCS / "ODAG1_Universe_test.twb"
-    text = test.read_text()
-    assert "hstntd" not in text.lower() and "federated.odag1_sampling" not in text
-    root = ET.fromstring(text.encode())
-    sources = {d.get("name"): d for d in root.find("datasources")}
-    for name, d in sources.items():
-        if name != "Parameters":
-            rel = d.find("connection/relation")
-            assert rel.text.strip() == (SQL / next(f for f, t in
-                                                   ((f.name, TABLE_NAMES[f.name[:2]]) for f in SQL.glob("*.sql"))
-                                                   if t == rel.get("name"))).read_text().strip()
-    for w in root.find("worksheets"):
-        for d in w.find("table/view/datasources"):
-            assert d.get("name") in sources, (w.get("name"), d.get("name"))
+def test_the_step_by_step_test_workbooks_read_each_table_on_its_own():
+    files = sorted((DOCS / "test").glob("*.twb"))
+    assert files
+    by_table = {TABLE_NAMES[f.name[:2]]: f for f in SQL.glob("*.sql")}
+    for test in files:
+        text = test.read_text()
+        assert "hstntd" not in text.lower() and "federated.odag1_sampling" not in text, test.name
+        root = ET.fromstring(text.encode())
+        sources = {d.get("name"): d for d in root.find("datasources")}
+        for name, d in sources.items():
+            if name != "Parameters":
+                rel = d.find("connection/relation")
+                assert rel.text.strip() == by_table[rel.get("name")].read_text().strip(), test.name
+        for w in root.find("worksheets"):
+            for d in w.find("table/view/datasources"):
+                assert d.get("name") in sources, (test.name, w.get("name"), d.get("name"))
