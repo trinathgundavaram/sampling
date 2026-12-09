@@ -274,3 +274,20 @@ def test_the_step_by_step_test_workbooks_read_each_table_on_its_own():
         for w in root.find("worksheets"):
             for d in w.find("table/view/datasources"):
                 assert d.get("name") in sources, (test.name, w.get("name"), d.get("name"))
+
+
+def test_the_complete_guide_lists_the_workbook_relationships_in_order():
+    text = (DOCS / "BUILD_COMPLETE_WORKBOOK.md").read_text()
+    section = text[text.index("### 2.3 Every relationship, in order"):text.index("### 2.4 ")]
+    listed = []
+    for row in re.findall(r"^\| \d+ \| ([^|]+) \| ([^|]+) \| ([^|]+) \|", section, re.M):
+        pairs = re.findall(r"`(\w+)` = [^`]+`(\w+)`", row[2])
+        listed.append((row[0].strip(), row[1].strip(), [(f"[{a}]", f"[{b}]") for a, b in pairs]))
+    _, ds = _tables()
+    graph = next(e for e in ds if e.tag.endswith("object-graph"))
+    ids = {o.get("id"): o.get("caption") for o in graph.iter("object")}
+    actual = [(ids[r.find("first-end-point").get("object-id")], ids[r.find("second-end-point").get("object-id")],
+               [(e[0].get("op"), e[1].get("op")) for e in r.iter("expression") if e.get("op") == "="])
+              for r in graph.find("relationships")]
+    assert sorted(listed) == sorted(actual)
+    assert "_Link" not in text
