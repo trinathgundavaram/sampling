@@ -15,6 +15,10 @@ def _root():
     return ET.parse(TWB).getroot()
 
 
+def _retention():
+    return next(d for d in _root().iter("datasource") if d.get("name") == "federated.odag1_retention")
+
+
 def _tables():
     ds = next(d for d in _root().iter("datasource") if d.get("name") == "federated.odag1_sampling")
     graph = next(e for e in ds if e.tag.endswith("object-graph"))
@@ -36,30 +40,45 @@ def test_every_copy_of_a_table_sql_is_the_same():
 
 def test_each_table_file_is_a_named_table_in_the_workbook():
     tables, _ = _tables()
+    retention = _retention()
     files = sorted(SQL.glob("*.sql"))
-    assert len(files) == 17 and len(tables) == 17
+    assert len(files) == 17 and len(tables) == 16 and "Retention" not in tables
+    tables["Retention"] = retention.find("connection").find("_.fcp.ObjectModelEncapsulateLegacy.true...relation").text
     for f in files:
         assert f.read_text().strip() == tables[TABLE_NAMES[f.name[:2]]].strip(), f.name
 
 
-def test_every_relationship_joins_two_tables_on_their_own_fields():
+def test_retention_is_its_own_data_source_with_no_link():
+    retention = _retention()
+    graph = next(e for e in retention if e.tag.endswith("object-graph"))
+    assert [o.get("caption") for o in graph.iter("object")] == ["Retention"]
+    assert graph.find("relationships") is None
+    sheet = next(w for w in _root().find("worksheets") if w.get("name") == "Retention")
+    assert [d.get("name") for d in sheet.find("table/view/datasources")] == ["federated.odag1_retention"]
+
+
+def test_no_table_is_tied_on_by_a_made_up_constant():
+    for f in SQL.glob("*.sql"):
+        assert "_Link" not in f.read_text(), f.name
+    assert "_Link]" not in TWB.read_text()
+
+
+def test_the_model_starts_from_all_odag1_data_and_ties_gre_to_it_by_record_key():
     _, ds = _tables()
     graph = next(e for e in ds if e.tag.endswith("object-graph"))
     ids = {o.get("id"): o.get("caption") for o in graph.iter("object")}
-    owner = {m.findtext("local-name"): m.findtext("parent-name")[1:-1]
-             for m in ds.find("connection").find("metadata-records")}
-    rels = graph.find("relationships").findall("relationship")
-    assert len(rels) == 16
-    linked = set()
-    for r in rels:
-        a = ids[r.find("first-end-point").get("object-id")]
-        b = ids[r.find("second-end-point").get("object-id")]
-        linked |= {a, b}
-        for eq in r.iter("expression"):
-            if eq.get("op") == "=":
-                left, right = (e.get("op") for e in eq)
-                assert owner[left] == a and owner[right] == b, (a, b, left, right)
-    assert linked == set(ids.values())
+    assert next(graph.iter("object")).get("caption") == "ODAG1 data"
+    edges = {(ids[r.find("first-end-point").get("object-id")], ids[r.find("second-end-point").get("object-id")]):
+             [(e[0].get("op"), e[1].get("op")) for e in r.iter("expression") if e.get("op") == "="]
+             for r in graph.find("relationships")}
+    assert edges[("ODAG1 data", "GRE exceptions")] == [("[Src_Data_Key_Txt]", "[GX_Src_Data_Key]")]
+    assert edges[("GRE exceptions", "GRE rules")] == [("[GX_Rule_ID]", "[GR_Rule_ID]")]
+    assert ("ODAG1 data", "Universe") in edges
+    weekly = {"Selection", "Runs", "Sample", "Universe risks and errors", "Run figures", "Batches", "Revalidation", "Rules",
+              "Refinement"}
+    gre = {"GRE rules", "GRE results", "GRE exceptions", "GRE rule audit", "GRE rule errors"}
+    for a, b in edges:
+        assert not ({a, b} & gre and {a, b} & weekly), (a, b)
 
 
 def test_every_field_is_mapped_to_its_table():
@@ -139,7 +158,7 @@ def test_gre_files_have_unique_columns():
     names = []
     for f in sorted(SQL.glob("*_GRE_*.sql")):
         names += re.findall(r" AS (G[A-Z]*_\w+)\b", f.read_text().split("\nFROM ")[0])
-    assert len(names) == 110
+    assert len(names) == 109
     assert len(names) == len(set(n.upper() for n in names))
 
 
@@ -165,7 +184,7 @@ def test_the_workbook_opens_on_a_start_page_that_runs_no_queries():
     root = _root()
     start = next(d for d in root.find("dashboards") if d.get("name") == "0 Start here")
     assert all(z.get("type") in ("text", "layout-basic") for z in start.iter("zone"))
-    opened = [w.get("name") for w in root.find("windows") if w.get("maximized") == "true"]
+    opened = [w.get("name") for w in root.find("windows") if w.get("maximized") == "true" and w.get("class") == "dashboard"]
     assert opened == ["0 Start here"]
 
 

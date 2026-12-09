@@ -1,12 +1,12 @@
 # ODAG1 Sampling dashboard: build it from scratch in Tableau
 
-The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: one data source with 17 tables, 13 parameters, 37 calculated fields, 32 worksheets and **7 dashboards**: **0 Start here** plus the 6 dashboards below. Every worksheet is hidden, so only the dashboards show as tabs. The workbook opens on **0 Start here**, which holds only text and runs no queries. This guide is what is inside it, step by step, so you can check it or build the same thing by hand.
+The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: two data sources (**ODAG1 Sampling** with 16 tables and **ODAG1 Retention** with the Retention table), 13 parameters, 37 calculated fields, 32 worksheets and **7 dashboards**: **0 Start here** plus the 6 dashboards below. Every worksheet is hidden, so only the dashboards show as tabs. The workbook opens on **0 Start here**, which holds only text and runs no queries. This guide is what is inside it, step by step, so you can check it or build the same thing by hand.
 
 **Quick start: use the ready workbook**
 
 1. Pull the repository (Part 1, step 1) and open `ODAG1_Sampling_Dashboard.twb` in Tableau Desktop.
 2. Tableau asks you to sign in to Teradata. The file says `TERADATA_SERVER` instead of the real server name: click **Edit connection** (or go to the **Data Source** tab, click the Teradata connection, **Edit Connection...**), type the server, your user name and password, **Sign In**.
-3. The workbook opens on **0 Start here**. Stay there and make the extract first: **Data > ODAG1 Sampling > Extract Data...**, **Data Storage: Logical Tables**, **Number of Rows: All rows**, **Extract**, and save the `.hyper` file in your Documents folder. Tableau runs each of the 17 queries once. On a live connection every sheet and filter sends its own query to Teradata, and a dashboard can take 30 minutes or more. If you opened a dashboard by mistake and a **Processing request** box appears, click **Cancel** and go back to **0 Start here**. Then publish it (Part 7).
+3. The workbook opens on **0 Start here**. Stay there and make the extract first: **Data > ODAG1 Sampling > Extract Data...**, **Data Storage: Logical Tables**, **Number of Rows: All rows**, **Extract**, and save the `.hyper` file in your Documents folder. Do the same for **ODAG1 Retention**. Tableau runs each of the 17 queries once. On a live connection every sheet and filter sends its own query to Teradata, and a dashboard can take 30 minutes or more. If you opened a dashboard by mistake and a **Processing request** box appears, click **Cancel** and go back to **0 Start here**. Then publish it (Part 7).
 4. Add the click actions by hand (Part 6). The file has no actions, buttons or dynamic drop-down lists yet: those are easiest to add in Tableau.
 5. Optional: make the **Batch** and **GRE run** drop-downs list the values, and the report window move with today's date (Part 3, *Optional*).
 6. Click the **0 Start here** tab, then **File > Save**, so the workbook opens there next time. Before putting it back in git, take the server name out (Part 7, step 11).
@@ -22,7 +22,7 @@ When building by hand, follow the parts in order and type every name exactly as 
 ## Contents
 
 1. Before you start
-2. Connect (2.4: if the relationships stay red)
+2. Connect (2.4: if the relationships stay red; 2.5: weekly today, other run types later)
 3. The parameters
 4. Build it in 17 steps, one table at a time
 5. The 0 Start here dashboard
@@ -85,7 +85,8 @@ Which table holds what:
 | Sample | the selected cases with their bucket, weight and reason |
 | Run figures | targets, caps, candidates and selections per bucket and cap |
 | Universe risks and errors | one row per data issue found in the weekly universe (10 row-level checks) |
-| Revalidation, Refinement, Batches, Retention | internal controls, framework batches and stored rows by year |
+| Revalidation, Refinement, Batches | internal controls and framework batches |
+| Retention | rows kept per data year for every table; its own data source, **ODAG1 Retention** |
 | Rules | the sampling configuration |
 | GRE rules, GRE results, GRE exceptions, GRE rule audit, GRE rule errors | the rules engine: data validation rules for ODAG1 and ODAG1_FILE, results per rule and run, one exception per record per rule, runs, and rules that failed to run |
 | ODAG1 data | every row of the ODAG1 table with its report period, for requirement 1, the record drill-through and the universe pulls |
@@ -95,17 +96,16 @@ Which table holds what:
 After step 17 the canvas looks like this (Tableau may draw it from a different corner; the lines are what matter):
 
 ```
-Universe ─┬─ Selection ── Runs ─┬─ Run figures ── Rules ── Refinement
-          │                     ├─ Revalidation
-          │                     ├─ Batches
-          │                     ├─ Retention
-          │                     └─ GRE rules ─┬─ GRE results ── GRE rule audit
-          │                                   ├─ GRE exceptions
-          │                                   └─ GRE rule errors
-          ├─ Sample
-          ├─ Universe risks and errors
-          └─ ODAG1 data
+ODAG1 data (all ODAG1 data) ─┬─ GRE exceptions ── GRE rules ─┬─ GRE results ── GRE rule audit
+                             │                               └─ GRE rule errors
+                             └─ Universe (weekly pull) ─┬─ Selection ── Runs ─┬─ Run figures ── Rules ── Refinement
+                                                        │                     ├─ Batches
+                                                        │                     └─ Revalidation
+                                                        ├─ Sample
+                                                        └─ Universe risks and errors
 ```
+
+Every line is a real key. The left side is all ODAG1 data and the GRE rules engine, which checks all of it. Everything under **Universe** is weekly sampling. A sheet only joins tables when it uses fields from more than one, so a sheet built on ODAG1 data or the GRE tables alone always reads all the data.
 
 Rename the data source in step 1 already: click its name at the top left and type **ODAG1 Sampling**.
 
@@ -114,12 +114,16 @@ Rename the data source in step 1 already: click its name at the top left and typ
 Signed in, but the lines between the tables stay red and say *This relationship references unknown field ...*: Tableau has not read the tables' columns. One query that fails in Teradata is enough to make every line red and stop the sheets opening (error 2805CF18). Find it first: run each file in Teradata SQL Assistant with `SAMPLE 10` added at the end, or in Tableau open each table's **Edit Custom SQL** and click **Preview Results...**. Fix or report the one that fails, then **Data > ODAG1 Sampling > Refresh**. If they are still red, build the data source in Tableau and swap it in. The sheets, calculated fields and parameters stay, because every field name is the same.
 
 1. **Data > New Data Source > Teradata**, sign in.
-2. Add the 17 tables as in the steps of Part 4: paste each file, rename each table, set each relationship.
+2. Add the 16 tables of ODAG1 Sampling as in the steps of Part 4: paste each file, rename each table, set each relationship. ODAG1 Retention is a data source of its own and is not affected.
 3. Rename the new data source: right-click its name at the top of the Data pane, **Rename**, `ODAG1 Sampling (new)`.
 4. Open any sheet, for example **Case list**. **Data > Replace Data Source...**: *Current* **ODAG1 Sampling**, *Replacement* **ODAG1 Sampling (new)**, **OK**. Every sheet now reads the new one; the calculated fields are copied over.
 5. Right-click the old **ODAG1 Sampling** in the Data pane, **Close**. Rename the new one to `ODAG1 Sampling`.
-6. Set the alias of **Null** on `Sample_Status` to `Not sampled` again (Part 4, step 5).
+6. Set the alias of **Null** on `Sample_Status` to `Not sampled` again (Part 4, step 10).
 7. Make the extract (Part 4, step 1) and save.
+
+### 2.5 Weekly today; daily and monthly later
+
+Sampling runs weekly today. Four queries keep the weekly run type, and only these: `01_Universe.sql` and `06_Universe_risks_and_errors.sql` (`RUN_TY = 'WKLY'`, the universe the engine samples), `09_Batches.sql` and `17_Selection.sql` (`Run_Ty = 'WKLY'`, the sampling runs and results). If sampling later runs daily or monthly too, change those four filters to the run types wanted and add a run type filter to the sampling dashboards. The relationships stay as they are: the sampling tables link to Universe by batch id, and every batch belongs to one run type. ODAG1 data and the GRE tables are not filtered by run type at all.
 
 ## Part 3: The parameters
 
@@ -147,7 +151,7 @@ Create all 13 parameters now, before Part 4; they need no table. Go to **Sheet 1
 
 **Report from** and **Report to** start wide open (2016 to 2036), so the universe tab shows everything loaded, which is 10 years.
 
-**Optional: drop-down lists and a moving window.** Once Part 4 has created **Latest batch** (step 6), **Latest GRE run** (step 10), **Ten years ago** and **Today** (step 1), you can edit the parameters (right-click, **Edit...**):
+**Optional: drop-down lists and a moving window.** Once Part 4 has created **Latest batch** (step 11), **Latest GRE run** (step 4), **Ten years ago** and **Today** (step 1), you can edit the parameters (right-click, **Edit...**):
 
 - **Batch**: *Allowable values* **List**, **When workbook opens** pick `Run_Key`; *Value when workbook opens* **Latest batch**.
 - **GRE run**: *Allowable values* **List**, **When workbook opens** pick `GS_Run_Key`; *Value when workbook opens* **Latest GRE run**.
@@ -162,22 +166,22 @@ Each step adds one table to the data source, then the calculated fields and shee
 | Step | Adds table | Then build | Dashboard finished |
 |---|---|---|---|
 | 1 | ODAG1 data | Universe KPIs, Universe pulls, Slice and dice, Every universe row, ODAG1 record | 2 Universe data |
-| 2 | Universe | Universe trends |  |
-| 3 | Sample | Sample KPIs, Sample mix, Case list, Sample trends |  |
-| 4 | Universe risks and errors | Engine check trends |  |
-| 5 | Selection | Engine checks, Universe funnel, Universe by area, Top CPT codes, CPT trends |  |
-| 6 | Runs | Run trends, Run log | 5 Sample metrics and CPT trends |
-| 7 | Run figures | Targets and caps | 4 Weekly sample |
-| 8 | GRE rules | GRE rules |  |
-| 9 | GRE exceptions | Risk KPIs, Results by type, Risk and error list, Risk trends | 1 Overview |
-| 10 | GRE results | GRE results by rule |  |
-| 11 | GRE rule audit | GRE run log |  |
-| 12 | GRE rule errors | GRE errors | 3 Universe risks and errors |
+| 2 | GRE exceptions | Risk KPIs, Results by type, Risk and error list, Risk trends |  |
+| 3 | GRE rules | GRE rules |  |
+| 4 | GRE results | GRE results by rule |  |
+| 5 | GRE rule audit | GRE run log |  |
+| 6 | GRE rule errors | GRE errors | 3 Universe risks and errors |
+| 7 | Universe | Universe trends |  |
+| 8 | Sample | Sample KPIs, Sample mix, Case list, Sample trends | 1 Overview |
+| 9 | Universe risks and errors | Engine check trends |  |
+| 10 | Selection | Engine checks, Universe funnel, Universe by area, Top CPT codes, CPT trends |  |
+| 11 | Runs | Run trends, Run log | 5 Sample metrics and CPT trends |
+| 12 | Run figures | Targets and caps | 4 Weekly sample |
 | 13 | Batches | Batches |  |
 | 14 | Revalidation | Revalidation |  |
-| 15 | Retention | Retention |  |
-| 16 | Rules | Sampling rules |  |
-| 17 | Refinement | Refinement | 6 Operations and configuration |
+| 15 | Rules | Sampling rules |  |
+| 16 | Refinement | Refinement |  |
+| 17 | Retention | Retention | 6 Operations and configuration |
 
 ### 4.1 Rules for every step
 
@@ -413,9 +417,248 @@ Filter card `Odag1_BTCH_ID`: select the sheet **Universe pulls**, its arrow, **F
 
 **Check step 1:** open **Universe KPIs**, **Universe pulls**, **Slice and dice**, **Every universe row**, **ODAG1 record**: each shows data. Open **2 Universe data**: every item shows data. Save (**Ctrl+S**).
 
-### Step 2: Universe
+### Step 2: GRE exceptions
+
+Add `13_GRE_exceptions.sql` as in 2.2: drop it next to **ODAG1 data** and rename it **GRE exceptions**. Relationship (ODAG1 data field = GRE exceptions field): `Src_Data_Key_Txt` = `GX_Src_Data_Key`.
+
+**GRE exceptions** is one row per ODAG1 record per GRE rule it failed. The GRE rules engine checks all ODAG1 data, not just the weekly sample, so the GRE tables hang off **ODAG1 data**, linked by the record key: `GX_Src_Data_Key` is the `SRC_DATA_KEY` part of the exception's key, written the same way as `Src_Data_Key_Txt` (digits, no trailing `.0`). An exception whose rule has no `SRC_DATA_KEY` in its key (the ODAG1_FILE rules) simply matches no row.
+
+#### Calculated field: In GRE run (exceptions)
+
+Uses GRE exceptions.
+
+```
+IF [GRE run] = '' THEN [GX_Run_Key] = { FIXED : MAX([GX_Run_Key]) } ELSE [GX_Run_Key] = [GRE run] END
+```
+
+#### Calculated field: Compliance flags (record)
+
+Uses GRE exceptions.
+
+```
+{ FIXED [GX_Run_Key], [GX_Src_Key_Value] : SUM(IF CONTAINS(UPPER([GX_Severity]), 'COMPLIANCE') THEN [GX_Exception_Cnt] ELSE 0 END) }
+```
+
+#### Calculated field: Errors and timeliness (record)
+
+Uses GRE exceptions.
+
+```
+{ FIXED [GX_Run_Key], [GX_Src_Key_Value] : SUM(IF CONTAINS(UPPER([GX_Severity]), 'VALIDATION') OR CONTAINS(UPPER([GX_Severity]), 'TIMELI') THEN [GX_Exception_Cnt] ELSE 0 END) }
+```
+
+#### Calculated field: Record risk
+
+Uses GRE exceptions.
+
+```
+IF [Errors and timeliness (record)] >= 1 OR [Compliance flags (record)] >= [High-risk compliance flags] THEN 'High'
+ELSEIF [Compliance flags (record)] >= 1 THEN 'Medium'
+ELSE 'Low' END
+```
+
+#### Calculated field: Risk order
+
+Uses GRE exceptions.
+
+```
+[Errors and timeliness (record)] * 1000 + [Compliance flags (record)]
+```
+
+#### Calculated field: High-risk records
+
+Uses GRE exceptions.
+
+```
+COUNTD(IF [Record risk] = 'High' THEN [GX_Src_Key_Value] END)
+```
+
+#### Sheet: Risk KPIs
+
+Tables: GRE exceptions. Also used on **1 Overview**.
+
+1. Create a new worksheet and rename its tab **Risk KPIs**.
+1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text** on the Marks card.
+1. On the **Measure Values** card (below Marks), drag every pill off, then drag in, in this order: `SUM(GX_Exception_Cnt)`, `COUNTD(GX_Src_Key_Value)` (right-click the pill: **Measure > Count (Distinct)**), `High-risk records`, `SUM(GX_Open_Ind)`, `COUNTD(GX_Rule_ID)` (right-click the pill: **Measure > Count (Distinct)**).
+1. Right-click each column header, **Edit Alias...**, and rename them: **Risks and errors**, **Records**, **High-risk records**, **Open**, **Rules hit**.
+1. Click **Text** on the Marks card, **...**, select all, font size **20**, **bold**, OK. Set **Fit** (toolbar) to **Entire View**.
+1. Drag `In GRE run (exceptions)` onto **Filters**, tick only **True**, OK.
+1. Drag `GX_Batch` onto **Filters**, **All**, OK.
+1. Double-click the title, type `Universe risks and errors, GRE run` and a space, then click **Insert > Parameters.GRE run**, OK.
+
+#### Sheet: Results by type
+
+Tables: GRE exceptions.
+
+1. Create a new worksheet and rename its tab **Results by type**.
+1. **Columns:** `SUM(GX_Exception_Cnt)`.
+1. **Rows:** drag, in this order, `GX_Severity`, `GX_Issue_Category`.
+1. On the Marks card choose **Bar**.
+1. Drag `GX_Severity` onto **Color** on the Marks card.
+1. Drag `SUM(GX_Exception_Cnt)` onto **Label** on the Marks card.
+1. Drag `In GRE run (exceptions)` onto **Filters**, tick only **True**, OK.
+1. Drag `GX_Batch` onto **Filters**, **All**, OK.
+1. Double-click the title and type: **By result type (Compliance Flag, Data Validation Error, Timeliness) and category**
+
+#### Sheet: Risk and error list
+
+Tables: GRE exceptions.
+
+1. Create a new worksheet and rename its tab **Risk and error list**.
+1. **Rows:** drag, in this order, `Risk order` (if it turns green, right-click it: **Dimension**, then **Discrete**), `Record risk`, `GX_Src_Data_Key`, `GX_Severity`, `GX_Issue_Category`, `GX_Dgr_Nbr` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GX_Rule_Nm`, `GX_Element_Name`, `GX_Src_Key_Value`, `GX_Exception_Flag`, `GX_Batch`, `GX_Load_Dt` (right-click the pill: **Exact Date**, then **Discrete**).
+1. On the Marks card choose **Text**.
+1. Drag `SUM(GX_Exception_Cnt)` onto **Text** on the Marks card.
+1. Drag `Record risk` onto **Color** on the Marks card.
+1. Drag `GX_Rule_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**) onto **Detail** on the Marks card.
+1. Drag `ATTR(GX_Business_Rule)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
+1. Drag `In GRE run (exceptions)` onto **Filters**, tick only **True**, OK.
+1. Drag `GX_Batch` onto **Filters**, **All**, OK.
+1. Sort `Risk order`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Descending**, close.
+1. Double-click the title and type: **Risks and errors by record, highest risk first (click a row to open the ODAG1 record)**
+
+#### Sheet: Risk trends
+
+Tables: GRE exceptions. Also used on **1 Overview**.
+
+1. Create a new worksheet and rename its tab **Risk trends**.
+1. **Columns:** `MONTH(GX_Load_Dt)` (right-click the pill and choose the second **Month** (May 2015)).
+1. **Rows:** `SUM(GX_Exception_Cnt)`, then `High-risk records` (one below the other).
+1. On the Marks card choose **Line** on the **All** tab.
+1. On the Marks tab for `SUM(GX_Exception_Cnt)`, choose **Bar** and drag `GX_Severity` onto **Color**.
+1. Change calculations (the ones with a triangle) compute **Table (across)**, which is the default; leave it.
+1. Drag `GX_Batch` onto **Filters**, **All**, OK (the dashboard shows it as the daily, weekly, monthly choice).
+1. Double-click the title and type: **Risks and errors by month and result type, and high-risk records**
+
+**Check step 2:** open **Risk KPIs**, **Results by type**, **Risk and error list**, **Risk trends**: each shows data. Save (**Ctrl+S**).
+
+### Step 3: GRE rules
+
+Add `11_GRE_rules.sql` as in 2.2: drop it next to **GRE exceptions** and rename it **GRE rules**. Relationship (GRE exceptions field = GRE rules field): `GX_Rule_ID` = `GR_Rule_ID`.
+
+#### Sheet: GRE rules
+
+Tables: GRE rules.
+
+1. Create a new worksheet and rename its tab **GRE rules**.
+1. **Rows:** drag, in this order, `GR_Rule_Group`, `GR_Seq_No` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GR_Rule_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GR_Rule_Nm`, `GR_Dgr_Nbr` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GR_Severity`, `GR_Issue_Category`, `GR_Element_Name`, `GR_Act_Ind`.
+1. On the Marks card choose **Text**.
+1. Drag `MIN(GR_Threshold_Pct)` (right-click the pill: **Measure > Minimum**) onto **Text** on the Marks card.
+1. Drag `ATTR(GR_Business_Rule)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
+1. Drag `ATTR(GR_Rule_Description)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
+1. Drag `ATTR(GR_Rule_Syntax)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
+1. Sort `GR_Seq_No`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Ascending**, close.
+1. Double-click the title and type: **Data validation rules (click a rule to filter its results)**
+
+**Check step 3:** open **GRE rules**: it shows data. Save (**Ctrl+S**).
+
+### Step 4: GRE results
+
+Add `12_GRE_results.sql` as in 2.2: drop it next to **GRE rules** and rename it **GRE results**. Relationship (GRE rules field = GRE results field): `GR_Rule_ID` = `GS_Rule_ID`.
+
+#### Calculated field: Latest GRE run
+
+Uses GRE results.
+
+```
+{ MAX([GS_Run_Key]) }
+```
+
+#### Calculated field: In GRE run (results)
+
+Uses GRE results.
+
+```
+IF [GRE run] = '' THEN [GS_Run_Key] = { FIXED : MAX([GS_Run_Key]) } ELSE [GS_Run_Key] = [GRE run] END
+```
+
+#### Sheet: GRE results by rule
+
+Tables: GRE results, GRE rules.
+
+1. Create a new worksheet and rename its tab **GRE results by rule**.
+1. **Columns:** `SUM(GS_Failed_Records)`.
+1. **Rows:** drag, in this order, `GR_Dgr_Nbr` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GR_Rule_Nm`.
+1. On the Marks card choose **Bar**.
+1. Drag `GS_Status` onto **Color** on the Marks card.
+1. Drag `GR_Rule_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**) onto **Detail** on the Marks card.
+1. Drag `AVG(GS_Failure_Pct)` (right-click the pill: **Measure > Average**) onto **Tooltip** on the Marks card.
+1. Drag `ATTR(GS_Threshold_Pct_Used)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
+1. Drag `SUM(GS_Total_Records)` onto **Tooltip** on the Marks card.
+1. Drag `ATTR(GS_Error_Message)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
+1. Drag `ATTR(GR_Severity)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
+1. Drag `ATTR(GR_Business_Rule)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
+1. Drag `In GRE run (results)` onto **Filters**, tick only **True**, OK.
+1. Sort `GR_Rule_Nm`: click the pill's arrow, **Sort**, Sort By **Field**, **Descending**, `SUM(GS_Failed_Records)`, close.
+1. Double-click the title and type: **Every rule in the run: pass, warn, fail, error (click a rule to filter the list)**
+
+**Check step 4:** open **GRE results by rule**: it shows data. Save (**Ctrl+S**).
+
+### Step 5: GRE rule audit
+
+Add `14_GRE_rule_audit.sql` as in 2.2: drop it next to **GRE results** and rename it **GRE rule audit**. Relationship (GRE results field = GRE rule audit field): `GS_Run_ID` = `GA_Run_ID`.
+
+#### Sheet: GRE run log
+
+Tables: GRE rule audit.
+
+1. Create a new worksheet and rename its tab **GRE run log**.
+1. **Rows:** drag, in this order, `GA_Run_Key`, `GA_Rule_Group`, `GA_Status`, `GA_Started_Dtts` (right-click the pill: **Exact Date**, then **Discrete**), `GA_Triggered_By`.
+1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text**. On the **Measure Values** card drag every pill off, then drag in, in this order: `SUM(GA_Total_Rules)`, `SUM(GA_Rules_Succeeded)`, `SUM(GA_Rules_Errored)`.
+1. Right-click each column header, **Edit Alias...**: **Rules**, **Succeeded**, **Errored**.
+1. Drag `ATTR(GA_Run_Params)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
+1. Sort `GA_Run_Key`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Descending**, close.
+1. Double-click the title and type: **GRE rules engine runs (click a run to make it the GRE run)**
+
+**Check step 5:** open **GRE run log**: it shows data. Save (**Ctrl+S**).
+
+### Step 6: GRE rule errors
+
+Add `15_GRE_rule_errors.sql` as in 2.2: drop it next to **GRE rules** and rename it **GRE rule errors**. Relationship (GRE rules field = GRE rule errors field): `GR_Rule_ID` = `GE_Rule_ID`.
+
+#### Sheet: GRE errors
+
+Tables: GRE rule errors.
+
+1. Create a new worksheet and rename its tab **GRE errors**.
+1. **Rows:** drag, in this order, `GE_Run_Key`, `GE_Rule_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GE_Error_Type`, `GE_Error_Message`, `GE_Occurred_Dtts` (right-click the pill: **Exact Date**, then **Discrete**).
+1. On the Marks card choose **Text**.
+1. Drag `SUM(GE_Error_Cnt)` onto **Text** on the Marks card.
+1. Double-click the title and type: **GRE rules that failed to run**
+
+#### Dashboard: 3 Universe risks and errors
+
+Every sheet it needs now exists. Build it with the dashboard rules (4.1).
+
+Size **1600 x 1400**. Text object (two lines): **3 Universe risks and errors** *(size 16, bold)* / *Requirement 2 (2.01 to 2.06): GRE rule results, risks and errors by rule, result type, category, risk and priority, the full ODAG1 record, GRE runs, errors and rules.* *(size 9)*
+
+
+| Item | x | y | w | h |
+|---|---|---|---|---|
+| Parameter control **GRE run** (Single value list) | 10 | 55 | 300 | 50 |
+| Filter card `GX_Batch` (Multiple values (dropdown)) | 320 | 55 | 300 | 50 |
+| Parameter control **High-risk compliance flags** (Slider) | 630 | 55 | 300 | 50 |
+| Text object: *Pick a GRE run. Click a risk to show its ODAG1 record. Click a rule or type to filter the list.* | 940 | 55 | 650 | 50 |
+| Sheet **Risk KPIs** | 10 | 110 | 780 | 90 |
+| Sheet **Results by type** | 10 | 205 | 380 | 260 |
+| Sheet **GRE results by rule** | 400 | 205 | 390 | 260 |
+| Sheet **Risk trends** | 10 | 470 | 780 | 220 |
+| Sheet **Risk and error list** | 800 | 110 | 790 | 580 |
+| Sheet **ODAG1 record** | 10 | 695 | 1580 | 250 |
+| Sheet **GRE run log** | 10 | 950 | 780 | 220 |
+| Sheet **GRE errors** | 800 | 950 | 790 | 220 |
+| Sheet **GRE rules** | 10 | 1175 | 1580 | 215 |
+
+Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown. The parameter controls work for every sheet because the sheets filter on the **In batch** / **In GRE run** / **In report window** fields.
+
+Filter card `GX_Batch`: select the sheet **Risk trends**, its arrow, **Filters**, `GX_Batch`. (If it is not in the list, open the sheet, drag `GX_Batch` onto **Filters**, **All**, OK, and come back.) On the card's arrow choose **Multiple Values (dropdown)**, rename the card title to **Schedule (daily, weekly, monthly)**, and **Apply to Worksheets > Selected Worksheets**: **Risk KPIs**, **Results by type**, **Risk and error list**, **Risk trends**.
+
+**Check step 6:** open **GRE errors**: it shows data. Open **3 Universe risks and errors**: every item shows data. Save (**Ctrl+S**).
+
+### Step 7: Universe
 
 Add `01_Universe.sql` as in 2.2: drop it next to **ODAG1 data** and rename it **Universe**. Relationship (ODAG1 data field = Universe field): `Odag1_BTCH_ID` = `BTCH_ID` and `Odag1_AUTHZN_ID` = `AUTHZN_ID` and `Odag1_SRC_DATA_KEY` = `SRC_DATA_KEY` and `Odag1_AUTHZN_REVSN_NUM` = `AUTHZN_REVSN_NUM`. In **Edit Relationship** click **Add more fields** until all the pairs are there.
+
+**Universe** is the current weekly pull only: the sampling engine's input. From here on every table is about weekly sampling and hangs off Universe.
 
 #### Calculated field: Denial rate
 
@@ -459,9 +702,9 @@ Tables: Universe. Also used on **1 Overview**.
 1. Change calculations (the ones with a triangle) compute **Table (across)**, which is the default; leave it.
 1. Double-click the title and type: **Universe volume, change vs prior month, denial and late decision rates**
 
-**Check step 2:** open **Universe trends**: it shows data. Save (**Ctrl+S**).
+**Check step 7:** open **Universe trends**: it shows data. Save (**Ctrl+S**).
 
-### Step 3: Sample
+### Step 8: Sample
 
 Add `04_Sample.sql` as in 2.2: drop it next to **Universe** and rename it **Sample**. Relationship (Universe field = Sample field): `Case_Key` = `Smp_Case_Key`.
 
@@ -558,9 +801,32 @@ Tables: Sample. Also used on **1 Overview**.
 1. Change calculations (the ones with a triangle) compute **Table (across)**, which is the default; leave it.
 1. Double-click the title and type: **Sample size by area, OON denials, clinical auditor cases**
 
-**Check step 3:** open **Sample KPIs**, **Sample mix**, **Case list**, **Sample trends**: each shows data. Save (**Ctrl+S**).
+#### Dashboard: 1 Overview
 
-### Step 4: Universe risks and errors
+Every sheet it needs now exists. Build it with the dashboard rules (4.1).
+
+Size **1600 x 1000**. Text object (two lines): **1 Overview** *(size 16, bold)* / *Everything together: the universe (requirement 1), its risks and errors (requirement 2) and the weekly sample (requirement 4), with trends.* *(size 9)*
+
+
+| Item | x | y | w | h |
+|---|---|---|---|---|
+| Parameter control **Batch** (Single value list) | 10 | 55 | 300 | 50 |
+| Parameter control **GRE run** (Single value list) | 320 | 55 | 300 | 50 |
+| Parameter control **Report from** (Type in) | 630 | 55 | 300 | 50 |
+| Parameter control **Report to** (Type in) | 940 | 55 | 300 | 50 |
+| Text object: *Click a KPI row or a trend to open its dashboard.* | 1250 | 55 | 340 | 50 |
+| Sheet **Universe KPIs** | 10 | 110 | 1580 | 90 |
+| Sheet **Risk KPIs** | 10 | 205 | 1580 | 90 |
+| Sheet **Sample KPIs** | 10 | 300 | 1580 | 90 |
+| Sheet **Universe trends** | 10 | 395 | 520 | 600 |
+| Sheet **Risk trends** | 540 | 395 | 520 | 600 |
+| Sheet **Sample trends** | 1070 | 395 | 520 | 600 |
+
+Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown. The parameter controls work for every sheet because the sheets filter on the **In batch** / **In GRE run** / **In report window** fields.
+
+**Check step 8:** open **Sample KPIs**, **Sample mix**, **Case list**, **Sample trends**: each shows data. Open **1 Overview**: every item shows data. Save (**Ctrl+S**).
+
+### Step 9: Universe risks and errors
 
 Add `06_Universe_risks_and_errors.sql` as in 2.2: drop it next to **Universe** and rename it **Universe risks and errors**. Relationship (Universe field = Universe risks and errors field): `Case_Key` = `DQ_Case_Key`.
 
@@ -574,9 +840,9 @@ Tables: Universe risks and errors.
 1. On the Marks card choose **Bar** and drag `Severity_Txt` onto **Color**.
 1. Double-click the title and type: **Engine checks by week**
 
-**Check step 4:** open **Engine check trends**: it shows data. Save (**Ctrl+S**).
+**Check step 9:** open **Engine check trends**: it shows data. Save (**Ctrl+S**).
 
-### Step 5: Selection
+### Step 10: Selection
 
 Add `17_Selection.sql` as in 2.2: drop it next to **Universe** and rename it **Selection**. Relationship (Universe field = Selection field): `BTCH_ID` = `Sel_Run_Key` and `Case_Key` = `Sel_Case_Key`. In **Edit Relationship** click **Add more fields** until all the pairs are there.
 
@@ -696,9 +962,9 @@ Tables: Universe.
 1. Sort `CPT_First`: click the pill's arrow, **Sort**, Sort By **Field**, **Descending**, `SUM(Case_Cnt)`, close.
 1. Double-click the title and type: **Cases by CPT code and month, top 15 codes**
 
-**Check step 5:** open **Engine checks**, **Universe funnel**, **Universe by area**, **Top CPT codes**, **CPT trends**: each shows data. Save (**Ctrl+S**).
+**Check step 10:** open **Engine checks**, **Universe funnel**, **Universe by area**, **Top CPT codes**, **CPT trends**: each shows data. Save (**Ctrl+S**).
 
-### Step 6: Runs
+### Step 11: Runs
 
 Add `02_Runs.sql` as in 2.2: drop it next to **Selection** and rename it **Runs**. Relationship (Selection field = Runs field): `Smpl_Run_ID` = `Runs_Smpl_Run_ID`.
 
@@ -783,9 +1049,9 @@ Size **1600 x 1000**. Text object (two lines): **5 Sample metrics and CPT trends
 
 Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown. The parameter controls work for every sheet because the sheets filter on the **In batch** / **In GRE run** / **In report window** fields.
 
-**Check step 6:** open **Run trends**, **Run log**: each shows data. Open **5 Sample metrics and CPT trends**: every item shows data. Save (**Ctrl+S**).
+**Check step 11:** open **Run trends**, **Run log**: each shows data. Open **5 Sample metrics and CPT trends**: every item shows data. Save (**Ctrl+S**).
 
-### Step 7: Run figures
+### Step 12: Run figures
 
 Add `05_Run_figures.sql` as in 2.2: drop it next to **Runs** and rename it **Run figures**. Relationship (Runs field = Run figures field): `Runs_Smpl_Run_ID` = `Stat_Smpl_Run_ID`.
 
@@ -833,265 +1099,7 @@ Size **1600 x 1000**. Text object (two lines): **4 Weekly sample** *(size 16, bo
 
 Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown. The parameter controls work for every sheet because the sheets filter on the **In batch** / **In GRE run** / **In report window** fields.
 
-**Check step 7:** open **Targets and caps**: it shows data. Open **4 Weekly sample**: every item shows data. Save (**Ctrl+S**).
-
-### Step 8: GRE rules
-
-Add `11_GRE_rules.sql` as in 2.2: drop it next to **Runs** and rename it **GRE rules**. Relationship (Runs field = GRE rules field): `Model_Link` = `GRE_Link`.
-
-#### Sheet: GRE rules
-
-Tables: GRE rules.
-
-1. Create a new worksheet and rename its tab **GRE rules**.
-1. **Rows:** drag, in this order, `GR_Rule_Group`, `GR_Seq_No` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GR_Rule_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GR_Rule_Nm`, `GR_Dgr_Nbr` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GR_Severity`, `GR_Issue_Category`, `GR_Element_Name`, `GR_Act_Ind`.
-1. On the Marks card choose **Text**.
-1. Drag `MIN(GR_Threshold_Pct)` (right-click the pill: **Measure > Minimum**) onto **Text** on the Marks card.
-1. Drag `ATTR(GR_Business_Rule)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
-1. Drag `ATTR(GR_Rule_Description)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
-1. Drag `ATTR(GR_Rule_Syntax)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
-1. Sort `GR_Seq_No`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Ascending**, close.
-1. Double-click the title and type: **Data validation rules (click a rule to filter its results)**
-
-**Check step 8:** open **GRE rules**: it shows data. Save (**Ctrl+S**).
-
-### Step 9: GRE exceptions
-
-Add `13_GRE_exceptions.sql` as in 2.2: drop it next to **GRE rules** and rename it **GRE exceptions**. Relationship (GRE rules field = GRE exceptions field): `GR_Rule_ID` = `GX_Rule_ID`.
-
-#### Calculated field: In GRE run (exceptions)
-
-Uses GRE exceptions.
-
-```
-IF [GRE run] = '' THEN [GX_Run_Key] = { FIXED : MAX([GX_Run_Key]) } ELSE [GX_Run_Key] = [GRE run] END
-```
-
-#### Calculated field: Compliance flags (record)
-
-Uses GRE exceptions.
-
-```
-{ FIXED [GX_Run_Key], [GX_Src_Key_Value] : SUM(IF CONTAINS(UPPER([GX_Severity]), 'COMPLIANCE') THEN [GX_Exception_Cnt] ELSE 0 END) }
-```
-
-#### Calculated field: Errors and timeliness (record)
-
-Uses GRE exceptions.
-
-```
-{ FIXED [GX_Run_Key], [GX_Src_Key_Value] : SUM(IF CONTAINS(UPPER([GX_Severity]), 'VALIDATION') OR CONTAINS(UPPER([GX_Severity]), 'TIMELI') THEN [GX_Exception_Cnt] ELSE 0 END) }
-```
-
-#### Calculated field: Record risk
-
-Uses GRE exceptions.
-
-```
-IF [Errors and timeliness (record)] >= 1 OR [Compliance flags (record)] >= [High-risk compliance flags] THEN 'High'
-ELSEIF [Compliance flags (record)] >= 1 THEN 'Medium'
-ELSE 'Low' END
-```
-
-#### Calculated field: Risk order
-
-Uses GRE exceptions.
-
-```
-[Errors and timeliness (record)] * 1000 + [Compliance flags (record)]
-```
-
-#### Calculated field: High-risk records
-
-Uses GRE exceptions.
-
-```
-COUNTD(IF [Record risk] = 'High' THEN [GX_Src_Key_Value] END)
-```
-
-#### Sheet: Risk KPIs
-
-Tables: GRE exceptions. Also used on **1 Overview**.
-
-1. Create a new worksheet and rename its tab **Risk KPIs**.
-1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text** on the Marks card.
-1. On the **Measure Values** card (below Marks), drag every pill off, then drag in, in this order: `SUM(GX_Exception_Cnt)`, `COUNTD(GX_Src_Key_Value)` (right-click the pill: **Measure > Count (Distinct)**), `High-risk records`, `SUM(GX_Open_Ind)`, `COUNTD(GX_Rule_ID)` (right-click the pill: **Measure > Count (Distinct)**).
-1. Right-click each column header, **Edit Alias...**, and rename them: **Risks and errors**, **Records**, **High-risk records**, **Open**, **Rules hit**.
-1. Click **Text** on the Marks card, **...**, select all, font size **20**, **bold**, OK. Set **Fit** (toolbar) to **Entire View**.
-1. Drag `In GRE run (exceptions)` onto **Filters**, tick only **True**, OK.
-1. Drag `GX_Batch` onto **Filters**, **All**, OK.
-1. Double-click the title, type `Universe risks and errors, GRE run` and a space, then click **Insert > Parameters.GRE run**, OK.
-
-#### Sheet: Results by type
-
-Tables: GRE exceptions.
-
-1. Create a new worksheet and rename its tab **Results by type**.
-1. **Columns:** `SUM(GX_Exception_Cnt)`.
-1. **Rows:** drag, in this order, `GX_Severity`, `GX_Issue_Category`.
-1. On the Marks card choose **Bar**.
-1. Drag `GX_Severity` onto **Color** on the Marks card.
-1. Drag `SUM(GX_Exception_Cnt)` onto **Label** on the Marks card.
-1. Drag `In GRE run (exceptions)` onto **Filters**, tick only **True**, OK.
-1. Drag `GX_Batch` onto **Filters**, **All**, OK.
-1. Double-click the title and type: **By result type (Compliance Flag, Data Validation Error, Timeliness) and category**
-
-#### Sheet: Risk and error list
-
-Tables: GRE exceptions.
-
-1. Create a new worksheet and rename its tab **Risk and error list**.
-1. **Rows:** drag, in this order, `Risk order` (if it turns green, right-click it: **Dimension**, then **Discrete**), `Record risk`, `GX_Src_Data_Key`, `GX_Severity`, `GX_Issue_Category`, `GX_Dgr_Nbr` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GX_Rule_Nm`, `GX_Element_Name`, `GX_Src_Key_Value`, `GX_Exception_Flag`, `GX_Batch`, `GX_Load_Dt` (right-click the pill: **Exact Date**, then **Discrete**).
-1. On the Marks card choose **Text**.
-1. Drag `SUM(GX_Exception_Cnt)` onto **Text** on the Marks card.
-1. Drag `Record risk` onto **Color** on the Marks card.
-1. Drag `GX_Rule_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**) onto **Detail** on the Marks card.
-1. Drag `ATTR(GX_Business_Rule)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
-1. Drag `In GRE run (exceptions)` onto **Filters**, tick only **True**, OK.
-1. Drag `GX_Batch` onto **Filters**, **All**, OK.
-1. Sort `Risk order`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Descending**, close.
-1. Double-click the title and type: **Risks and errors by record, highest risk first (click a row to open the ODAG1 record)**
-
-#### Sheet: Risk trends
-
-Tables: GRE exceptions. Also used on **1 Overview**.
-
-1. Create a new worksheet and rename its tab **Risk trends**.
-1. **Columns:** `MONTH(GX_Load_Dt)` (right-click the pill and choose the second **Month** (May 2015)).
-1. **Rows:** `SUM(GX_Exception_Cnt)`, then `High-risk records` (one below the other).
-1. On the Marks card choose **Line** on the **All** tab.
-1. On the Marks tab for `SUM(GX_Exception_Cnt)`, choose **Bar** and drag `GX_Severity` onto **Color**.
-1. Change calculations (the ones with a triangle) compute **Table (across)**, which is the default; leave it.
-1. Drag `GX_Batch` onto **Filters**, **All**, OK (the dashboard shows it as the daily, weekly, monthly choice).
-1. Double-click the title and type: **Risks and errors by month and result type, and high-risk records**
-
-#### Dashboard: 1 Overview
-
-Every sheet it needs now exists. Build it with the dashboard rules (4.1).
-
-Size **1600 x 1000**. Text object (two lines): **1 Overview** *(size 16, bold)* / *Everything together: the universe (requirement 1), its risks and errors (requirement 2) and the weekly sample (requirement 4), with trends.* *(size 9)*
-
-
-| Item | x | y | w | h |
-|---|---|---|---|---|
-| Parameter control **Batch** (Single value list) | 10 | 55 | 300 | 50 |
-| Parameter control **GRE run** (Single value list) | 320 | 55 | 300 | 50 |
-| Parameter control **Report from** (Type in) | 630 | 55 | 300 | 50 |
-| Parameter control **Report to** (Type in) | 940 | 55 | 300 | 50 |
-| Text object: *Click a KPI row or a trend to open its dashboard.* | 1250 | 55 | 340 | 50 |
-| Sheet **Universe KPIs** | 10 | 110 | 1580 | 90 |
-| Sheet **Risk KPIs** | 10 | 205 | 1580 | 90 |
-| Sheet **Sample KPIs** | 10 | 300 | 1580 | 90 |
-| Sheet **Universe trends** | 10 | 395 | 520 | 600 |
-| Sheet **Risk trends** | 540 | 395 | 520 | 600 |
-| Sheet **Sample trends** | 1070 | 395 | 520 | 600 |
-
-Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown. The parameter controls work for every sheet because the sheets filter on the **In batch** / **In GRE run** / **In report window** fields.
-
-**Check step 9:** open **Risk KPIs**, **Results by type**, **Risk and error list**, **Risk trends**: each shows data. Open **1 Overview**: every item shows data. Save (**Ctrl+S**).
-
-### Step 10: GRE results
-
-Add `12_GRE_results.sql` as in 2.2: drop it next to **GRE rules** and rename it **GRE results**. Relationship (GRE rules field = GRE results field): `GR_Rule_ID` = `GS_Rule_ID`.
-
-#### Calculated field: Latest GRE run
-
-Uses GRE results.
-
-```
-{ MAX([GS_Run_Key]) }
-```
-
-#### Calculated field: In GRE run (results)
-
-Uses GRE results.
-
-```
-IF [GRE run] = '' THEN [GS_Run_Key] = { FIXED : MAX([GS_Run_Key]) } ELSE [GS_Run_Key] = [GRE run] END
-```
-
-#### Sheet: GRE results by rule
-
-Tables: GRE results, GRE rules.
-
-1. Create a new worksheet and rename its tab **GRE results by rule**.
-1. **Columns:** `SUM(GS_Failed_Records)`.
-1. **Rows:** drag, in this order, `GR_Dgr_Nbr` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GR_Rule_Nm`.
-1. On the Marks card choose **Bar**.
-1. Drag `GS_Status` onto **Color** on the Marks card.
-1. Drag `GR_Rule_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**) onto **Detail** on the Marks card.
-1. Drag `AVG(GS_Failure_Pct)` (right-click the pill: **Measure > Average**) onto **Tooltip** on the Marks card.
-1. Drag `ATTR(GS_Threshold_Pct_Used)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
-1. Drag `SUM(GS_Total_Records)` onto **Tooltip** on the Marks card.
-1. Drag `ATTR(GS_Error_Message)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
-1. Drag `ATTR(GR_Severity)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
-1. Drag `ATTR(GR_Business_Rule)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
-1. Drag `In GRE run (results)` onto **Filters**, tick only **True**, OK.
-1. Sort `GR_Rule_Nm`: click the pill's arrow, **Sort**, Sort By **Field**, **Descending**, `SUM(GS_Failed_Records)`, close.
-1. Double-click the title and type: **Every rule in the run: pass, warn, fail, error (click a rule to filter the list)**
-
-**Check step 10:** open **GRE results by rule**: it shows data. Save (**Ctrl+S**).
-
-### Step 11: GRE rule audit
-
-Add `14_GRE_rule_audit.sql` as in 2.2: drop it next to **GRE results** and rename it **GRE rule audit**. Relationship (GRE results field = GRE rule audit field): `GS_Run_ID` = `GA_Run_ID`.
-
-#### Sheet: GRE run log
-
-Tables: GRE rule audit.
-
-1. Create a new worksheet and rename its tab **GRE run log**.
-1. **Rows:** drag, in this order, `GA_Run_Key`, `GA_Rule_Group`, `GA_Status`, `GA_Started_Dtts` (right-click the pill: **Exact Date**, then **Discrete**), `GA_Triggered_By`.
-1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text**. On the **Measure Values** card drag every pill off, then drag in, in this order: `SUM(GA_Total_Rules)`, `SUM(GA_Rules_Succeeded)`, `SUM(GA_Rules_Errored)`.
-1. Right-click each column header, **Edit Alias...**: **Rules**, **Succeeded**, **Errored**.
-1. Drag `ATTR(GA_Run_Params)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
-1. Sort `GA_Run_Key`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Descending**, close.
-1. Double-click the title and type: **GRE rules engine runs (click a run to make it the GRE run)**
-
-**Check step 11:** open **GRE run log**: it shows data. Save (**Ctrl+S**).
-
-### Step 12: GRE rule errors
-
-Add `15_GRE_rule_errors.sql` as in 2.2: drop it next to **GRE rules** and rename it **GRE rule errors**. Relationship (GRE rules field = GRE rule errors field): `GR_Rule_ID` = `GE_Rule_ID`.
-
-#### Sheet: GRE errors
-
-Tables: GRE rule errors.
-
-1. Create a new worksheet and rename its tab **GRE errors**.
-1. **Rows:** drag, in this order, `GE_Run_Key`, `GE_Rule_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GE_Error_Type`, `GE_Error_Message`, `GE_Occurred_Dtts` (right-click the pill: **Exact Date**, then **Discrete**).
-1. On the Marks card choose **Text**.
-1. Drag `SUM(GE_Error_Cnt)` onto **Text** on the Marks card.
-1. Double-click the title and type: **GRE rules that failed to run**
-
-#### Dashboard: 3 Universe risks and errors
-
-Every sheet it needs now exists. Build it with the dashboard rules (4.1).
-
-Size **1600 x 1400**. Text object (two lines): **3 Universe risks and errors** *(size 16, bold)* / *Requirement 2 (2.01 to 2.06): GRE rule results, risks and errors by rule, result type, category, risk and priority, the full ODAG1 record, GRE runs, errors and rules.* *(size 9)*
-
-
-| Item | x | y | w | h |
-|---|---|---|---|---|
-| Parameter control **GRE run** (Single value list) | 10 | 55 | 300 | 50 |
-| Filter card `GX_Batch` (Multiple values (dropdown)) | 320 | 55 | 300 | 50 |
-| Parameter control **High-risk compliance flags** (Slider) | 630 | 55 | 300 | 50 |
-| Text object: *Pick a GRE run. Click a risk to show its ODAG1 record. Click a rule or type to filter the list.* | 940 | 55 | 650 | 50 |
-| Sheet **Risk KPIs** | 10 | 110 | 780 | 90 |
-| Sheet **Results by type** | 10 | 205 | 380 | 260 |
-| Sheet **GRE results by rule** | 400 | 205 | 390 | 260 |
-| Sheet **Risk trends** | 10 | 470 | 780 | 220 |
-| Sheet **Risk and error list** | 800 | 110 | 790 | 580 |
-| Sheet **ODAG1 record** | 10 | 695 | 1580 | 250 |
-| Sheet **GRE run log** | 10 | 950 | 780 | 220 |
-| Sheet **GRE errors** | 800 | 950 | 790 | 220 |
-| Sheet **GRE rules** | 10 | 1175 | 1580 | 215 |
-
-Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown. The parameter controls work for every sheet because the sheets filter on the **In batch** / **In GRE run** / **In report window** fields.
-
-Filter card `GX_Batch`: select the sheet **Risk trends**, its arrow, **Filters**, `GX_Batch`. (If it is not in the list, open the sheet, drag `GX_Batch` onto **Filters**, **All**, OK, and come back.) On the card's arrow choose **Multiple Values (dropdown)**, rename the card title to **Schedule (daily, weekly, monthly)**, and **Apply to Worksheets > Selected Worksheets**: **Risk KPIs**, **Results by type**, **Risk and error list**, **Risk trends**.
-
-**Check step 12:** open **GRE errors**: it shows data. Open **3 Universe risks and errors**: every item shows data. Save (**Ctrl+S**).
+**Check step 12:** open **Targets and caps**: it shows data. Open **4 Weekly sample**: every item shows data. Save (**Ctrl+S**).
 
 ### Step 13: Batches
 
@@ -1127,24 +1135,7 @@ Tables: Revalidation.
 
 **Check step 14:** open **Revalidation**: it shows data. Save (**Ctrl+S**).
 
-### Step 15: Retention
-
-Add `10_Retention.sql` as in 2.2: drop it next to **Runs** and rename it **Retention**. Relationship (Runs field = Retention field): `Model_Link` = `Retention_Link`.
-
-#### Sheet: Retention
-
-Tables: Retention.
-
-1. Create a new worksheet and rename its tab **Retention**.
-1. **Columns:** `Data_Year` (if it turns green, right-click it: **Dimension**, then **Discrete**).
-1. **Rows:** drag, in this order, `Object_Nm`.
-1. On the Marks card choose **Text**.
-1. Drag `SUM(Row_Cnt)` onto **Text** on the Marks card.
-1. Double-click the title and type: **Inputs and outputs kept, rows by data year (10-year retention)**
-
-**Check step 15:** open **Retention**: it shows data. Save (**Ctrl+S**).
-
-### Step 16: Rules
+### Step 15: Rules
 
 Add `03_Rules.sql` as in 2.2: drop it next to **Run figures** and rename it **Rules**. Relationship (Run figures field = Rules field): `Stat_Rule_ID` = `Rule_ID`.
 
@@ -1161,9 +1152,9 @@ Tables: Rules.
 1. Sort `Seq_Nbr`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Ascending**, close.
 1. Double-click the title and type: **Sampling configuration: levels, buckets, quotas and caps (right-click a rule to see its run figures on 4 Weekly sample)**
 
-**Check step 16:** open **Sampling rules**: it shows data. Save (**Ctrl+S**).
+**Check step 15:** open **Sampling rules**: it shows data. Save (**Ctrl+S**).
 
-### Step 17: Refinement
+### Step 16: Refinement
 
 Add `08_Refinement.sql` as in 2.2: drop it next to **Rules** and rename it **Refinement**. Relationship (Rules field = Refinement field): `Rule_ID` = `Refine_Rule_ID`.
 
@@ -1178,6 +1169,23 @@ Tables: Refinement.
 1. Drag `ATTR(Review_Txt)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
 1. Drag `ATTR(Threshold_Txt)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
 1. Double-click the title and type: **Opportunities to refine the rules and their human review**
+
+**Check step 16:** open **Refinement**: it shows data. Save (**Ctrl+S**).
+
+### Step 17: Retention
+
+Retention goes in **its own data source**, not in ODAG1 Sampling. It counts the rows kept per data year for every table (ODAG1, the universe, the sample and the sampling tables), so it shares no key with any of them, and linking it to one would only confuse. **Data > New Data Source > Teradata**, sign in as in 2.1, drag **New Custom SQL** onto the empty canvas, paste `10_Retention.sql`, **OK**, rename the table **Retention** and the data source **ODAG1 Retention** (top left). Make it an extract the same way as in step 1. Each sheet reads one data source: pick **ODAG1 Retention** at the top of the Data pane before you build the Retention sheet.
+
+#### Sheet: Retention
+
+Tables: Retention.
+
+1. Create a new worksheet and rename its tab **Retention**.
+1. **Columns:** `Data_Year` (if it turns green, right-click it: **Dimension**, then **Discrete**).
+1. **Rows:** drag, in this order, `Object_Nm`.
+1. On the Marks card choose **Text**.
+1. Drag `SUM(Row_Cnt)` onto **Text** on the Marks card.
+1. Double-click the title and type: **Inputs and outputs kept, rows by data year (10-year retention)**
 
 #### Dashboard: 6 Operations and configuration
 
@@ -1200,7 +1208,7 @@ Size **1600 x 1000**. Text object (two lines): **6 Operations and configuration*
 
 Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown. The parameter controls work for every sheet because the sheets filter on the **In batch** / **In GRE run** / **In report window** fields.
 
-**Check step 17:** open **Refinement**: it shows data. Open **6 Operations and configuration**: every item shows data. Save (**Ctrl+S**).
+**Check step 17:** open **Retention**: it shows data. Open **6 Operations and configuration**: every item shows data. Save (**Ctrl+S**).
 
 ## Part 5: The 0 Start here dashboard
 
@@ -1208,7 +1216,7 @@ Size **1600 x 1000**. Header text object (two lines): **0 Start here** *(size 16
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
-| Text: *1. Make the extract before opening any other dashboard: Data menu > ODAG1 Sampling > Extract Data... > Data Storage: Logical Tables, Number of Rows: All rows > Extract. Save the .hyper file. Tableau runs each of the 17 queries once.* | 10 | 70 | 1580 | 60 |
+| Text: *1. Make the extract before opening any other dashboard: Data menu > ODAG1 Sampling > Extract Data... > Data Storage: Logical Tables, Number of Rows: All rows > Extract. Save the .hyper file. Then do the same for ODAG1 Retention. Tableau runs each of the 17 queries once.* | 10 | 70 | 1580 | 60 |
 | Text: *2. Without the extract, every sheet and every filter sends its own query to Teradata, and a dashboard can take 30 minutes or more to open.* | 10 | 140 | 1580 | 60 |
 | Text: *3. When the extract has finished, open 1 Overview. After each weekly run, refresh it: Data menu > ODAG1 Sampling > Extract > Refresh. Once published, Tableau Server refreshes it on a schedule (guide Part 7).* | 10 | 210 | 1580 | 60 |
 
@@ -1268,7 +1276,7 @@ The drill-through needs the ODAG1 GRE rules to list `SRC_DATA_KEY` in `src_key_c
 
 Publish the data source so Tableau Server refreshes it:
 
-1. **Server > Publish Data Source > ODAG1 Sampling**. Choose the project; under **Authentication** choose **Embedded password**; tick **Update workbook to use the published data source**; **Publish**.
+1. Publish both data sources, **ODAG1 Sampling** and then **ODAG1 Retention**, the same way: **Server > Publish Data Source > ODAG1 Sampling**. Choose the project; under **Authentication** choose **Embedded password**; tick **Update workbook to use the published data source**; **Publish**.
 2. On Tableau Server, open the published data source, **Extract Refreshes** tab, **New Extract Refresh**: **Full refresh**, the schedule you want (for example daily at 6 AM and 2 PM), **Create**.
 
 Why this does not run out of spool:

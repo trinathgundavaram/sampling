@@ -1,6 +1,6 @@
-SELECT t.Object_Nm, t.Data_Year, t.Row_Cnt, t.Retention_Link
+SELECT t.Object_Nm, t.Data_Year, t.Row_Cnt
 FROM (
-SELECT v.Object_Nm, v.Data_Year, v.Row_Cnt, CAST(1 AS INTEGER) AS Retention_Link
+SELECT v.Object_Nm, v.Data_Year, v.Row_Cnt
 FROM (
 SELECT CAST('Universe (source rows, every version)' AS VARCHAR(60)) AS Object_Nm, CAST(EXTRACT(YEAR FROM ETL_LOAD_DT_TM) AS INTEGER) AS Data_Year, CAST(COUNT(*) AS BIGINT) AS Row_Cnt FROM HSLABBOSS.SDO_GOVT_RGLTRY_CLNCL_AUD_UM_AUTHZN_ODAG1 GROUP BY 1, 2
 UNION ALL
