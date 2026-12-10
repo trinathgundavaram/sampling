@@ -656,3 +656,16 @@ def test_functional_areas_stay_apart_under_their_parent_group():
     for sheet, pre in (("Universe by area", "UNIVERSE_SAMPLE"), ("Sample mix", "SAMPLE")):
         assert sheets[sheet] == (f"([federated.odag1_sampling].[none:{pre}_AREA_GROUP:nk] / "
                                  f"[federated.odag1_sampling].[none:{pre}_FUNCTIONAL_AREA:nk])"), sheet
+
+
+def test_both_relation_variants_list_every_table_of_the_model():
+    for d in _root().find("datasources"):
+        graph = next((e for e in d if e.tag.endswith("object-graph")), None)
+        if graph is None:
+            continue
+        tables = sorted(o.get("caption") for o in graph.iter("object"))
+        conn = d.find("connection")
+        for variant in ("false", "true"):
+            rel = conn.find(f"_.fcp.ObjectModelEncapsulateLegacy.{variant}...relation")
+            names = sorted(r.get("name") for r in rel.iter("relation")) if rel.get("type") == "collection" else [rel.get("name")]
+            assert names == tables, (d.get("name"), variant)
