@@ -1,6 +1,6 @@
 # ODAG1 Sampling dashboard: build it from scratch in Tableau
 
-The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: three data sources (**ODAG1 Sampling** with 16 tables, **ODAG1 Retention** with the Retention table and **ODAG1 Report periods**, which fills the report period drop-downs), 14 parameters, 42 calculated fields (40 in ODAG1 Sampling, 2 in ODAG1 Report periods), 33 worksheets and **8 dashboards**: **0 Start here** plus the 7 dashboards below. Every worksheet is hidden, so only the dashboards show as tabs. The workbook opens on **0 Start here**, which holds only text and runs no queries. This guide is what is inside it, step by step, so you can check it or build the same thing by hand.
+The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: three data sources (**ODAG1 Sampling** with 16 tables, **ODAG1 Retention** with the Retention table and **ODAG1 Report periods**, which fills the report period drop-downs), 14 parameters, 43 calculated fields (41 in ODAG1 Sampling, 2 in ODAG1 Report periods), 33 worksheets and **8 dashboards**: **0 Start here** plus the 7 dashboards below. Every worksheet is hidden, so only the dashboards show as tabs. The workbook opens on **0 Start here**, which holds only text and runs no queries. This guide is what is inside it, step by step, so you can check it or build the same thing by hand.
 
 **Quick start: use the ready workbook**
 
@@ -269,14 +269,6 @@ AND [UNIVERSE_ODAG1_RPT_START_DT] >= [Report from] AND [UNIVERSE_ODAG1_RPT_END_D
 AND ([Run type] = 'ALL' OR [UNIVERSE_ODAG1_RUN_TY] = [Run type])
 ```
 
-#### Calculated field: In run type (ODAG1)
-
-Uses Universe ODAG1. The GRE sheets reach it through each exception's record.
-
-```
-[Run type] = 'ALL' OR [UNIVERSE_ODAG1_RUN_TY] = [Run type]
-```
-
 #### Calculated field: In report window
 
 Uses Universe ODAG1.
@@ -451,7 +443,7 @@ Filter card `UNIVERSE_ODAG1_BTCH_ID`: select the sheet **Universe pulls**, its a
 
 ### Step 2: GRE exceptions
 
-Add `13_GRE_exceptions.sql` as in 2.2: drop it next to **Universe ODAG1** and rename it **GRE exceptions**. Relationship (Universe ODAG1 field = GRE exceptions field): `UNIVERSE_ODAG1_RECORD_KEY` = `GRE_EXCEPTION_RECORD_KEY`.
+Add `13_GRE_exceptions.sql` as in 2.2: drop it next to **Universe ODAG1** and rename it **GRE exceptions**. Relationship (Universe ODAG1 field = GRE exceptions field), 2 pairs: `UNIVERSE_ODAG1_RECORD_KEY` = `GRE_EXCEPTION_RECORD_KEY`, then **Add more fields**: `UNIVERSE_ODAG1_BTCH_ID` = `GRE_EXCEPTION_RUN_KEY` (the GRE `run_key` is the batch ID).
 
 **GRE exceptions** is one row per ODAG1 record per GRE rule it failed. The GRE rules engine checks all ODAG1 data, not just the weekly sample, so the GRE tables hang off **Universe ODAG1**, linked by the record key: `GRE_EXCEPTION_RECORD_KEY` is the exception's `AUTHZN_ID` and `AUTHZN_REVSN_NUM`, read from its `src_key_value` at the positions its rule lists them in `src_key_cols`, written the same way as `UNIVERSE_ODAG1_RECORD_KEY`. An exception whose rule has no such columns (the rules on the NAS file) simply matches no row.
 
@@ -461,6 +453,26 @@ Uses GRE exceptions.
 
 ```
 IF [GRE run] = '' THEN [GRE_EXCEPTION_RUN_KEY] = { FIXED : MAX([GRE_EXCEPTION_RUN_KEY]) } ELSE [GRE_EXCEPTION_RUN_KEY] = [GRE run] END
+```
+
+#### Calculated field: In report period (Exceptions)
+
+Uses GRE exceptions. Each exception's batch is its GRE `run_key`; its run type and report dates come from RequestControl for that batch.
+
+```
+([Report period] = 'All report periods'
+ OR ([Report period] = 'Latest report period' AND [GRE_EXCEPTION_RPT_END_DT] = { FIXED [GRE_EXCEPTION_RPT_RUN_TY] : MAX([GRE_EXCEPTION_RPT_END_DT]) })
+ OR [GRE_EXCEPTION_RPT_PERIOD] = [Report period])
+AND [GRE_EXCEPTION_RPT_START_DT] >= [Report from] AND [GRE_EXCEPTION_RPT_END_DT] <= [Report to]
+AND ([Run type] = 'ALL' OR [GRE_EXCEPTION_RPT_RUN_TY] = [Run type])
+```
+
+#### Calculated field: In run type (Exceptions)
+
+Uses GRE exceptions.
+
+```
+[Run type] = 'ALL' OR [GRE_EXCEPTION_RPT_RUN_TY] = [Run type]
 ```
 
 #### Calculated field: Compliance flags (record)
@@ -515,7 +527,7 @@ Tables: GRE exceptions. Also used on **1 Overview**.
 1. Right-click each column header, **Edit Alias...**, and rename them: **Risks and errors**, **Records**, **High-risk records**, **Rules hit**.
 1. Click **Text** on the Marks card, **...**, select all, font size **20**, **bold**, OK. Set **Fit** (toolbar) to **Entire View**.
 1. Drag `In GRE run (exceptions)` onto **Filters**, tick only **True**, OK.
-1. Drag `In report period (ODAG1)` onto **Filters**, tick only **True**, OK (the run type and report period of each exception's ODAG1 record).
+1. Drag `In report period (Exceptions)` onto **Filters**, tick only **True**, OK (the run type and report period of each exception's batch).
 1. Double-click the title, type `Universe risks and errors, GRE run` and a space, then click **Insert > Parameters.GRE run**, OK.
 
 #### Sheet: Results by type
@@ -529,7 +541,7 @@ Tables: GRE exceptions.
 1. Drag `GRE_EXCEPTION_SEVERITY` onto **Color** on the Marks card.
 1. Drag `SUM(GRE_EXCEPTION_CNT)` onto **Label** on the Marks card.
 1. Drag `In GRE run (exceptions)` onto **Filters**, tick only **True**, OK.
-1. Drag `In report period (ODAG1)` onto **Filters**, tick only **True**, OK (the run type and report period of each exception's ODAG1 record).
+1. Drag `In report period (Exceptions)` onto **Filters**, tick only **True**, OK (the run type and report period of each exception's batch).
 1. Double-click the title and type: **By result type (Compliance Flag, Data Validation Error, Timeliness)**
 
 #### Sheet: Risk and error list
@@ -544,7 +556,7 @@ Tables: GRE exceptions.
 1. Drag `GRE_EXCEPTION_RULE_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**) onto **Detail** on the Marks card.
 1. Drag `ATTR(GRE_EXCEPTION_BUSINESS_RULE)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
 1. Drag `In GRE run (exceptions)` onto **Filters**, tick only **True**, OK.
-1. Drag `In report period (ODAG1)` onto **Filters**, tick only **True**, OK (the run type and report period of each exception's ODAG1 record).
+1. Drag `In report period (Exceptions)` onto **Filters**, tick only **True**, OK (the run type and report period of each exception's batch).
 1. Sort `Risk order`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Descending**, close.
 1. Double-click the title and type: **Risks and errors by record, highest risk first (click a row to open the ODAG1 record)**
 
@@ -553,12 +565,12 @@ Tables: GRE exceptions.
 Tables: GRE exceptions. Also used on **1 Overview**.
 
 1. Create a new worksheet and rename its tab **Risk trends**.
-1. **Columns:** `MONTH(UNIVERSE_ODAG1_RPT_START_DT)` (right-click the pill and choose the second **Month** (May 2015)).
+1. **Columns:** `MONTH(GRE_EXCEPTION_RPT_START_DT)` (right-click the pill and choose the second **Month** (May 2015)).
 1. **Rows:** `SUM(GRE_EXCEPTION_CNT)`, then `High-risk records` (one below the other).
 1. On the Marks card choose **Line** on the **All** tab.
 1. On the Marks tab for `SUM(GRE_EXCEPTION_CNT)`, choose **Bar** and drag `GRE_EXCEPTION_SEVERITY` onto **Color**.
 1. Change calculations (the ones with a triangle) compute **Table (across)**, which is the default; leave it.
-1. Drag `In run type (ODAG1)` onto **Filters**, tick only **True**, OK (the run type of each exception's ODAG1 record).
+1. Drag `In run type (Exceptions)` onto **Filters**, tick only **True**, OK (the run type of each exception's batch).
 1. Double-click the title and type: **Risks and errors by month and result type, and high-risk records**
 
 **Check step 2:** open **Risk KPIs**, **Results by type**, **Risk and error list**, **Risk trends**: each shows data. Save (**Ctrl+S**).
@@ -670,7 +682,7 @@ Size **1600 x 1400**. Text object (two lines): **3 Universe risks and errors** *
 | Parameter control **Run type** (Single value list) | 320 | 55 | 145 | 50 |
 | Parameter control **Report period** (Single value list) | 470 | 55 | 150 | 50 |
 | Parameter control **High-risk compliance flags** (Slider) | 630 | 55 | 300 | 50 |
-| Text object: *Pick a GRE run, run type and report period (of each exception's ODAG1 record). Click a risk to show its ODAG1 record. Click a rule or type to filter the list.* | 940 | 55 | 650 | 50 |
+| Text object: *Pick a GRE run, run type and report period (of each exception's batch). Click a risk to show its ODAG1 record. Click a rule or type to filter the list.* | 940 | 55 | 650 | 50 |
 | Sheet **Risk KPIs** | 10 | 110 | 780 | 90 |
 | Sheet **Results by type** | 10 | 205 | 380 | 260 |
 | Sheet **GRE results by rule** | 400 | 205 | 390 | 260 |
