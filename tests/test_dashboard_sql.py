@@ -419,3 +419,23 @@ def test_gre_reads_active_rules_current_exceptions_and_types_by_severity():
     assert "ON r.rule_id = x.rule_id AND r.act_ind = 1" in gre and "x.etl_is_curr_ind = 'Y'" in gre
     assert "issue_category" not in rules and "issue_category" not in gre
     assert "r.severity AS GRE_EXCEPTION_SEVERITY" in gre
+
+
+def test_no_query_derives_a_date_from_the_batch_id():
+    for f in sorted(SQL.glob("*.sql")):
+        assert "Batch_Dt" not in f.read_text() and "BATCH_DT" not in f.read_text(), f.name
+
+
+def test_report_periods_union_branches_have_the_same_columns():
+    text = (SQL / "18_Report_periods.sql").read_text()
+    inner = text[text.index("FROM (\n") + 7:text.rindex(") p")]
+    widths = []
+    for branch in inner.split("\nUNION ALL\n"):
+        head = branch[len("SELECT "):branch.index("\nFROM")]
+        depth, n = 0, 1
+        for c in head:
+            depth += c == "("
+            depth -= c == ")"
+            n += c == "," and depth == 0
+        widths.append(n)
+    assert widths == [4, 4, 4]
