@@ -120,7 +120,7 @@ These are all the logical joins (relationships) of **ODAG1 Sampling**, in the or
 
 | # | Left table | Right table | Condition | What it links |
 |---|---|---|---|---|
-| 1 | Universe ODAG1 | GRE exceptions | Universe ODAG1.`UNIVERSE_ODAG1_RECORD_KEY` = GRE exceptions.`GRE_EXCEPTION_RECORD_KEY` | the record key: `AUTHZN_ID` and `AUTHZN_REVSN_NUM` of the record. For an exception they are read from its `src_key_value` at the positions its rule lists them in `src_key_cols`. A record can fail many rules; exceptions of rules with no such columns (the rules on the NAS file) match no row |
+| 1 | Universe ODAG1 | GRE exceptions | Universe ODAG1.`UNIVERSE_ODAG1_RECORD_KEY` = GRE exceptions.`GRE_EXCEPTION_RECORD_KEY` | the record key: `AUTHZN_ID` and `AUTHZN_REVSN_NUM` of the record. For an exception they are read by name from its `src_key_value` (`AUTHZN_ID=...|AUTHZN_REVSN_NUM=...`). A record can fail many rules; exceptions of rules with no such columns (the rules on the NAS file) match no row |
 | 2 | GRE exceptions | GRE rules | GRE exceptions.`GRE_EXCEPTION_RULE_ID` = GRE rules.`GRE_RULE_ID` | the rule an exception came from |
 | 3 | GRE rules | GRE results | GRE rules.`GRE_RULE_ID` = GRE results.`GRE_RESULT_RULE_ID` | every result row of a rule, one per GRE run |
 | 4 | GRE results | GRE rule audit | GRE results.`GRE_RESULT_RUN_ID` = GRE rule audit.`GRE_RUN_ID` | the GRE run that produced a result |
@@ -1289,7 +1289,7 @@ How you use them:
 - **GRE run everywhere.** Pick a GRE run, or click one in *GRE run log* on **3 Universe risks and errors**.
 - **Rules.** Right-click a sampling rule (6 Operations and configuration) to see its targets and caps on 4 Weekly sample; click a GRE rule to filter its results; click a refinement finding to show its rule.
 
-The drill-through reads the record key from each exception: `13_GRE_exceptions.sql` finds `AUTHZN_ID` and `AUTHZN_REVSN_NUM` in the rule's `src_key_cols` (columns separated by `|`) and takes the value at the same position of the exception's `src_key_value`. A rule whose `src_key_cols` lacks either column (for example the rules on the NAS file) has no record key and shows no ODAG1 record. `SRC_DATA_KEY` is the same for every UMCM row today, so it is only a filter, never a key.
+The drill-through reads the record key from each exception: `13_GRE_exceptions.sql` reads `AUTHZN_ID` and `AUTHZN_REVSN_NUM` by name from the exception's `src_key_value` (pairs like `AUTHZN_ID=...|AUTHZN_REVSN_NUM=...`, the columns the rule lists in `src_key_cols`). An exception without either column (for example the rules on the NAS file) has no record key and shows no ODAG1 record. `SRC_DATA_KEY` is the same for every UMCM row today, so it is only a filter, never a key.
 
 ## Part 8: Hide the sheets and check
 

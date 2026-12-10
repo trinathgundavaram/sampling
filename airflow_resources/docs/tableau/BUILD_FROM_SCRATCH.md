@@ -1349,7 +1349,7 @@ How you use them:
 - **GRE run everywhere.** Pick a GRE run, or click one in *GRE run log* on **3 Universe risks and errors**.
 - **Rules.** Right-click a sampling rule (6 Operations and configuration) to see its targets and caps on 4 Weekly sample; click a GRE rule to filter its results; click a refinement finding to show its rule.
 
-The drill-through reads the record key from each exception: `13_GRE_exceptions.sql` finds `AUTHZN_ID` and `AUTHZN_REVSN_NUM` in the rule's `src_key_cols` (columns separated by `|`) and takes the value at the same position of the exception's `src_key_value`. A rule whose `src_key_cols` lacks either column (for example the rules on the NAS file) has no record key and shows no ODAG1 record. `SRC_DATA_KEY` is the same for every UMCM row today, so it is only a filter, never a key.
+The drill-through reads the record key from each exception: `13_GRE_exceptions.sql` reads `AUTHZN_ID` and `AUTHZN_REVSN_NUM` by name from the exception's `src_key_value` (pairs like `AUTHZN_ID=...|AUTHZN_REVSN_NUM=...`, the columns the rule lists in `src_key_cols`). An exception without either column (for example the rules on the NAS file) has no record key and shows no ODAG1 record. `SRC_DATA_KEY` is the same for every UMCM row today, so it is only a filter, never a key.
 
 ## Part 7: Publish, hide the sheets and check
 
