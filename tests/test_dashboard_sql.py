@@ -5,10 +5,11 @@ from pathlib import Path
 DOCS = Path(__file__).parent.parent / "airflow_resources" / "docs" / "tableau"
 TWB = DOCS / "ODAG1_Sampling_Dashboard.twb"
 SQL = DOCS / "custom_sql"
-TABLE_NAMES = {"01": "Universe", "02": "Runs", "03": "Rules", "04": "Sample", "05": "Run figures",
-               "06": "Universe risks and errors", "07": "Revalidation", "08": "Refinement", "09": "Batches",
+TABLE_NAMES = {"01": "Universe sample", "02": "Sampling runs", "03": "Sampling rules", "04": "Sample",
+               "05": "Sampling run figures", "06": "Universe sample issues", "07": "Sampling revalidation",
+               "08": "Sampling refinement", "09": "Request batches",
                "10": "Retention", "11": "GRE rules", "12": "GRE results", "13": "GRE exceptions",
-               "14": "GRE rule audit", "15": "GRE rule errors", "16": "ODAG1 data", "17": "Selection",
+               "14": "GRE rule audit", "15": "GRE rule errors", "16": "Universe ODAG1", "17": "Sample selection",
                "18": "Report periods"}
 
 
@@ -74,15 +75,15 @@ def test_the_model_starts_from_all_odag1_data_and_ties_gre_to_it_by_record_key()
     _, ds = _tables()
     graph = next(e for e in ds if e.tag.endswith("object-graph"))
     ids = {o.get("id"): o.get("caption") for o in graph.iter("object")}
-    assert next(graph.iter("object")).get("caption") == "ODAG1 data"
+    assert next(graph.iter("object")).get("caption") == "Universe ODAG1"
     edges = {(ids[r.find("first-end-point").get("object-id")], ids[r.find("second-end-point").get("object-id")]):
              [(e[0].get("op"), e[1].get("op")) for e in r.iter("expression") if e.get("op") == "="]
              for r in graph.find("relationships")}
-    assert edges[("ODAG1 data", "GRE exceptions")] == [("[Odag1_Record_Key]", "[GX_Record_Key]")]
-    assert edges[("GRE exceptions", "GRE rules")] == [("[GX_Rule_ID]", "[GR_Rule_ID]")]
-    assert ("ODAG1 data", "Universe") in edges
-    weekly = {"Selection", "Runs", "Sample", "Universe risks and errors", "Run figures", "Batches", "Revalidation", "Rules",
-              "Refinement"}
+    assert edges[("Universe ODAG1", "GRE exceptions")] == [("[UNIVERSE_ODAG1_RECORD_KEY]", "[GRE_EXCEPTION_RECORD_KEY]")]
+    assert edges[("GRE exceptions", "GRE rules")] == [("[GRE_EXCEPTION_RULE_ID]", "[GRE_RULE_ID]")]
+    assert ("Universe ODAG1", "Universe sample") in edges
+    weekly = {"Sample selection", "Sampling runs", "Sample", "Universe sample issues", "Sampling run figures",
+              "Request batches", "Sampling revalidation", "Sampling rules", "Sampling refinement"}
     gre = {"GRE rules", "GRE results", "GRE exceptions", "GRE rule audit", "GRE rule errors"}
     for a, b in edges:
         assert not ({a, b} & gre and {a, b} & weekly), (a, b)
@@ -148,10 +149,10 @@ def test_the_big_tables_read_one_table_with_no_join_window_or_cross_join():
 def test_universe_and_selection_share_the_relationship_keys():
     universe = (SQL / "01_Universe.sql").read_text()
     selection = (SQL / "17_Selection.sql").read_text()
-    for field in ("t.BTCH_ID", "AS Case_Key"):
+    for field in ("AS UNIVERSE_SAMPLE_BTCH_ID", "AS UNIVERSE_SAMPLE_CASE_KEY"):
         assert field in universe, field
-    for field in ("AS Sel_Run_Key", "AS Sel_Case_Key", "AS Sample_Status", "AS Exclusion_Check", "x.Selected_Ind",
-                  "AS Smpl_Run_ID"):
+    for field in ("AS SAMPLE_SELECTION_RUN_KEY", "AS SAMPLE_SELECTION_CASE_KEY", "AS SAMPLE_SELECTION_SAMPLE_STATUS",
+                  "AS SAMPLE_SELECTION_EXCLUSION_CHECK", "x.Selected_Ind", "AS SAMPLE_SELECTION_SMPL_RUN_ID"):
         assert field in selection, field
 
 
@@ -164,21 +165,21 @@ def test_risks_has_one_branch_per_row_level_issue():
 def test_gre_files_have_unique_columns():
     names = []
     for f in sorted(SQL.glob("*_GRE_*.sql")):
-        names += re.findall(r" AS (G[A-Z]*_\w+)\b", f.read_text().split("\nFROM ")[0])
-    assert len(names) == 111
+        names += re.findall(r" AS (GRE_\w+)\b", f.read_text().split("\nFROM ")[0])
+    assert len(names) == 54
     assert len(names) == len(set(n.upper() for n in names))
 
 
 def test_odag1_data_file_has_the_record_key():
     text = (SQL / "16_ODAG1_data.sql").read_text()
-    assert "AS Src_Data_Key_Txt" in text and "HSLABBOSS.SDO_GOVT_RGLTRY_CLNCL_AUD_UM_AUTHZN_ODAG1 o" in text
+    assert "AS UNIVERSE_ODAG1_SRC_DATA_KEY_TXT" in text and "HSLABBOSS.SDO_GOVT_RGLTRY_CLNCL_AUD_UM_AUTHZN_ODAG1 o" in text
 
 
 def test_odag1_data_file_takes_report_dates_from_request_control():
     text = (SQL / "16_ODAG1_data.sql").read_text()
     assert "LEFT JOIN (" in text and "FROM HSLABBOSS.GOVT_RGLTRY_RequestControl" in text
     assert "c.Rc_Btch_ID = TRIM(o.BTCH_ID) AND c.Rc_Run_Ty = UPPER(TRIM(o.RUN_TY))" in text
-    for a in ("Odag1_Rpt_Start_Dt", "Odag1_Rpt_End_Dt", "Odag1_Rpt_Version", "Odag1_Req_Dt"):
+    for a in ("UNIVERSE_ODAG1_RPT_START_DT", "UNIVERSE_ODAG1_RPT_END_DT", "UNIVERSE_ODAG1_RPT_VERSION", "UNIVERSE_ODAG1_REQ_DT"):
         assert f" AS {a}" in text, a
 
 
@@ -311,11 +312,11 @@ def test_the_sdo_tables_read_only_current_rows_that_are_not_deleted():
 def test_gre_exceptions_read_the_record_key_from_the_rule_key_columns():
     gre = (SQL / "13_GRE_exceptions.sql").read_text()
     odag1 = (SQL / "16_ODAG1_data.sql").read_text()
-    assert "r.src_key_cols AS GX_Src_Key_Cols" in gre and " AS GX_Record_Key" in gre
+    assert " AS GRE_EXCEPTION_RECORD_KEY" in gre
     for col in ("AUTHZN_ID", "AUTHZN_REVSN_NUM"):
         for n in range(1, 7):
             assert f"STRTOK(r.src_key_cols, '|', {n}))) = '{col}' THEN" in gre, (col, n)
-    assert " AS Odag1_Record_Key" in odag1 and "o.AUTHZN_ID" in odag1 and "o.AUTHZN_REVSN_NUM" in odag1
+    assert " AS UNIVERSE_ODAG1_RECORD_KEY" in odag1 and "o.AUTHZN_ID" in odag1 and "o.AUTHZN_REVSN_NUM" in odag1
 
 
 def test_report_periods_come_from_request_control_and_drive_every_period_filter():
@@ -361,4 +362,24 @@ def test_a_rule_drills_to_its_exceptions_with_the_odag1_record():
     root = _root()
     sheet = next(w for w in root.find("worksheets") if w.get("name") == "Rule exceptions")
     rows = sheet.find("table/rows").text
-    assert "GX_Rule_ID" in rows and "GX_Record_Key" in rows and "Odag1_AUTHZN_ID" in rows
+    assert "GRE_EXCEPTION_RULE_ID" in rows and "GRE_EXCEPTION_RECORD_KEY" in rows and "UNIVERSE_ODAG1_AUTHZN_ID" in rows
+
+
+def test_every_column_is_named_after_its_table():
+    prefix = {"01": "UNIVERSE_SAMPLE_", "02": "SAMPLING_RUN_", "03": "SAMPLING_RULE_", "04": "SAMPLE_",
+              "05": "SAMPLING_RUN_FIGURE_", "06": "UNIVERSE_SAMPLE_ISSUE_", "07": "SAMPLING_REVALIDATION_",
+              "08": "SAMPLING_REFINEMENT_", "09": "REQUEST_BATCH_", "10": "RETENTION_", "11": "GRE_RULE_",
+              "12": "GRE_RESULT_", "13": "GRE_EXCEPTION_", "14": "GRE_RUN_", "15": "GRE_RULE_ERROR_",
+              "16": "UNIVERSE_ODAG1_", "17": "SAMPLE_SELECTION_", "18": "REPORT_PERIOD_"}
+    root = _root()
+    for d in root.iter("datasource"):
+        conn = d.find("connection")
+        if conn is None or conn.find("metadata-records") is None:
+            continue
+        for m in conn.find("metadata-records"):
+            if m.get("class") != "column":
+                continue
+            table = m.findtext("parent-name")[1:-1]
+            num = next(k for k, v in TABLE_NAMES.items() if v == table)
+            name = m.findtext("remote-name")
+            assert name.startswith(prefix[num]) and name == name.upper(), (table, name)
