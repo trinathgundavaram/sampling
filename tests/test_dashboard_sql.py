@@ -309,13 +309,12 @@ def test_the_sdo_tables_read_only_current_rows_that_are_not_deleted():
     assert retention.count("UPPER(TRIM(ETL_IS_CURR_IND)) = 'Y' AND UPPER(TRIM(ETL_IS_DEL_IND)) = 'N'") == 2
 
 
-def test_gre_exceptions_read_the_record_key_from_the_rule_key_columns():
+def test_gre_exceptions_read_the_record_key_from_the_key_values_by_name():
     gre = (SQL / "13_GRE_exceptions.sql").read_text()
     odag1 = (SQL / "16_ODAG1_data.sql").read_text()
-    assert " AS GRE_EXCEPTION_RECORD_KEY" in gre
+    assert " AS GRE_EXCEPTION_RECORD_KEY" in gre and "STRTOK" not in gre
     for col in ("AUTHZN_ID", "AUTHZN_REVSN_NUM"):
-        for n in range(1, 7):
-            assert f"STRTOK(r.src_key_cols, '|', {n}))) = '{col}' THEN" in gre, (col, n)
+        assert f"REGEXP_SUBSTR(x.src_key_value, '{col} *=[^|]*', 1, 1, 'i')" in gre, col
     assert " AS UNIVERSE_ODAG1_RECORD_KEY" in odag1 and "o.AUTHZN_ID" in odag1 and "o.AUTHZN_REVSN_NUM" in odag1
 
 
