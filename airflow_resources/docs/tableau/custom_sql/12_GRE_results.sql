@@ -1,3 +1,3 @@
-SELECT s.run_id AS GRE_RESULT_RUN_ID, CAST(s.rule_id AS INTEGER) AS GRE_RESULT_RULE_ID, s.run_key AS GRE_RESULT_RUN_KEY, s.total_records AS GRE_RESULT_TOTAL_RECORDS, s.failed_records AS GRE_RESULT_FAILED_RECORDS, s.failure_pct AS GRE_RESULT_FAILURE_PCT, s.threshold_pct_used AS GRE_RESULT_THRESHOLD_PCT_USED, s.status AS GRE_RESULT_STATUS, s.error_message AS GRE_RESULT_ERROR_MESSAGE
+SELECT s.run_id AS GRE_RESULT_RUN_ID, CAST(s.rule_id AS INTEGER) AS GRE_RESULT_RULE_ID, s.run_key AS GRE_RESULT_RUN_KEY, s.total_records AS GRE_RESULT_TOTAL_RECORDS, s.failed_records AS GRE_RESULT_FAILED_RECORDS, s.failure_pct AS GRE_RESULT_FAILURE_PCT, s.threshold_pct_used AS GRE_RESULT_THRESHOLD_PCT_USED, UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(s.status, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS GRE_RESULT_STATUS, s.error_message AS GRE_RESULT_ERROR_MESSAGE
 FROM HSABC_V.gre_results s
-WHERE s.active_ind = 'Y' AND UPPER(TRIM(s.rule_group)) LIKE 'UMCM1%'
+WHERE s.active_ind = 'Y' AND UPPER(REGEXP_REPLACE(s.rule_group, '[^A-Za-z0-9]', '', 1, 0, 'c')) LIKE 'UMCM1%'

@@ -2,6 +2,6 @@ SELECT t.Finding_Ty AS SAMPLING_REFINEMENT_FINDING_TY, t.Finding_Nm AS SAMPLING_
 FROM (
 SELECT v.Refine_ID, v.Finding_Ty, v.Finding_Nm, v.Rule_ID AS Refine_Rule_ID, v.Case_Cnt AS Refine_Case_Cnt, v.Finding_Txt, v.Threshold_Txt, v.Review_By, v.Review_Txt, v.Row_Kind, v.Review_Status
 FROM (
-SELECT f.Refine_ID, f.Finding_Ty, f.Finding_Nm, f.Rule_ID, f.Case_Cnt, f.Finding_Txt, f.Threshold_Txt, f.Review_By, f.Review_Txt, CASE WHEN f.Finding_Ty IN ('NOT_PICKED', 'TOPUP', 'REPLACED') THEN 'Total' ELSE 'Finding' END AS Row_Kind, CASE WHEN f.Review_By IS NULL THEN 'Open' ELSE 'Reviewed' END AS Review_Status FROM HSLABBOSS.GOVT_RGLTRY_SamplingRefinement f
+SELECT f.Refine_ID, f.Finding_Ty, f.Finding_Nm, f.Rule_ID, f.Case_Cnt, f.Finding_Txt, f.Threshold_Txt, f.Review_By, f.Review_Txt, CASE WHEN UPPER(REGEXP_REPLACE(f.Finding_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) IN ('NOTPICKED', 'TOPUP', 'REPLACED') THEN 'Total' ELSE 'Finding' END AS Row_Kind, CASE WHEN f.Review_By IS NULL THEN 'Open' ELSE 'Reviewed' END AS Review_Status FROM HSLABBOSS.GOVT_RGLTRY_SamplingRefinement f
 ) v
 ) t

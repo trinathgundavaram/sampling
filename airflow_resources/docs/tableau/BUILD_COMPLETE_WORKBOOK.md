@@ -1,13 +1,13 @@
 # ODAG1 Sampling dashboard: build the complete workbook, part by part
 
-The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: three data sources (**ODAG1 Sampling** with 16 tables, **ODAG1 Retention** with the Retention table and **ODAG1 Report periods**, which fills the report period drop-downs), 14 parameters, 43 calculated fields (41 in ODAG1 Sampling, 2 in ODAG1 Report periods), 33 worksheets and **8 dashboards**: **0 Start here** plus the 7 dashboards below. Every worksheet is hidden, so only the dashboards show as tabs. The workbook opens on **0 Start here**, which holds only text and runs no queries. This guide is what is inside it, step by step, so you can check it or build the same thing by hand.
+The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: three data sources (**ODAG1 Sampling** with 16 tables, **ODAG1 Retention** with the Retention table and **ODAG1 Report periods**, which fills the report period drop-downs), 12 parameters, 52 calculated fields (50 in ODAG1 Sampling, 2 in ODAG1 Report periods), 33 worksheets and **8 dashboards**: **0 Start here** plus the 7 dashboards below. Every worksheet is hidden, so only the dashboards show as tabs. The workbook opens on **0 Start here**, which holds only text and runs no queries. This guide is what is inside it, step by step, so you can check it or build the same thing by hand.
 
 **Quick start: use the ready workbook**
 
 1. Pull the repository (Part 1, step 1) and open `ODAG1_Sampling_Dashboard.twb` in Tableau Desktop.
 2. Tableau asks you to sign in to Teradata. The file says `TERADATA_SERVER` instead of the real server name: click **Edit connection** (or go to the **Data Source** tab, click the Teradata connection, **Edit Connection...**), type the server, your user name and password, **Sign In**.
 3. The workbook opens on **0 Start here**. Stay there and make the extract first: **Data > ODAG1 Sampling > Extract Data...**, **Data Storage: Logical Tables**, **Number of Rows: All rows**, **Extract**, and save the `.hyper` file in your Documents folder. Do the same for **ODAG1 Retention** and **ODAG1 Report periods**. Tableau runs each of the 18 queries once. On a live connection every sheet and filter sends its own query to Teradata, and a dashboard can take 30 minutes or more. If you opened a dashboard by mistake and a **Processing request** box appears, click **Cancel** and go back to **0 Start here**. Then publish all three (2.5).
-4. Add the click actions by hand (Part 7). The file has no actions, buttons or dynamic drop-down lists yet: those are easiest to add in Tableau. Make the **Run type**, **Report period**, **Report from** and **Report to** lists read RequestControl as in Part 3.
+4. Add the click actions by hand (Part 7). The file has no actions, buttons or dynamic drop-down lists yet: those are easiest to add in Tableau. Make the **Report from** and **Report to** lists read RequestControl as in Part 3.
 5. Optional: make the **GRE run** drop-down list the runs (Part 3, *Optional*).
 6. Click the **0 Start here** tab, then **File > Save**, so the workbook opens there next time. Before putting it back in git, take the server name out (Part 8, step 11).
 
@@ -22,7 +22,7 @@ When building by hand, follow the parts in order and type every name exactly as 
 ## Contents
 
 1. Before you start
-2. The data sources (2.3: every relationship; 2.6: if the relationships stay red; 2.7: weekly today)
+2. The data sources (2.3: every relationship; 2.6: if the relationships stay red; 2.7: every run type)
 3. The parameters
 4. The calculated fields
 5. The worksheets
@@ -62,7 +62,7 @@ The dashboards:
 
 The workbook has three data sources:
 
-- **ODAG1 Sampling**: 16 tables linked by relationships. Universe ODAG1 (all ODAG1 data) is the first table; the GRE rules engine tables hang off it by record key, and the weekly sampling tables hang off the weekly **Universe sample**.
+- **ODAG1 Sampling**: 16 tables linked by relationships. Universe ODAG1 (all ODAG1 data) is the first table; the GRE rules engine tables hang off it by record key, and the sampling tables hang off **Universe sample**.
 - **ODAG1 Retention**: the Retention table on its own. It counts rows kept per data year for every table, so it shares no key with any of them.
 - **ODAG1 Report periods**: the report periods in RequestControl, one row per run type and period. No sheet uses it; it fills the report period drop-downs (3.1).
 
@@ -106,9 +106,9 @@ For each row of the table below:
 
 **GRE exceptions** (step 2) is one row per ODAG1 record per GRE rule it failed. The GRE rules engine checks all ODAG1 data, not only the weekly sample, so the five GRE tables hang off **Universe ODAG1** and not off the sampling tables.
 
-**Universe sample** (step 7) is the current weekly pull only, the sampling engine's input. Every table after it is about weekly sampling.
+**Universe sample** (step 7) is the current ODAG1 rows of every batch the sampling engine ran on, of any run type: the engine's input. Every table after it is about sampling.
 
-**Sample selection** (step 10) is the sampling engine's result for each weekly case: status, reason, bucket and run. Tableau links it to Universe by batch and case key, so Teradata never has to join the two big tables. In **Edit Relationship** click **Add more fields** to add the second pair. A universe case the engine did not look at has no Selection row; its `SAMPLE_SELECTION_SAMPLE_STATUS` shows as **Null**. To show it as *Not sampled*, right-click `SAMPLE_SELECTION_SAMPLE_STATUS` in the Data pane, **Aliases...**, set the alias of **Null** to `Not sampled`, OK. If Null is not listed there, right-click **Null** in any sheet's color legend instead, **Edit Alias...**, and type `Not sampled`.
+**Sample selection** (step 10) is the sampling engine's result for each case: status, reason, bucket and run. Tableau links it to Universe by batch and case key, so Teradata never has to join the two big tables. In **Edit Relationship** click **Add more fields** to add the second pair. A universe case the engine did not look at has no Selection row; its `SAMPLE_SELECTION_SAMPLE_STATUS` shows as **Null**. To show it as *Not sampled*, right-click `SAMPLE_SELECTION_SAMPLE_STATUS` in the Data pane, **Aliases...**, set the alias of **Null** to `Not sampled`, OK. If Null is not listed there, right-click **Null** in any sheet's color legend instead, **Edit Alias...**, and type `Not sampled`.
 
 Check after each table: its name on the canvas is the *Rename to* name, not *Custom SQL Query*. Click it and look at the grid at the bottom. No field name may end in brackets (for example `SAMPLING_RUN_FIGURE_RUN_KEY (Runs)`). If one does, that table got the wrong query: its drop-down, **Edit Custom SQL Query**, paste the right file.
 
@@ -125,10 +125,10 @@ These are all the logical joins (relationships) of **ODAG1 Sampling**, in the or
 | 3 | GRE rules | GRE results | GRE rules.`GRE_RULE_ID` = GRE results.`GRE_RESULT_RULE_ID` | every result row of a rule, one per GRE run |
 | 4 | GRE results | GRE rule audit | GRE results.`GRE_RESULT_RUN_ID` = GRE rule audit.`GRE_RUN_ID` | the GRE run that produced a result |
 | 5 | GRE rules | GRE rule errors | GRE rules.`GRE_RULE_ID` = GRE rule errors.`GRE_RULE_ERROR_RULE_ID` | a rule that failed to run |
-| 6 | Universe ODAG1 | Universe sample | Universe ODAG1.`UNIVERSE_ODAG1_BTCH_ID` = Universe sample.`UNIVERSE_SAMPLE_BTCH_ID`<br>AND Universe ODAG1.`UNIVERSE_ODAG1_AUTHZN_ID` = Universe sample.`UNIVERSE_SAMPLE_AUTHZN_ID`<br>AND Universe ODAG1.`UNIVERSE_ODAG1_SRC_DATA_KEY` = Universe sample.`UNIVERSE_SAMPLE_SRC_DATA_KEY`<br>AND Universe ODAG1.`UNIVERSE_ODAG1_AUTHZN_REVSN_NUM` = Universe sample.`UNIVERSE_SAMPLE_AUTHZN_REVSN_NUM` | the exact ODAG1 row the weekly universe took: batch, authorization, record key and revision. Only current weekly rows have a Universe row |
-| 7 | Universe sample | Sample | Universe sample.`UNIVERSE_SAMPLE_CASE_KEY` = Sample.`SAMPLE_CASE_KEY` | the weekly case the engine selected |
-| 8 | Universe sample | Universe sample issues | Universe sample.`UNIVERSE_SAMPLE_CASE_KEY` = Universe sample issues.`UNIVERSE_SAMPLE_ISSUE_CASE_KEY` | a weekly case with a data issue; one row per issue |
-| 9 | Universe sample | Sample selection | Universe sample.`UNIVERSE_SAMPLE_BTCH_ID` = Sample selection.`SAMPLE_SELECTION_RUN_KEY`<br>AND Universe sample.`UNIVERSE_SAMPLE_CASE_KEY` = Sample selection.`SAMPLE_SELECTION_CASE_KEY` | the engine's outcome for a weekly case: same batch (run key) and same case key |
+| 6 | Universe ODAG1 | Universe sample | Universe ODAG1.`UNIVERSE_ODAG1_BTCH_ID` = Universe sample.`UNIVERSE_SAMPLE_BTCH_ID`<br>AND Universe ODAG1.`UNIVERSE_ODAG1_AUTHZN_ID` = Universe sample.`UNIVERSE_SAMPLE_AUTHZN_ID`<br>AND Universe ODAG1.`UNIVERSE_ODAG1_SRC_DATA_KEY` = Universe sample.`UNIVERSE_SAMPLE_SRC_DATA_KEY`<br>AND Universe ODAG1.`UNIVERSE_ODAG1_AUTHZN_REVSN_NUM` = Universe sample.`UNIVERSE_SAMPLE_AUTHZN_REVSN_NUM` | the exact ODAG1 row the universe took: batch, authorization, record key and revision. Only current rows of sampled batches have a Universe row |
+| 7 | Universe sample | Sample | Universe sample.`UNIVERSE_SAMPLE_CASE_KEY` = Sample.`SAMPLE_CASE_KEY` | the case the engine selected |
+| 8 | Universe sample | Universe sample issues | Universe sample.`UNIVERSE_SAMPLE_CASE_KEY` = Universe sample issues.`UNIVERSE_SAMPLE_ISSUE_CASE_KEY` | a case with a data issue; one row per issue |
+| 9 | Universe sample | Sample selection | Universe sample.`UNIVERSE_SAMPLE_BTCH_ID` = Sample selection.`SAMPLE_SELECTION_RUN_KEY`<br>AND Universe sample.`UNIVERSE_SAMPLE_CASE_KEY` = Sample selection.`SAMPLE_SELECTION_CASE_KEY` | the engine's outcome for a case: same batch (run key) and same case key |
 | 10 | Sample selection | Sampling runs | Sample selection.`SAMPLE_SELECTION_SMPL_RUN_ID` = Sampling runs.`SAMPLING_RUN_SMPL_RUN_ID` | the sampling run that produced the outcome |
 | 11 | Sampling runs | Sampling run figures | Sampling runs.`SAMPLING_RUN_SMPL_RUN_ID` = Sampling run figures.`SAMPLING_RUN_FIGURE_SMPL_RUN_ID` | a run's targets, caps and counts per bucket |
 | 12 | Sampling runs | Request batches | Sampling runs.`SAMPLING_RUN_SMPL_RUN_ID` = Request batches.`REQUEST_BATCH_SMPL_RUN_ID` | the framework batch of a run |
@@ -143,7 +143,7 @@ The finished canvas:
 ```
 Universe ODAG1 (all ODAG1 data) ─┬─ GRE exceptions ── GRE rules ─┬─ GRE results ── GRE rule audit
                                  │                               └─ GRE rule errors
-                                 └─ Universe sample (weekly pull) ─┬─ Sample selection ── Sampling runs ─┬─ Sampling run figures ── Sampling rules ── Sampling refinement
+                                 └─ Universe sample (sampled batches) ─┬─ Sample selection ── Sampling runs ─┬─ Sampling run figures ── Sampling rules ── Sampling refinement
                                                                    │                                     ├─ Request batches
                                                                    │                                     └─ Sampling revalidation
                                                                    ├─ Sample
@@ -154,12 +154,12 @@ Which table holds what:
 
 | Table | Holds |
 |---|---|
-| Universe sample | the current weekly ODAG1 universe, one row per case, with derived area, determination, timeliness and the data checks |
-| Sample selection | the sampling outcome of each weekly case: status, exclusion and reason, bucket, priority and run |
+| Universe sample | the ODAG1 universe of every sampled batch, one row per case, with derived area, determination, timeliness and the data checks |
+| Sample selection | the sampling outcome of each case: status, exclusion and reason, bucket, priority and run |
 | Sampling runs | one row per sampling run: status, counts, timings, reasons, delivery |
 | Sample | the selected cases with their bucket, weight and reason |
 | Sampling run figures | targets, caps, candidates and selections per bucket and cap |
-| Universe sample issues | one row per data issue found in the weekly universe (10 row-level checks) |
+| Universe sample issues | one row per data issue found in the universe (10 row-level checks) |
 | Sampling revalidation, Sampling refinement, Request batches | internal controls and framework batches |
 | Retention | rows kept per data year for every table; in its own data source, **ODAG1 Retention** (2.4) |
 | Sampling rules | the sampling configuration |
@@ -203,15 +203,19 @@ Signed in, but the lines between the tables stay red and say *This relationship 
 6. Set the alias of **Null** on `SAMPLE_SELECTION_SAMPLE_STATUS` to `Not sampled` again (2.2, Selection).
 7. Make the extract (2.5) and save.
 
-### 2.7 Weekly today; daily and monthly later
+### 2.7 Every run type
 
-Sampling runs weekly today. Four queries keep the weekly run type, and only these: `01_Universe.sql` and `06_Universe_risks_and_errors.sql` (`RUN_TY = 'WKLY'`, the universe the engine samples), `09_Batches.sql` and `17_Selection.sql` (`Run_Ty = 'WKLY'`, the sampling runs and results). If sampling later runs daily or monthly too, change those four filters to the run types wanted and add a run type filter to the sampling dashboards. The relationships stay as they are: the sampling tables link to Universe by batch id, and every batch belongs to one run type. ODAG1 data and the GRE tables are not filtered by run type at all.
+Sampling may run for any run type. No query is limited to one run type. `01_Universe.sql` and `06_Universe_risks_and_errors.sql` read the current ODAG1 rows of every batch the sampling engine ran on: the batch and run type of each row must have a run in `GOVT_RGLTRY_SamplingRun` (an `IN (SELECT ...)` on that small table, not a join, so the big ODAG1 read stays one table). `17_Selection.sql` and `09_Batches.sql` read every run type; in 09 a batch's request control rows and its run are matched on batch and run type. The relationships stay as they are: the sampling tables link to Universe by batch id.
+
+**Run type and report period per section.** ODAG1 data, the GRE rule exceptions and the sampling tables each carry their own run type and report period from RequestControl, and their record counts per batch can differ (for a weekly run they often match, for other run types they do not). So no dashboard has one shared run type control: each section has its own **Run type** and **Report period** filter cards, read from its own table's columns (`UNIVERSE_ODAG1_RUN_TY`, `GRE_EXCEPTION_RPT_RUN_TY`, `SAMPLE_RPT_RUN_TY`, `SAMPLING_RUN_FIGURE_RPT_RUN_TY`, `SAMPLING_RUN_RPT_RUN_TY`, `REQUEST_BATCH_RPT_RUN_TY`), and lists only the values in the data. A new run type shows on the cards after the next extract refresh, with no change to the workbook. **1 Overview** shows the three sections side by side, each with its own cards, KPIs and trend, so the ODAG1 counts, the exception counts and the sample counts are never added together.
+
+**Scheduled and ad hoc runs.** DLY (daily), WKLY (weekly) and MNTH (monthly) are scheduled; every other run type (ADH, IN1, IN2, CMS or any added later) is ad hoc. The trends compare a period with the one before of the same run type: each run type is its own line, and the date axis is by day, so daily runs show daily points, weekly runs weekly and monthly runs monthly. Ad hoc runs are left off the trends (the **Scheduled run type (...)** filters), because a change against the previous ad hoc run means nothing; they still show in every KPI, list, record and exception when picked on the cards. To make a new run type scheduled, add it to the three values in each **Scheduled run type (...)** field.
 
 ## Part 3: The parameters
 
 ### 3.1 The report periods data source
 
-The **Run type**, **Report period**, **Report from** and **Report to** drop-downs read their values from RequestControl, so you can only pick report periods that exist; no date is typed in. Add the small query that lists them as its own data source first:
+The **Report from** and **Report to** drop-downs read their values from RequestControl, so you can only pick report periods that exist; no date is typed in. Add the small query that lists them as its own data source first:
 
 1. **Data > New Data Source > Teradata**, sign in as in 2.1.
 2. Drag **New Custom SQL** onto the empty canvas, paste `18_Report_periods.sql`, **OK**, and rename the table **Report periods**.
@@ -223,7 +227,7 @@ It holds one row per run type and report period (`REPORT_PERIOD_RUN_TY`, `REPORT
 
 ### 3.2 Create the parameters
 
-Go to **Sheet 1**. In the Data pane click the arrow at the top, **Create Parameter...**, and create these 14.
+Go to **Sheet 1**. In the Data pane click the arrow at the top, **Create Parameter...**, and create these 12.
 
 | Name | Data type | Current value | Allowable values | Settings |
 |---|---|---|---|---|
@@ -232,8 +236,6 @@ Go to **Sheet 1**. In the Data pane click the arrow at the top, **Create Paramet
 | Expedited decision days | Integer | 3 | Range | Minimum 1, Maximum 14, Step size 1 |
 | Delivery deadline hour (Friday, CT) | Integer | 15 | Range | Minimum 0, Maximum 23, Step size 1 |
 | Weekly target | Integer | 150 | Range | Minimum 1, Maximum 1000, Step size 1 |
-| Run type | String | ALL | List | **Add values from** ODAG1 Report periods > `REPORT_PERIOD_RUN_TY`; **When workbook opens** refresh from `REPORT_PERIOD_RUN_TY` |
-| Report period | String | Latest report period | List | **Add values from** `REPORT_PERIOD_LABEL`; **When workbook opens** refresh from `REPORT_PERIOD_LABEL` |
 | GRE run | String | (leave empty) | All |  |
 | Selected record | String | (leave empty) | All |  |
 | High-risk compliance flags | Integer | 3 | Range | Minimum 1, Maximum 20, Step size 1 |
@@ -242,7 +244,7 @@ Go to **Sheet 1**. In the Data pane click the arrow at the top, **Create Paramet
 | Slice by | String | Run type | List | Type these values, one per row: Run type, Batch ID, Report period, Universe version, File name, Contract, PBP, FDR name, Determination type, Standard or expedited, Expedited processed as standard, Timeframe extension, Part B drug, Requester type, Med necessity denial, Service category, Status reason, Requesting provider type, Servicing provider type, CPT code, Request month, Determination month |
 | Then by | String | Report period | List | The same values as **Slice by** |
 
-**Run type** and **Report period** choose what every sampling sheet shows: *Latest report period* (the default) is the latest report period of each run type, *All report periods* is every one, or pick one such as `WKLY 2026-11-23 to 2026-11-29`. **Report from** and **Report to** narrow it to a range of report dates; their lists hold only dates that exist in RequestControl. The batch id stays in the tables as the link between them, but you never pick it. **GRE run** empty means *the latest*: the **In GRE run** fields (Part 4) then show the latest GRE run; click a run in *GRE run log* to show another one.
+The run type and report period are not parameters: each section picks them on its own filter cards (2.7). **Report from** and **Report to** narrow every section to a range of report dates; their lists hold only dates that exist in RequestControl. The batch id stays in the tables as the link between them, but you never pick it. **GRE run** empty means *the latest*: the **In GRE run** fields (Part 4) then show the latest GRE run; click a run in *GRE run log* to show another one.
 
 **Selected record** holds the record you click; the click actions fill it (Part 7). **High-risk compliance flags** is how many Compliance Flags make a record high risk (requirement 2.04 says *high volume* without a number; 3 is a starting value you can change on the dashboard).
 
@@ -322,7 +324,7 @@ IF [UNIVERSE_SAMPLE_PROCESSING] = 'Expedited' AND [UNIVERSE_SAMPLE_DECISION_DAYS
 SUM(IF [Late decision] = 'Late' THEN 1 ELSE 0 END) / SUM([UNIVERSE_SAMPLE_CASE_CNT])
 ```
 
-### Universe change vs prior month
+### Universe change vs prior period
 
 ```
 (SUM([UNIVERSE_SAMPLE_CASE_CNT]) - LOOKUP(SUM([UNIVERSE_SAMPLE_CASE_CNT]), -1)) / LOOKUP(SUM([UNIVERSE_SAMPLE_CASE_CNT]), -1)
@@ -331,7 +333,7 @@ SUM(IF [Late decision] = 'Late' THEN 1 ELSE 0 END) / SUM([UNIVERSE_SAMPLE_CASE_C
 ### Aberration (Universe)
 
 ```
-IF ABS([Universe change vs prior month]) > [Alert threshold (% change)] THEN 'Over threshold' ELSE 'Within threshold' END
+IF ABS([Universe change vs prior period]) > [Alert threshold (% change)] THEN 'Over threshold' ELSE 'Within threshold' END
 ```
 
 ### Delivery deadline
@@ -346,7 +348,7 @@ DATEADD('hour', [Delivery deadline hour (Friday, CT)], DATETIME(DATEADD('day', 6
 IF [SAMPLING_RUN_STAT] <> 'COMPLETED' AND [SAMPLING_RUN_STAT] <> 'FINAL' THEN 'Not delivered' ELSEIF [SAMPLING_RUN_END_DTTS] <= [Delivery deadline] THEN 'On time' ELSE 'Late' END
 ```
 
-### In-scope change vs prior month
+### In-scope change vs prior period
 
 ```
 (SUM([SAMPLING_RUN_IN_SCOPE_CNT]) - LOOKUP(SUM([SAMPLING_RUN_IN_SCOPE_CNT]), -1)) / LOOKUP(SUM([SAMPLING_RUN_IN_SCOPE_CNT]), -1)
@@ -355,7 +357,7 @@ IF [SAMPLING_RUN_STAT] <> 'COMPLETED' AND [SAMPLING_RUN_STAT] <> 'FINAL' THEN 'N
 ### Aberration (Runs)
 
 ```
-IF ABS([In-scope change vs prior month]) > [Alert threshold (% change)] THEN 'Over threshold' ELSE 'Within threshold' END
+IF ABS([In-scope change vs prior period]) > [Alert threshold (% change)] THEN 'Over threshold' ELSE 'Within threshold' END
 ```
 
 ### Clinical auditor cases
@@ -387,11 +389,23 @@ SUM(IF [SAMPLE_DETERMINATION] = 'Denied' AND [SAMPLE_OON_IND] = 1 THEN 1 ELSE 0 
 Uses Universe ODAG1 (Universe sample and Sample selection sheets reach it through their relationships).
 
 ```
-([Report period] = 'All report periods'
- OR ([Report period] = 'Latest report period' AND [UNIVERSE_ODAG1_RPT_END_DT] = { FIXED [UNIVERSE_ODAG1_RUN_TY] : MAX([UNIVERSE_ODAG1_RPT_END_DT]) })
- OR [UNIVERSE_ODAG1_RPT_PERIOD] = [Report period])
-AND [UNIVERSE_ODAG1_RPT_START_DT] >= [Report from] AND [UNIVERSE_ODAG1_RPT_END_DT] <= [Report to]
-AND ([Run type] = 'ALL' OR [UNIVERSE_ODAG1_RUN_TY] = [Run type])
+[UNIVERSE_ODAG1_RPT_START_DT] >= [Report from] AND [UNIVERSE_ODAG1_RPT_END_DT] <= [Report to]
+```
+
+### Report period (ODAG1)
+
+Uses Universe ODAG1. The value of its **Report period** filter card: *Latest report period* for the latest report end of each run type, otherwise the period's label.
+
+```
+IF [UNIVERSE_ODAG1_RPT_END_DT] = { FIXED [UNIVERSE_ODAG1_RUN_TY] : MAX([UNIVERSE_ODAG1_RPT_END_DT]) } THEN 'Latest report period' ELSE [UNIVERSE_ODAG1_RPT_PERIOD] END
+```
+
+### Scheduled run type (ODAG1)
+
+Uses Universe ODAG1. True for the scheduled run types (daily, weekly, monthly); ad hoc runs such as ADH, IN1, IN2 or CMS are False and stay off the trends.
+
+```
+[UNIVERSE_ODAG1_RUN_TY] = 'DLY' OR [UNIVERSE_ODAG1_RUN_TY] = 'WKLY' OR [UNIVERSE_ODAG1_RUN_TY] = 'MNTH'
 ```
 
 ### In report period (Exceptions)
@@ -399,19 +413,23 @@ AND ([Run type] = 'ALL' OR [UNIVERSE_ODAG1_RUN_TY] = [Run type])
 Uses GRE exceptions. Each exception's batch is its GRE `run_key`; its run type and report dates come from RequestControl for that batch.
 
 ```
-([Report period] = 'All report periods'
- OR ([Report period] = 'Latest report period' AND [GRE_EXCEPTION_RPT_END_DT] = { FIXED [GRE_EXCEPTION_RPT_RUN_TY] : MAX([GRE_EXCEPTION_RPT_END_DT]) })
- OR [GRE_EXCEPTION_RPT_PERIOD] = [Report period])
-AND [GRE_EXCEPTION_RPT_START_DT] >= [Report from] AND [GRE_EXCEPTION_RPT_END_DT] <= [Report to]
-AND ([Run type] = 'ALL' OR [GRE_EXCEPTION_RPT_RUN_TY] = [Run type])
+[GRE_EXCEPTION_RPT_START_DT] >= [Report from] AND [GRE_EXCEPTION_RPT_END_DT] <= [Report to]
 ```
 
-### In run type (Exceptions)
+### Report period (Exceptions)
 
-Uses GRE exceptions.
+Uses GRE exceptions. The value of its **Report period** filter card: *Latest report period* for the latest report end of each run type, otherwise the period's label.
 
 ```
-[Run type] = 'ALL' OR [GRE_EXCEPTION_RPT_RUN_TY] = [Run type]
+IF [GRE_EXCEPTION_RPT_END_DT] = { FIXED [GRE_EXCEPTION_RPT_RUN_TY] : MAX([GRE_EXCEPTION_RPT_END_DT]) } THEN 'Latest report period' ELSE [GRE_EXCEPTION_RPT_PERIOD] END
+```
+
+### Scheduled run type (Exceptions)
+
+Uses GRE exceptions. True for the scheduled run types (daily, weekly, monthly) of each exception's batch; ad hoc runs such as ADH, IN1, IN2 or CMS are False and stay off the trends.
+
+```
+[GRE_EXCEPTION_RPT_RUN_TY] = 'DLY' OR [GRE_EXCEPTION_RPT_RUN_TY] = 'WKLY' OR [GRE_EXCEPTION_RPT_RUN_TY] = 'MNTH'
 ```
 
 ### In report period (Sample)
@@ -419,11 +437,23 @@ Uses GRE exceptions.
 Uses Sample.
 
 ```
-([Report period] = 'All report periods'
- OR ([Report period] = 'Latest report period' AND [SAMPLE_RPT_END_DT] = { FIXED [SAMPLE_RPT_RUN_TY] : MAX([SAMPLE_RPT_END_DT]) })
- OR [SAMPLE_RPT_PERIOD] = [Report period])
-AND [SAMPLE_RPT_START_DT] >= [Report from] AND [SAMPLE_RPT_END_DT] <= [Report to]
-AND ([Run type] = 'ALL' OR [SAMPLE_RPT_RUN_TY] = [Run type])
+[SAMPLE_RPT_START_DT] >= [Report from] AND [SAMPLE_RPT_END_DT] <= [Report to]
+```
+
+### Report period (Sample)
+
+Uses Sample. The value of its **Report period** filter card: *Latest report period* for the latest report end of each run type, otherwise the period's label.
+
+```
+IF [SAMPLE_RPT_END_DT] = { FIXED [SAMPLE_RPT_RUN_TY] : MAX([SAMPLE_RPT_END_DT]) } THEN 'Latest report period' ELSE [SAMPLE_RPT_PERIOD] END
+```
+
+### Scheduled run type (Sample)
+
+Uses Sample. True for the scheduled run types (daily, weekly, monthly); ad hoc runs such as ADH, IN1, IN2 or CMS are False and stay off the trends.
+
+```
+[SAMPLE_RPT_RUN_TY] = 'DLY' OR [SAMPLE_RPT_RUN_TY] = 'WKLY' OR [SAMPLE_RPT_RUN_TY] = 'MNTH'
 ```
 
 ### In report period (Run figures)
@@ -431,11 +461,15 @@ AND ([Run type] = 'ALL' OR [SAMPLE_RPT_RUN_TY] = [Run type])
 Uses Sampling run figures.
 
 ```
-([Report period] = 'All report periods'
- OR ([Report period] = 'Latest report period' AND [SAMPLING_RUN_FIGURE_RPT_END_DT] = { FIXED [SAMPLING_RUN_FIGURE_RPT_RUN_TY] : MAX([SAMPLING_RUN_FIGURE_RPT_END_DT]) })
- OR [SAMPLING_RUN_FIGURE_RPT_PERIOD] = [Report period])
-AND [SAMPLING_RUN_FIGURE_RPT_START_DT] >= [Report from] AND [SAMPLING_RUN_FIGURE_RPT_END_DT] <= [Report to]
-AND ([Run type] = 'ALL' OR [SAMPLING_RUN_FIGURE_RPT_RUN_TY] = [Run type])
+[SAMPLING_RUN_FIGURE_RPT_START_DT] >= [Report from] AND [SAMPLING_RUN_FIGURE_RPT_END_DT] <= [Report to]
+```
+
+### Report period (Run figures)
+
+Uses Sampling run figures. The value of its **Report period** filter card: *Latest report period* for the latest report end of each run type, otherwise the period's label.
+
+```
+IF [SAMPLING_RUN_FIGURE_RPT_END_DT] = { FIXED [SAMPLING_RUN_FIGURE_RPT_RUN_TY] : MAX([SAMPLING_RUN_FIGURE_RPT_END_DT]) } THEN 'Latest report period' ELSE [SAMPLING_RUN_FIGURE_RPT_PERIOD] END
 ```
 
 ### In report period (Issues)
@@ -443,11 +477,7 @@ AND ([Run type] = 'ALL' OR [SAMPLING_RUN_FIGURE_RPT_RUN_TY] = [Run type])
 Uses Universe ODAG1 (Universe sample issues reaches it through Universe sample).
 
 ```
-([Report period] = 'All report periods'
- OR ([Report period] = 'Latest report period' AND [UNIVERSE_ODAG1_RPT_END_DT] = { FIXED [UNIVERSE_ODAG1_RUN_TY] : MAX([UNIVERSE_ODAG1_RPT_END_DT]) })
- OR [UNIVERSE_ODAG1_RPT_PERIOD] = [Report period])
-AND [UNIVERSE_ODAG1_RPT_START_DT] >= [Report from] AND [UNIVERSE_ODAG1_RPT_END_DT] <= [Report to]
-AND ([Run type] = 'ALL' OR [UNIVERSE_ODAG1_RUN_TY] = [Run type])
+[UNIVERSE_ODAG1_RPT_START_DT] >= [Report from] AND [UNIVERSE_ODAG1_RPT_END_DT] <= [Report to]
 ```
 
 ### In report period (Runs)
@@ -455,11 +485,23 @@ AND ([Run type] = 'ALL' OR [UNIVERSE_ODAG1_RUN_TY] = [Run type])
 Uses Sampling runs.
 
 ```
-([Report period] = 'All report periods'
- OR ([Report period] = 'Latest report period' AND [SAMPLING_RUN_RPT_END_DT] = { FIXED [SAMPLING_RUN_RPT_RUN_TY] : MAX([SAMPLING_RUN_RPT_END_DT]) })
- OR [SAMPLING_RUN_RPT_PERIOD] = [Report period])
-AND [SAMPLING_RUN_RPT_START_DT] >= [Report from] AND [SAMPLING_RUN_RPT_END_DT] <= [Report to]
-AND ([Run type] = 'ALL' OR [SAMPLING_RUN_RPT_RUN_TY] = [Run type])
+[SAMPLING_RUN_RPT_START_DT] >= [Report from] AND [SAMPLING_RUN_RPT_END_DT] <= [Report to]
+```
+
+### Report period (Runs)
+
+Uses Sampling runs. The value of its **Report period** filter card: *Latest report period* for the latest report end of each run type, otherwise the period's label.
+
+```
+IF [SAMPLING_RUN_RPT_END_DT] = { FIXED [SAMPLING_RUN_RPT_RUN_TY] : MAX([SAMPLING_RUN_RPT_END_DT]) } THEN 'Latest report period' ELSE [SAMPLING_RUN_RPT_PERIOD] END
+```
+
+### Scheduled run type (Runs)
+
+Uses Sampling runs. True for the scheduled run types (daily, weekly, monthly); ad hoc runs such as ADH, IN1, IN2 or CMS are False and stay off the trends.
+
+```
+[SAMPLING_RUN_RPT_RUN_TY] = 'DLY' OR [SAMPLING_RUN_RPT_RUN_TY] = 'WKLY' OR [SAMPLING_RUN_RPT_RUN_TY] = 'MNTH'
 ```
 
 ### In report period (Batches)
@@ -467,11 +509,15 @@ AND ([Run type] = 'ALL' OR [SAMPLING_RUN_RPT_RUN_TY] = [Run type])
 Uses Request batches.
 
 ```
-([Report period] = 'All report periods'
- OR ([Report period] = 'Latest report period' AND [REQUEST_BATCH_RPT_END_DT] = { FIXED [REQUEST_BATCH_RPT_RUN_TY] : MAX([REQUEST_BATCH_RPT_END_DT]) })
- OR [REQUEST_BATCH_RPT_PERIOD] = [Report period])
-AND [REQUEST_BATCH_RPT_START_DT] >= [Report from] AND [REQUEST_BATCH_RPT_END_DT] <= [Report to]
-AND ([Run type] = 'ALL' OR [REQUEST_BATCH_RPT_RUN_TY] = [Run type])
+[REQUEST_BATCH_RPT_START_DT] >= [Report from] AND [REQUEST_BATCH_RPT_END_DT] <= [Report to]
+```
+
+### Report period (Batches)
+
+Uses Request batches. The value of its **Report period** filter card: *Latest report period* for the latest report end of each run type, otherwise the period's label.
+
+```
+IF [REQUEST_BATCH_RPT_END_DT] = { FIXED [REQUEST_BATCH_RPT_RUN_TY] : MAX([REQUEST_BATCH_RPT_END_DT]) } THEN 'Latest report period' ELSE [REQUEST_BATCH_RPT_PERIOD] END
 ```
 
 ### In GRE run (results)
@@ -573,16 +619,16 @@ CASE [Slice by]
 WHEN 'Run type' THEN STR([UNIVERSE_ODAG1_RUN_TY])
 WHEN 'Batch ID' THEN STR([UNIVERSE_ODAG1_BTCH_ID])
 WHEN 'Report period' THEN STR([UNIVERSE_ODAG1_RPT_START_DT]) + ' to ' + STR([UNIVERSE_ODAG1_RPT_END_DT])
-WHEN 'Universe version' THEN STR([UNIVERSE_ODAG1_UNVRS_VRSN_CD])
+WHEN 'Universe version' THEN UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(STR([UNIVERSE_ODAG1_UNVRS_VRSN_CD]), ' *- *', ' - '), ' +', ' ')))
 WHEN 'File name' THEN STR([UNIVERSE_ODAG1_FILE_NM])
-WHEN 'Contract' THEN STR([UNIVERSE_ODAG1_CNTRCT_NUM])
-WHEN 'PBP' THEN STR([UNIVERSE_ODAG1_PBP_NUM])
-WHEN 'FDR name' THEN STR([UNIVERSE_ODAG1_FDR_NM])
-WHEN 'UNIVERSE_SAMPLE_DETERMINATION type' THEN STR([UNIVERSE_ODAG1_AUTHZN_REQ_DETRMTN_TY])
-WHEN 'Standard or expedited' THEN STR([UNIVERSE_ODAG1_AUTHZN_REQ_STD_OR_EXPDT_IND])
-WHEN 'Expedited processed as standard' THEN STR([UNIVERSE_ODAG1_AUTHZN_REQ_EXPDT_PROCS_STD_IND])
-WHEN 'Timeframe extension' THEN STR([UNIVERSE_ODAG1_TIMEFRAME_EXT_IND])
-WHEN 'Part B drug' THEN STR([UNIVERSE_ODAG1_PART_B_DRUG_REQ_IND])
+WHEN 'Contract' THEN UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(STR([UNIVERSE_ODAG1_CNTRCT_NUM]), ' *- *', ' - '), ' +', ' ')))
+WHEN 'PBP' THEN UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(STR([UNIVERSE_ODAG1_PBP_NUM]), ' *- *', ' - '), ' +', ' ')))
+WHEN 'FDR name' THEN UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(STR([UNIVERSE_ODAG1_FDR_NM]), ' *- *', ' - '), ' +', ' ')))
+WHEN 'UNIVERSE_SAMPLE_DETERMINATION type' THEN UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(STR([UNIVERSE_ODAG1_AUTHZN_REQ_DETRMTN_TY]), ' *- *', ' - '), ' +', ' ')))
+WHEN 'Standard or expedited' THEN UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(STR([UNIVERSE_ODAG1_AUTHZN_REQ_STD_OR_EXPDT_IND]), ' *- *', ' - '), ' +', ' ')))
+WHEN 'Expedited processed as standard' THEN UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(STR([UNIVERSE_ODAG1_AUTHZN_REQ_EXPDT_PROCS_STD_IND]), ' *- *', ' - '), ' +', ' ')))
+WHEN 'Timeframe extension' THEN UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(STR([UNIVERSE_ODAG1_TIMEFRAME_EXT_IND]), ' *- *', ' - '), ' +', ' ')))
+WHEN 'Part B drug' THEN UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(STR([UNIVERSE_ODAG1_PART_B_DRUG_REQ_IND]), ' *- *', ' - '), ' +', ' ')))
 WHEN 'Requester type' THEN STR([UNIVERSE_ODAG1_REQSTR_TY_CD])
 WHEN 'Med necessity denial' THEN STR([UNIVERSE_ODAG1_REQ_DENY_FOR_LACK_OF_MED_NECTY_IND])
 WHEN 'Service category' THEN STR([UNIVERSE_ODAG1_SVC_CTGRY_CD])
@@ -604,16 +650,16 @@ CASE [Then by]
 WHEN 'Run type' THEN STR([UNIVERSE_ODAG1_RUN_TY])
 WHEN 'Batch ID' THEN STR([UNIVERSE_ODAG1_BTCH_ID])
 WHEN 'Report period' THEN STR([UNIVERSE_ODAG1_RPT_START_DT]) + ' to ' + STR([UNIVERSE_ODAG1_RPT_END_DT])
-WHEN 'Universe version' THEN STR([UNIVERSE_ODAG1_UNVRS_VRSN_CD])
+WHEN 'Universe version' THEN UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(STR([UNIVERSE_ODAG1_UNVRS_VRSN_CD]), ' *- *', ' - '), ' +', ' ')))
 WHEN 'File name' THEN STR([UNIVERSE_ODAG1_FILE_NM])
-WHEN 'Contract' THEN STR([UNIVERSE_ODAG1_CNTRCT_NUM])
-WHEN 'PBP' THEN STR([UNIVERSE_ODAG1_PBP_NUM])
-WHEN 'FDR name' THEN STR([UNIVERSE_ODAG1_FDR_NM])
-WHEN 'UNIVERSE_SAMPLE_DETERMINATION type' THEN STR([UNIVERSE_ODAG1_AUTHZN_REQ_DETRMTN_TY])
-WHEN 'Standard or expedited' THEN STR([UNIVERSE_ODAG1_AUTHZN_REQ_STD_OR_EXPDT_IND])
-WHEN 'Expedited processed as standard' THEN STR([UNIVERSE_ODAG1_AUTHZN_REQ_EXPDT_PROCS_STD_IND])
-WHEN 'Timeframe extension' THEN STR([UNIVERSE_ODAG1_TIMEFRAME_EXT_IND])
-WHEN 'Part B drug' THEN STR([UNIVERSE_ODAG1_PART_B_DRUG_REQ_IND])
+WHEN 'Contract' THEN UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(STR([UNIVERSE_ODAG1_CNTRCT_NUM]), ' *- *', ' - '), ' +', ' ')))
+WHEN 'PBP' THEN UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(STR([UNIVERSE_ODAG1_PBP_NUM]), ' *- *', ' - '), ' +', ' ')))
+WHEN 'FDR name' THEN UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(STR([UNIVERSE_ODAG1_FDR_NM]), ' *- *', ' - '), ' +', ' ')))
+WHEN 'UNIVERSE_SAMPLE_DETERMINATION type' THEN UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(STR([UNIVERSE_ODAG1_AUTHZN_REQ_DETRMTN_TY]), ' *- *', ' - '), ' +', ' ')))
+WHEN 'Standard or expedited' THEN UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(STR([UNIVERSE_ODAG1_AUTHZN_REQ_STD_OR_EXPDT_IND]), ' *- *', ' - '), ' +', ' ')))
+WHEN 'Expedited processed as standard' THEN UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(STR([UNIVERSE_ODAG1_AUTHZN_REQ_EXPDT_PROCS_STD_IND]), ' *- *', ' - '), ' +', ' ')))
+WHEN 'Timeframe extension' THEN UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(STR([UNIVERSE_ODAG1_TIMEFRAME_EXT_IND]), ' *- *', ' - '), ' +', ' ')))
+WHEN 'Part B drug' THEN UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(STR([UNIVERSE_ODAG1_PART_B_DRUG_REQ_IND]), ' *- *', ' - '), ' +', ' ')))
 WHEN 'Requester type' THEN STR([UNIVERSE_ODAG1_REQSTR_TY_CD])
 WHEN 'Med necessity denial' THEN STR([UNIVERSE_ODAG1_REQ_DENY_FOR_LACK_OF_MED_NECTY_IND])
 WHEN 'Service category' THEN STR([UNIVERSE_ODAG1_SVC_CTGRY_CD])
@@ -628,11 +674,12 @@ END
 
 Notes:
 
-- **In report period (...)** are the filters behind the **Run type**, **Report period**, **Report from** and **Report to** controls. Each table carries its report period from RequestControl, matched on batch id and run type: ODAG1 data in `Odag1_Rpt_*`, Sample in `Smp_Rpt_*`, Run figures in `Stat_Rpt_*`, Runs in `Runs_Rpt_*`, Batches in `Batch_Rpt_*`. Universe, Selection and Universe risks and errors use ODAG1 data's through their relationships. *Latest report period* keeps the latest report end of each run type. **In GRE run (...)** keep the latest GRE run when **GRE run** is empty.
+- **In report period (...)** keep the report periods inside **Report from** to **Report to**; **Report period (...)** and the `..._RUN_TY` fields are the **Report period** and **Run type** filter cards of each section, and **Scheduled run type (...)** keeps ad hoc runs off the trends (2.7). Each table carries its report period from RequestControl, matched on batch id and run type: ODAG1 data in `Odag1_Rpt_*`, Sample in `Smp_Rpt_*`, Run figures in `Stat_Rpt_*`, Runs in `Runs_Rpt_*`, Batches in `Batch_Rpt_*`. Universe, Selection and Universe risks and errors use ODAG1 data's through their relationships. *Latest report period* keeps the latest report end of each run type. **In GRE run (...)** keep the latest GRE run when **GRE run** is empty.
 - **Record key (...)**, `GRE_EXCEPTION_RECORD_KEY` and `UNIVERSE_ODAG1_RECORD_KEY` are the same record key, `AUTHZN_ID` and `AUTHZN_REVSN_NUM` joined by `|` (no trailing `.0`), so a click on a case, an engine check or a GRE risk finds that record in ODAG1 data. `SRC_DATA_KEY` is the same for every UMCM row today, so it is only a filter, never a key or a count.
 - **In report window** keeps a pull only when its whole report period is inside **Report from** to **Report to**. A pull with no report period in RequestControl is left out.
 - **Slice 1** and **Slice 2** turn the field named in **Slice by** / **Then by** into text, so one table can show any two ODAG1 fields. The value list of the parameters must match the WHEN names exactly.
 - **Record risk** follows requirement 2.04: **High** when a record has a Data Validation Error or a Timeliness result, or at least *High-risk compliance flags* Compliance Flags; **Medium** when it has any Compliance Flag; **Low** otherwise. **Risk order** only sorts the list: records with errors or timeliness results first, then by number of Compliance Flags.
+- **Text written different ways.** Source text such as request type can arrive as `DRUGS-BIOLOGICS PART B`, `DRUGS - Biologics Part B` or `Drugs -Biologics Part B`. Every query compares text with case, spaces and punctuation ignored (both sides reduced to letters and digits, for example `DRUGSBIOLOGICSPARTB`), so these all count as the same value. Run type is stored the same way (`WKLY`). Statuses and GRE severity are shown in one form: upper case, single spaces, ` - ` around a hyphen. Tableau, unlike Teradata, treats `Denied` and `DENIED` as different values, so the **Slice** fields put ODAG1 text in that same form before grouping.
 - The result type comes from the GRE rule's `severity` (Compliance Flag, Data Validation Error, Timeliness); the exceptions query brings it onto every exception as `GRE_EXCEPTION_SEVERITY`. `issue_category_name` is empty for UMCM, so it is not read. Only active rules (`act_ind = 1`) and current exceptions (`etl_is_curr_ind = 'Y'`) are read.
 
 ## Part 5: The worksheets
@@ -659,6 +706,7 @@ Tables: Universe ODAG1. Also used on **1 Overview**.
 1. Click **Text** on the Marks card, **...**, select all, font size **20**, **bold**, OK. Set **Fit** (toolbar) to **Entire View**.
 1. Drag `In report window` onto **Filters**, tick only **True**, OK.
 1. Drag `UNIVERSE_ODAG1_RUN_TY` onto **Filters**, **All**, OK. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Filters**, **All**, OK (the dashboard shows these two as drop-downs).
+1. Drag `Report period (ODAG1)` onto **Filters**, tick only **Latest report period**, OK.
 1. Double-click the title and type: **Universe data (requirement 1), current ODAG1 rows**
 
 #### 5.2 Universe pulls
@@ -672,6 +720,7 @@ Tables: Universe ODAG1.
 1. Drag `In report window` onto **Filters**, tick only **True**, OK.
 1. Drag `UNIVERSE_ODAG1_RUN_TY` onto **Filters**, **All**, OK. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Filters**, **All**, OK (the dashboard shows these two as drop-downs).
 1. Sort `UNIVERSE_ODAG1_BTCH_ID`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Descending**, close.
+1. Drag `Report period (ODAG1)` onto **Filters**, tick only **Latest report period**, OK.
 1. Double-click the title and type: **Universe pulls with their report period (click a pull to filter the table and rows)**
 
 #### 5.3 Slice and dice
@@ -687,6 +736,7 @@ Tables: Universe ODAG1.
 1. Drag `COUNTD(UNIVERSE_ODAG1_AUTHZN_ID)` (right-click the pill: **Measure > Count (Distinct)**) onto **Tooltip** on the Marks card.
 1. Drag `In report window` onto **Filters**, tick only **True**, OK.
 1. Drag `UNIVERSE_ODAG1_RUN_TY` onto **Filters**, **All**, OK. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Filters**, **All**, OK (the dashboard shows these two as drop-downs).
+1. Drag `Report period (ODAG1)` onto **Filters**, tick only **Latest report period**, OK.
 1. Double-click the title and type: **Rows by the two fields you pick in Slice by and Then by (click a cell to filter the rows below)**
 
 #### 5.4 Every universe row
@@ -699,6 +749,7 @@ Tables: Universe ODAG1.
 1. Drag `CNT(UNIVERSE_ODAG1_RECORD_KEY)` onto **Text** on the Marks card.
 1. Drag `In report window` onto **Filters**, tick only **True**, OK.
 1. Drag `UNIVERSE_ODAG1_RUN_TY` onto **Filters**, **All**, OK. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Filters**, **All**, OK (the dashboard shows these two as drop-downs).
+1. Drag `Report period (ODAG1)` onto **Filters**, tick only **Latest report period**, OK.
 1. Double-click the title and type: **Every current ODAG1 row and column in the report window**
 
 ### Sheets for 3 Universe risks and errors
@@ -714,6 +765,8 @@ Tables: GRE exceptions. Also used on **1 Overview**.
 1. Click **Text** on the Marks card, **...**, select all, font size **20**, **bold**, OK. Set **Fit** (toolbar) to **Entire View**.
 1. Drag `In GRE run (exceptions)` onto **Filters**, tick only **True**, OK.
 1. Drag `In report period (Exceptions)` onto **Filters**, tick only **True**, OK (the run type and report period of each exception's batch).
+1. Drag `GRE_EXCEPTION_RPT_RUN_TY` onto **Filters**, **All**, OK.
+1. Drag `Report period (Exceptions)` onto **Filters**, tick only **Latest report period**, OK.
 1. Double-click the title, type `Universe risks and errors, GRE run` and a space, then click **Insert > Parameters.GRE run**, OK.
 
 #### 5.6 Results by type
@@ -728,6 +781,8 @@ Tables: GRE exceptions.
 1. Drag `SUM(GRE_EXCEPTION_CNT)` onto **Label** on the Marks card.
 1. Drag `In GRE run (exceptions)` onto **Filters**, tick only **True**, OK.
 1. Drag `In report period (Exceptions)` onto **Filters**, tick only **True**, OK (the run type and report period of each exception's batch).
+1. Drag `GRE_EXCEPTION_RPT_RUN_TY` onto **Filters**, **All**, OK.
+1. Drag `Report period (Exceptions)` onto **Filters**, tick only **Latest report period**, OK.
 1. Double-click the title and type: **By result type (Compliance Flag, Data Validation Error, Timeliness)**
 
 #### 5.7 GRE results by rule
@@ -764,6 +819,8 @@ Tables: GRE exceptions.
 1. Drag `In GRE run (exceptions)` onto **Filters**, tick only **True**, OK.
 1. Drag `In report period (Exceptions)` onto **Filters**, tick only **True**, OK (the run type and report period of each exception's batch).
 1. Sort `Risk order`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Descending**, close.
+1. Drag `GRE_EXCEPTION_RPT_RUN_TY` onto **Filters**, **All**, OK.
+1. Drag `Report period (Exceptions)` onto **Filters**, tick only **Latest report period**, OK.
 1. Double-click the title and type: **Risks and errors by record, highest risk first (click a row to open the ODAG1 record)**
 
 #### 5.9 ODAG1 record
@@ -804,13 +861,15 @@ Tables: GRE rule errors.
 Tables: GRE exceptions. Also used on **1 Overview**.
 
 1. Create a new worksheet and rename its tab **Risk trends**.
-1. **Columns:** `MONTH(GRE_EXCEPTION_RPT_START_DT)` (right-click the pill and choose the second **Month** (May 2015)).
+1. **Columns:** `DAY(GRE_EXCEPTION_RPT_START_DT)` (right-click the pill and choose the second **Day** (May 8, 2015)), so a daily run shows each day, a weekly run each week and a monthly run each month.
 1. **Rows:** `SUM(GRE_EXCEPTION_CNT)`, then `High-risk records` (one below the other).
 1. On the Marks card choose **Line** on the **All** tab.
 1. On the Marks tab for `SUM(GRE_EXCEPTION_CNT)`, choose **Bar** and drag `GRE_EXCEPTION_SEVERITY` onto **Color**.
 1. Change calculations (the ones with a triangle) compute **Table (across)**, which is the default; leave it.
-1. Drag `In run type (Exceptions)` onto **Filters**, tick only **True**, OK (the run type of each exception's batch).
-1. Double-click the title and type: **Risks and errors by month and result type, and high-risk records**
+1. Drag `GRE_EXCEPTION_RPT_RUN_TY` onto **Detail** on the Marks card (the **All** tab), so each run type is its own line and a change compares a period with the one before of the same run type.
+1. Drag `GRE_EXCEPTION_RPT_RUN_TY` onto **Filters**, **All**, OK.
+1. Drag `Scheduled run type (Exceptions)` onto **Filters**, tick only **True**, OK (ad hoc runs are left off the trends).
+1. Double-click the title and type: **Risks and errors by period and result type, and high-risk records**
 
 #### 5.13 GRE rules
 
@@ -838,7 +897,9 @@ Tables: Sample. Also used on **1 Overview**.
 1. Right-click each column header, **Edit Alias...**, and rename them: **Selected**, **Vs weekly target**, **Need clinical auditor**, **Expedited**, **OON denials**, **Out of network**.
 1. Click **Text** on the Marks card, **...**, select all, font size **20**, **bold**, OK. Set **Fit** (toolbar) to **Entire View**.
 1. Drag `In report period (Sample)` onto **Filters**, tick only **True**, OK.
-1. Double-click the title, type `Weekly sample, report period` and a space, then click **Insert > Parameters.Report period**, OK.
+1. Drag `SAMPLE_RPT_RUN_TY` onto **Filters**, **All**, OK.
+1. Drag `Report period (Sample)` onto **Filters**, tick only **Latest report period**, OK.
+1. Double-click the title and type: **Sample, by the sampling run type and report period picked**
 
 #### 5.15 Sample mix
 
@@ -854,6 +915,8 @@ Tables: Sample.
 1. Drag `Clinical auditor cases` onto **Tooltip** on the Marks card.
 1. Drag `In report period (Sample)` onto **Filters**, tick only **True**, OK.
 1. Sort `SAMPLE_FUNCTIONAL_AREA`: click the pill's arrow, **Sort**, Sort By **Field**, **Descending**, `SUM(SAMPLE_CASE_CNT)`, close.
+1. Drag `SAMPLE_RPT_RUN_TY` onto **Filters**, **All**, OK.
+1. Drag `Report period (Sample)` onto **Filters**, tick only **Latest report period**, OK.
 1. Double-click the title and type: **Sample by functional area and determination (click a bar to filter the case list)**
 
 #### 5.16 Targets and caps
@@ -869,6 +932,8 @@ Tables: Sampling run figures.
 1. Drag `In report period (Run figures)` onto **Filters**, tick only **True**, OK.
 1. Drag `SAMPLING_RUN_FIGURE_RUN_CURR_IND` onto **Filters**, tick only **1**, OK.
 1. Drag `SAMPLING_RUN_FIGURE_KIND` onto **Filters**, tick every value except **Parent bucket**, OK.
+1. Drag `SAMPLING_RUN_FIGURE_RPT_RUN_TY` onto **Filters**, **All**, OK.
+1. Drag `Report period (Run figures)` onto **Filters**, tick only **Latest report period**, OK.
 1. Double-click the title and type: **Targets, caps and what was picked (click a bucket to filter the case list)**
 
 #### 5.17 Case list
@@ -882,6 +947,8 @@ Tables: Sample.
 1. Drag `Record key (Sample)` onto **Detail** on the Marks card.
 1. Drag `In report period (Sample)` onto **Filters**, tick only **True**, OK.
 1. Sort `SAMPLE_SMPL_ORDER_NBR`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Ascending**, close.
+1. Drag `SAMPLE_RPT_RUN_TY` onto **Filters**, **All**, OK.
+1. Drag `Report period (Sample)` onto **Filters**, tick only **Latest report period**, OK.
 1. Double-click the title and type: **Cases to audit, in priority order (click a case to open its ODAG1 record below)**
 
 #### 5.18 Engine checks
@@ -893,7 +960,9 @@ Tables: Universe sample issues, Sample selection.
 1. On the Marks card choose **Text**.
 1. Drag `SUM(UNIVERSE_SAMPLE_ISSUE_CNT)` onto **Text** on the Marks card.
 1. Drag `In report period (Issues)` onto **Filters**, tick only **True**, OK.
-1. Double-click the title and type: **Checks the sampling engine ran on the weekly universe (click a row to open its ODAG1 record below)**
+1. Drag `UNIVERSE_ODAG1_RUN_TY` onto **Filters**, **All**, OK.
+1. Drag `Report period (ODAG1)` onto **Filters**, tick only **Latest report period**, OK.
+1. Double-click the title and type: **Checks the sampling engine ran on the universe (click a row to open its ODAG1 record below)**
 
 ### Sheets for 5 Sample metrics and CPT trends
 
@@ -908,6 +977,8 @@ Tables: Universe sample, Sample selection.
 1. Drag `SAMPLE_SELECTION_EXCLUSION_CHECK` onto **Color** on the Marks card.
 1. Drag `SUM(UNIVERSE_SAMPLE_CASE_CNT)` onto **Label** on the Marks card.
 1. Drag `In report period (ODAG1)` onto **Filters**, tick only **True**, OK.
+1. Drag `UNIVERSE_ODAG1_RUN_TY` onto **Filters**, **All**, OK.
+1. Drag `Report period (ODAG1)` onto **Filters**, tick only **Latest report period**, OK.
 1. Double-click the title and type: **Universe to sample: in scope, excluded, candidates, selected**
 
 #### 5.20 Universe by area
@@ -926,6 +997,8 @@ Tables: Universe sample, Sample selection.
 1. Drag `Late decision rate` onto **Tooltip** on the Marks card.
 1. Drag `Denial rate` onto **Tooltip** on the Marks card.
 1. Drag `In report period (ODAG1)` onto **Filters**, tick only **True**, OK.
+1. Drag `UNIVERSE_ODAG1_RUN_TY` onto **Filters**, **All**, OK.
+1. Drag `Report period (ODAG1)` onto **Filters**, tick only **Latest report period**, OK.
 1. Double-click the title and type: **Universe by functional area and determination (click to filter the funnel and CPT codes)**
 
 #### 5.21 Top CPT codes
@@ -940,6 +1013,8 @@ Tables: Universe sample, Sample selection.
 1. Drag `In report period (ODAG1)` onto **Filters**, tick only **True**, OK.
 1. Drag `UNIVERSE_SAMPLE_CPT_FIRST` onto **Filters**, open the **Top** tab, **By field**: Top **15** by **Case_Cnt**, **Sum**, OK. Then right-click the **In report period (ODAG1)** filter pill and choose **Add to Context** so the top 15 is within the report period.
 1. Sort `UNIVERSE_SAMPLE_CPT_FIRST`: click the pill's arrow, **Sort**, Sort By **Field**, **Descending**, `SUM(UNIVERSE_SAMPLE_CASE_CNT)`, close.
+1. Drag `UNIVERSE_ODAG1_RUN_TY` onto **Filters**, **All**, OK.
+1. Drag `Report period (ODAG1)` onto **Filters**, tick only **Latest report period**, OK.
 1. Double-click the title and type: **Top 15 CPT codes in the universe (click a code to filter CPT trends)**
 
 #### 5.22 CPT trends
@@ -947,7 +1022,7 @@ Tables: Universe sample, Sample selection.
 Tables: Universe sample.
 
 1. Create a new worksheet and rename its tab **CPT trends**.
-1. **Columns:** `MONTH(UNIVERSE_ODAG1_RPT_START_DT)` (right-click the pill and choose the second **Month** (May 2015)).
+1. **Columns:** `DAY(UNIVERSE_ODAG1_RPT_START_DT)` (right-click the pill and choose the second **Day** (May 8, 2015)), so a daily run shows each day, a weekly run each week and a monthly run each month.
 1. **Rows:** drag, in this order, `UNIVERSE_SAMPLE_CPT_FIRST`.
 1. On the Marks card choose **Square**.
 1. Drag `SUM(UNIVERSE_SAMPLE_CASE_CNT)` onto **Color** on the Marks card.
@@ -956,6 +1031,9 @@ Tables: Universe sample.
 1. Drag `Denial rate` onto **Tooltip** on the Marks card.
 1. Drag `UNIVERSE_SAMPLE_CPT_FIRST` onto **Filters**, open the **Top** tab, **By field**: Top **15** by **Case_Cnt**, **Sum**, OK.
 1. Sort `UNIVERSE_SAMPLE_CPT_FIRST`: click the pill's arrow, **Sort**, Sort By **Field**, **Descending**, `SUM(UNIVERSE_SAMPLE_CASE_CNT)`, close.
+1. Drag `UNIVERSE_ODAG1_RUN_TY` onto **Detail** on the Marks card (the **All** tab), so each run type is its own line and a change compares a period with the one before of the same run type.
+1. Drag `UNIVERSE_ODAG1_RUN_TY` onto **Filters**, **All**, OK.
+1. Drag `Scheduled run type (ODAG1)` onto **Filters**, tick only **True**, OK (ad hoc runs are left off the trends).
 1. Double-click the title and type: **Cases by CPT code and month, top 15 codes**
 
 #### 5.23 Run trends
@@ -963,36 +1041,45 @@ Tables: Universe sample.
 Tables: Sampling runs.
 
 1. Create a new worksheet and rename its tab **Run trends**.
-1. **Columns:** `MONTH(SAMPLING_RUN_AS_OF_DT_KEY)` (right-click the pill and choose the second **Month** (May 2015)).
-1. **Rows:** `SUM(SAMPLING_RUN_IN_SCOPE_CNT)`, then `In-scope change vs prior month`, then `SUM(SAMPLING_RUN_SHORTFALL_CNT)` (one below the other).
+1. **Columns:** `DAY(SAMPLING_RUN_RPT_START_DT)` (right-click the pill and choose the second **Day** (May 8, 2015)), so a daily run shows each day, a weekly run each week and a monthly run each month.
+1. **Rows:** `SUM(SAMPLING_RUN_IN_SCOPE_CNT)`, then `In-scope change vs prior period`, then `SUM(SAMPLING_RUN_SHORTFALL_CNT)` (one below the other).
 1. On the Marks card choose **Line** on the **All** tab.
-1. On the Marks tab for `In-scope change vs prior month`, choose **Bar** and drag `Aberration (Runs)` onto **Color**.
+1. On the Marks tab for `In-scope change vs prior period`, choose **Bar** and drag `Aberration (Runs)` onto **Color**.
 1. Change calculations (the ones with a triangle) compute **Table (across)**, which is the default; leave it.
 1. Drag `SAMPLING_RUN_CURR_IND` onto **Filters**, tick only **1**, OK.
-1. Double-click the title and type: **In-scope volume, change vs prior month and shortfall**
+1. Drag `SAMPLING_RUN_RPT_RUN_TY` onto **Detail** on the Marks card (the **All** tab), so each run type is its own line and a change compares a period with the one before of the same run type.
+1. Drag `SAMPLING_RUN_RPT_RUN_TY` onto **Filters**, **All**, OK.
+1. Drag `Scheduled run type (Runs)` onto **Filters**, tick only **True**, OK (ad hoc runs are left off the trends).
+1. Double-click the title and type: **In-scope volume, change vs prior period and shortfall**
 
 #### 5.24 Universe trends
 
 Tables: Universe sample. Also used on **1 Overview**.
 
 1. Create a new worksheet and rename its tab **Universe trends**.
-1. **Columns:** `MONTH(UNIVERSE_ODAG1_RPT_START_DT)` (right-click the pill and choose the second **Month** (May 2015)).
-1. **Rows:** `SUM(UNIVERSE_SAMPLE_CASE_CNT)`, then `Universe change vs prior month`, then `Denial rate`, then `Late decision rate` (one below the other).
+1. **Columns:** `DAY(UNIVERSE_ODAG1_RPT_START_DT)` (right-click the pill and choose the second **Day** (May 8, 2015)), so a daily run shows each day, a weekly run each week and a monthly run each month.
+1. **Rows:** `SUM(UNIVERSE_SAMPLE_CASE_CNT)`, then `Universe change vs prior period`, then `Denial rate`, then `Late decision rate` (one below the other).
 1. On the Marks card choose **Line** on the **All** tab.
-1. On the Marks tab for `Universe change vs prior month`, choose **Bar** and drag `Aberration (Universe)` onto **Color**.
+1. On the Marks tab for `Universe change vs prior period`, choose **Bar** and drag `Aberration (Universe)` onto **Color**.
 1. Change calculations (the ones with a triangle) compute **Table (across)**, which is the default; leave it.
-1. Double-click the title and type: **Universe volume, change vs prior month, denial and late decision rates**
+1. Drag `UNIVERSE_ODAG1_RUN_TY` onto **Detail** on the Marks card (the **All** tab), so each run type is its own line and a change compares a period with the one before of the same run type.
+1. Drag `UNIVERSE_ODAG1_RUN_TY` onto **Filters**, **All**, OK.
+1. Drag `Scheduled run type (ODAG1)` onto **Filters**, tick only **True**, OK (ad hoc runs are left off the trends).
+1. Double-click the title and type: **Universe volume, change vs prior period, denial and late decision rates**
 
 #### 5.25 Sample trends
 
 Tables: Sample. Also used on **1 Overview**.
 
 1. Create a new worksheet and rename its tab **Sample trends**.
-1. **Columns:** `MONTH(SAMPLE_RPT_START_DT)` (right-click the pill and choose the second **Month** (May 2015)).
+1. **Columns:** `DAY(SAMPLE_RPT_START_DT)` (right-click the pill and choose the second **Day** (May 8, 2015)), so a daily run shows each day, a weekly run each week and a monthly run each month.
 1. **Rows:** `SUM(SAMPLE_CASE_CNT)`, then `Out-of-network denials`, then `Clinical auditor cases` (one below the other).
 1. On the Marks card choose **Line** on the **All** tab.
 1. On the Marks tab for `SUM(SAMPLE_CASE_CNT)`, choose **Area** and drag `SAMPLE_AREA_GROUP` onto **Color**.
 1. Change calculations (the ones with a triangle) compute **Table (across)**, which is the default; leave it.
+1. Drag `SAMPLE_RPT_RUN_TY` onto **Detail** on the Marks card (the **All** tab), so each run type is its own line and a change compares a period with the one before of the same run type.
+1. Drag `SAMPLE_RPT_RUN_TY` onto **Filters**, **All**, OK.
+1. Drag `Scheduled run type (Sample)` onto **Filters**, tick only **True**, OK (ad hoc runs are left off the trends).
 1. Double-click the title and type: **Sample size by area, OON denials, clinical auditor cases**
 
 #### 5.26 Engine check trends
@@ -1000,10 +1087,13 @@ Tables: Sample. Also used on **1 Overview**.
 Tables: Universe sample issues.
 
 1. Create a new worksheet and rename its tab **Engine check trends**.
-1. **Columns:** `WEEK(UNIVERSE_ODAG1_RPT_START_DT)` (right-click the pill and choose the second **Week Number** (Week 5, 2015)).
+1. **Columns:** `DAY(UNIVERSE_ODAG1_RPT_START_DT)` (right-click the pill and choose the second **Day** (May 8, 2015)), so a daily run shows each day, a weekly run each week and a monthly run each month.
 1. **Rows:** `SUM(UNIVERSE_SAMPLE_ISSUE_CNT)`.
 1. On the Marks card choose **Bar** and drag `UNIVERSE_SAMPLE_ISSUE_SEVERITY_TXT` onto **Color**.
-1. Double-click the title and type: **Engine checks by week**
+1. Drag `UNIVERSE_ODAG1_RUN_TY` onto **Detail** on the Marks card (the **All** tab), so each run type is its own line and a change compares a period with the one before of the same run type.
+1. Drag `UNIVERSE_ODAG1_RUN_TY` onto **Filters**, **All**, OK.
+1. Drag `Scheduled run type (ODAG1)` onto **Filters**, tick only **True**, OK (ad hoc runs are left off the trends).
+1. Double-click the title and type: **Engine checks by period**
 
 ### Sheets for 6 Operations and configuration
 
@@ -1016,6 +1106,9 @@ Tables: Sampling runs.
 1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text**. On the **Measure Values** card drag every pill off, then drag in, in this order: `SUM(SAMPLING_RUN_SELECTED_CNT)`, `SUM(SAMPLING_RUN_TARGET_CNT)`, `SUM(SAMPLING_RUN_SHORTFALL_CNT)`, `SUM(SAMPLING_RUN_DURATION_MIN)`, `SUM(SAMPLING_RUN_CONFIG_CHANGED_IND)`.
 1. Right-click each column header, **Edit Alias...**: **Selected**, **Target**, **Shortfall**, **Minutes**, **Config changed**.
 1. Sort `SAMPLING_RUN_KEY`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Descending**, close.
+1. Drag `SAMPLING_RUN_RPT_RUN_TY` onto **Filters**, **All**, OK.
+1. Drag `Report period (Runs)` onto **Filters**, tick only **Latest report period**, OK.
+1. Drag `In report period (Runs)` onto **Filters**, tick only **True**, OK.
 1. Double-click the title and type: **Sampling runs and their report periods**
 
 #### 5.28 Batches
@@ -1027,6 +1120,9 @@ Tables: Request batches.
 1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text**. On the **Measure Values** card drag every pill off, then drag in, in this order: `SUM(REQUEST_BATCH_SOURCE_CNT)`, `SUM(REQUEST_BATCH_CLOSED_SOURCE_CNT)`, `SUM(REQUEST_BATCH_SELECTED_CNT)`.
 1. Right-click each column header, **Edit Alias...**: **Sources**, **Sources closed**, **Selected**.
 1. Sort `REQUEST_BATCH_BTCH_ID`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Descending**, close.
+1. Drag `REQUEST_BATCH_RPT_RUN_TY` onto **Filters**, **All**, OK.
+1. Drag `Report period (Batches)` onto **Filters**, tick only **Latest report period**, OK.
+1. Drag `In report period (Batches)` onto **Filters**, tick only **True**, OK.
 1. Double-click the title and type: **Framework batches and whether each was sampled**
 
 #### 5.29 Revalidation
@@ -1095,7 +1191,7 @@ Each dashboard is **1600** wide and **1000** high, except **3 Universe risks and
 3. At the bottom of the Dashboard pane click **Floating**, so every item can be placed exactly.
 4. Drag each item in, then on the **Layout** tab type its **Position** (x, y) and **Size** (w, h).
 5. Each sheet: on its title bar arrow choose **Fit > Entire View** for KPIs and charts, **Fit > Fit Width** for lists.
-6. **GRE run** shows as a box you type in until you make it a list (Part 3, *Optional*); empty means the latest. **Run type**, **Report period**, **Report from** and **Report to** are lists filled from ODAG1 Report periods (3.1).
+6. **GRE run** shows as a box you type in until you make it a list (Part 3, *Optional*); empty means the latest. **Report from** and **Report to** are lists filled from ODAG1 Report periods (3.1). The **Run type** and **Report period** filter cards list the values of each section's own table.
 7. A sheet can sit on more than one dashboard (for example **ODAG1 record**, the KPI rows and some trends): drag the same sheet in again.
 
 Every dashboard has the same header: a text object at x **10**, y **0**, w **1580**, h **50** with the dashboard name *(size 16, bold)* on the first line and what it covers *(size 9)* on the second.
@@ -1121,20 +1217,29 @@ Size **1600 x 1000**. Text object (two lines): **1 Overview** *(size 16, bold)* 
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
-| Parameter control **Run type** (Single value list) | 10 | 55 | 145 | 50 |
-| Parameter control **Report period** (Single value list) | 160 | 55 | 150 | 50 |
-| Parameter control **GRE run** (Single value list) | 320 | 55 | 300 | 50 |
-| Parameter control **Report from** (Single value list) | 630 | 55 | 300 | 50 |
-| Parameter control **Report to** (Single value list) | 940 | 55 | 300 | 50 |
-| Text object: *Click a KPI row or a trend to open its dashboard.* | 1250 | 55 | 340 | 50 |
-| Sheet **Universe KPIs** | 10 | 110 | 1580 | 90 |
-| Sheet **Risk KPIs** | 10 | 205 | 1580 | 90 |
-| Sheet **Sample KPIs** | 10 | 300 | 1580 | 90 |
-| Sheet **Universe trends** | 10 | 395 | 520 | 600 |
-| Sheet **Risk trends** | 540 | 395 | 520 | 600 |
-| Sheet **Sample trends** | 1070 | 395 | 520 | 600 |
+| Parameter control **Report from** (Single value list) | 10 | 55 | 310 | 50 |
+| Parameter control **Report to** (Single value list) | 320 | 55 | 310 | 50 |
+| Parameter control **GRE run** (Single value list) | 630 | 55 | 310 | 50 |
+| Text object: *Each section has its own run type and report period cards, read from its own tables. Ad hoc run types are left off the trends.* | 940 | 55 | 650 | 50 |
+| Text object: **ODAG1 data** *(size 12, bold)* | 10 | 110 | 520 | 25 |
+| Text object: **GRE rule exceptions** *(size 12, bold)* | 540 | 110 | 520 | 25 |
+| Text object: **Sampling** *(size 12, bold)* | 1070 | 110 | 520 | 25 |
+| Filter card `UNIVERSE_ODAG1_RUN_TY` (Multiple values (dropdown)) on **Universe KPIs** | 10 | 138 | 256 | 50 |
+| Filter card `Report period (ODAG1)` (Single value (dropdown)) on **Universe KPIs** | 274 | 138 | 256 | 50 |
+| Filter card `GRE_EXCEPTION_RPT_RUN_TY` (Multiple values (dropdown)) on **Risk KPIs** | 540 | 138 | 256 | 50 |
+| Filter card `Report period (Exceptions)` (Single value (dropdown)) on **Risk KPIs** | 804 | 138 | 256 | 50 |
+| Filter card `SAMPLE_RPT_RUN_TY` (Multiple values (dropdown)) on **Sample KPIs** | 1070 | 138 | 256 | 50 |
+| Filter card `Report period (Sample)` (Single value (dropdown)) on **Sample KPIs** | 1334 | 138 | 256 | 50 |
+| Sheet **Universe KPIs** | 10 | 193 | 520 | 175 |
+| Sheet **Risk KPIs** | 540 | 193 | 520 | 175 |
+| Sheet **Sample KPIs** | 1070 | 193 | 520 | 175 |
+| Sheet **Universe trends** | 10 | 373 | 520 | 622 |
+| Sheet **Risk trends** | 540 | 373 | 520 | 622 |
+| Sheet **Sample trends** | 1070 | 373 | 520 | 622 |
 
-Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown. The parameter controls work for every sheet because the sheets filter on the **In report period** / **In GRE run** / **In report window** fields.
+Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown. The **Report from** / **Report to** and **GRE run** controls work for every sheet because the sheets filter on the **In report period** / **In GRE run** / **In report window** fields.
+
+Filter cards: select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field. On the card's arrow choose **Multiple Values (dropdown)** (for a **Report period (...)** card, **Single Value (dropdown)**), rename the card **Run type** or **Report period**, and **Apply to Worksheets > Selected Worksheets**: every sheet on this dashboard that reads the same table (the same `..._RUN_TY` field). Each section lists only the run types and report periods its own table holds.
 
 ### 2 Universe data
 
@@ -1143,19 +1248,22 @@ Size **1600 x 1000**. Text object (two lines): **2 Universe data** *(size 16, bo
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
-| Parameter control **Report from** (Single value list) | 10 | 55 | 255 | 50 |
-| Parameter control **Report to** (Single value list) | 273 | 55 | 255 | 50 |
-| Filter card `UNIVERSE_ODAG1_RUN_TY` (Multiple values (dropdown)) | 536 | 55 | 255 | 50 |
-| Filter card `UNIVERSE_ODAG1_BTCH_ID` (Multiple values (dropdown)) | 799 | 55 | 255 | 50 |
-| Parameter control **Slice by** (Single value list) | 1062 | 55 | 255 | 50 |
-| Parameter control **Then by** (Single value list) | 1325 | 55 | 255 | 50 |
-| Text object: *Pick the run type and report period, or a range of report dates. Pick Slice by and Then by. Click a pull or a cell to filter the rows.* | 10 | 107 | 1580 | 25 |
+| Parameter control **Report from** (Single value list) | 10 | 55 | 226 | 50 |
+| Parameter control **Report to** (Single value list) | 236 | 55 | 226 | 50 |
+| Filter card `UNIVERSE_ODAG1_RUN_TY` (Multiple values (dropdown)) on **Universe KPIs** | 461 | 55 | 226 | 50 |
+| Filter card `UNIVERSE_ODAG1_BTCH_ID` (Multiple values (dropdown)) on **Universe KPIs** | 687 | 55 | 226 | 50 |
+| Parameter control **Slice by** (Single value list) | 913 | 55 | 226 | 50 |
+| Parameter control **Then by** (Single value list) | 1139 | 55 | 226 | 50 |
+| Filter card `Report period (ODAG1)` (Single value (dropdown)) on **Universe KPIs** | 1364 | 55 | 226 | 50 |
+| Text object: *Pick the run type and report period on the cards, or a range of report dates. Pick Slice by and Then by. Click a pull or a cell to filter the rows.* | 10 | 107 | 1580 | 25 |
 | Sheet **Universe KPIs** | 10 | 135 | 1580 | 80 |
 | Sheet **Universe pulls** | 10 | 220 | 780 | 300 |
 | Sheet **Slice and dice** | 800 | 220 | 790 | 300 |
 | Sheet **Every universe row** | 10 | 525 | 1580 | 470 |
 
-Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown. The parameter controls work for every sheet because the sheets filter on the **In report period** / **In GRE run** / **In report window** fields.
+Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown. The **Report from** / **Report to** and **GRE run** controls work for every sheet because the sheets filter on the **In report period** / **In GRE run** / **In report window** fields.
+
+Filter cards: select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field. On the card's arrow choose **Multiple Values (dropdown)** (for a **Report period (...)** card, **Single Value (dropdown)**), rename the card **Run type** or **Report period**, and **Apply to Worksheets > Selected Worksheets**: every sheet on this dashboard that reads the same table (the same `..._RUN_TY` field). Each section lists only the run types and report periods its own table holds.
 
 Filter card `UNIVERSE_ODAG1_RUN_TY`: select the sheet **Universe KPIs**, its arrow, **Filters**, `UNIVERSE_ODAG1_RUN_TY`. (If it is not in the list, open the sheet, drag `UNIVERSE_ODAG1_RUN_TY` onto **Filters**, **All**, OK, and come back.) On the card's arrow choose **Multiple Values (dropdown)**, rename the card title to **Run type**, and **Apply to Worksheets > Selected Worksheets**: **Universe KPIs**, **Universe pulls**, **Slice and dice**, **Every universe row**.
 
@@ -1168,22 +1276,24 @@ Size **1600 x 1400**. Text object (two lines): **3 Universe risks and errors** *
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
-| Parameter control **GRE run** (Single value list) | 10 | 55 | 300 | 50 |
-| Parameter control **Run type** (Single value list) | 320 | 55 | 145 | 50 |
-| Parameter control **Report period** (Single value list) | 470 | 55 | 150 | 50 |
-| Parameter control **High-risk compliance flags** (Slider) | 630 | 55 | 300 | 50 |
-| Text object: *Pick a GRE run, run type and report period (of each exception's batch). Click a risk to show its ODAG1 record. Click a rule or type to filter the list.* | 940 | 55 | 650 | 50 |
+| Parameter control **GRE run** (Single value list) | 10 | 55 | 335 | 50 |
+| Parameter control **High-risk compliance flags** (Slider) | 345 | 55 | 335 | 50 |
+| Filter card `GRE_EXCEPTION_RPT_RUN_TY` (Multiple values (dropdown)) on **Risk KPIs** | 680 | 55 | 335 | 50 |
+| Filter card `Report period (Exceptions)` (Single value (dropdown)) on **Risk KPIs** | 1015 | 55 | 335 | 50 |
+| Text object: *Pick a GRE run, run type and report period (of each exception's ODAG1 record). Click a risk to show its ODAG1 record. Click a rule or type to filter the list.* | 1350 | 55 | 240 | 50 |
 | Sheet **Risk KPIs** | 10 | 110 | 780 | 90 |
+| Sheet **Risk and error list** | 800 | 110 | 790 | 580 |
 | Sheet **Results by type** | 10 | 205 | 380 | 260 |
 | Sheet **GRE results by rule** | 400 | 205 | 390 | 260 |
 | Sheet **Risk trends** | 10 | 470 | 780 | 220 |
-| Sheet **Risk and error list** | 800 | 110 | 790 | 580 |
 | Sheet **ODAG1 record** | 10 | 695 | 1580 | 250 |
 | Sheet **GRE run log** | 10 | 950 | 780 | 220 |
 | Sheet **GRE errors** | 800 | 950 | 790 | 220 |
 | Sheet **GRE rules** | 10 | 1175 | 1580 | 215 |
 
-Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown. The parameter controls work for every sheet because the sheets filter on the **In report period** / **In GRE run** / **In report window** fields.
+Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown. The **Report from** / **Report to** and **GRE run** controls work for every sheet because the sheets filter on the **In report period** / **In GRE run** / **In report window** fields.
+
+Filter cards: select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field. On the card's arrow choose **Multiple Values (dropdown)** (for a **Report period (...)** card, **Single Value (dropdown)**), rename the card **Run type** or **Report period**, and **Apply to Worksheets > Selected Worksheets**: every sheet on this dashboard that reads the same table (the same `..._RUN_TY` field). Each section lists only the run types and report periods its own table holds.
 
 
 ### 4 Weekly sample
@@ -1193,10 +1303,14 @@ Size **1600 x 1000**. Text object (two lines): **4 Weekly sample** *(size 16, bo
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
-| Parameter control **Run type** (Single value list) | 10 | 55 | 145 | 50 |
-| Parameter control **Report period** (Single value list) | 160 | 55 | 150 | 50 |
-| Parameter control **Weekly target** (Slider) | 320 | 55 | 300 | 50 |
-| Text object: *Pick the run type and report period. Click a bar or bucket to filter the cases; click a case or check to show its ODAG1 record.* | 630 | 55 | 960 | 50 |
+| Parameter control **Weekly target** (Slider) | 10 | 55 | 191 | 50 |
+| Filter card `UNIVERSE_ODAG1_RUN_TY` (Multiple values (dropdown)) on **Engine checks** | 201 | 55 | 191 | 50 |
+| Filter card `Report period (ODAG1)` (Single value (dropdown)) on **Engine checks** | 393 | 55 | 191 | 50 |
+| Filter card `SAMPLE_RPT_RUN_TY` (Multiple values (dropdown)) on **Sample KPIs** | 584 | 55 | 191 | 50 |
+| Filter card `Report period (Sample)` (Single value (dropdown)) on **Sample KPIs** | 776 | 55 | 191 | 50 |
+| Filter card `SAMPLING_RUN_FIGURE_RPT_RUN_TY` (Multiple values (dropdown)) on **Targets and caps** | 967 | 55 | 191 | 50 |
+| Filter card `Report period (Run figures)` (Single value (dropdown)) on **Targets and caps** | 1159 | 55 | 191 | 50 |
+| Text object: *Click a bar or bucket to filter the cases; click a case or check to show its ODAG1 record.* | 1350 | 55 | 240 | 50 |
 | Sheet **Sample KPIs** | 10 | 110 | 1580 | 90 |
 | Sheet **Sample mix** | 10 | 205 | 520 | 300 |
 | Sheet **Targets and caps** | 540 | 205 | 1050 | 300 |
@@ -1204,7 +1318,9 @@ Size **1600 x 1000**. Text object (two lines): **4 Weekly sample** *(size 16, bo
 | Sheet **Engine checks** | 1070 | 510 | 520 | 250 |
 | Sheet **ODAG1 record** | 10 | 765 | 1580 | 230 |
 
-Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown. The parameter controls work for every sheet because the sheets filter on the **In report period** / **In GRE run** / **In report window** fields.
+Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown. The **Report from** / **Report to** and **GRE run** controls work for every sheet because the sheets filter on the **In report period** / **In GRE run** / **In report window** fields.
+
+Filter cards: select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field. On the card's arrow choose **Multiple Values (dropdown)** (for a **Report period (...)** card, **Single Value (dropdown)**), rename the card **Run type** or **Report period**, and **Apply to Worksheets > Selected Worksheets**: every sheet on this dashboard that reads the same table (the same `..._RUN_TY` field). Each section lists only the run types and report periods its own table holds.
 
 ### 5 Sample metrics and CPT trends
 
@@ -1213,12 +1329,14 @@ Size **1600 x 1000**. Text object (two lines): **5 Sample metrics and CPT trends
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
-| Parameter control **Run type** (Single value list) | 10 | 55 | 145 | 50 |
-| Parameter control **Report period** (Single value list) | 160 | 55 | 150 | 50 |
-| Parameter control **Alert threshold (% change)** (Slider) | 320 | 55 | 300 | 50 |
-| Parameter control **Standard decision days** (Slider) | 630 | 55 | 300 | 50 |
-| Parameter control **Expedited decision days** (Slider) | 940 | 55 | 300 | 50 |
-| Text object: *Pick the run type and report period. Click an area to filter the funnel and CPT codes; click a code to filter CPT trends.* | 1250 | 55 | 340 | 50 |
+| Parameter control **Alert threshold (% change)** (Slider) | 10 | 55 | 191 | 50 |
+| Parameter control **Standard decision days** (Slider) | 201 | 55 | 191 | 50 |
+| Parameter control **Expedited decision days** (Slider) | 393 | 55 | 191 | 50 |
+| Filter card `UNIVERSE_ODAG1_RUN_TY` (Multiple values (dropdown)) on **Universe funnel** | 584 | 55 | 191 | 50 |
+| Filter card `Report period (ODAG1)` (Single value (dropdown)) on **Universe funnel** | 776 | 55 | 191 | 50 |
+| Filter card `SAMPLE_RPT_RUN_TY` (Multiple values (dropdown)) on **Sample trends** | 967 | 55 | 191 | 50 |
+| Filter card `SAMPLING_RUN_RPT_RUN_TY` (Multiple values (dropdown)) on **Run trends** | 1159 | 55 | 191 | 50 |
+| Text object: *Click an area to filter the funnel and CPT codes; click a code to filter CPT trends.* | 1350 | 55 | 240 | 50 |
 | Sheet **Universe funnel** | 10 | 110 | 520 | 260 |
 | Sheet **Universe by area** | 540 | 110 | 620 | 260 |
 | Sheet **Top CPT codes** | 1170 | 110 | 420 | 260 |
@@ -1228,7 +1346,9 @@ Size **1600 x 1000**. Text object (two lines): **5 Sample metrics and CPT trends
 | Sheet **Run trends** | 540 | 680 | 520 | 315 |
 | Sheet **Engine check trends** | 1070 | 680 | 520 | 315 |
 
-Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown. The parameter controls work for every sheet because the sheets filter on the **In report period** / **In GRE run** / **In report window** fields.
+Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown. The **Report from** / **Report to** and **GRE run** controls work for every sheet because the sheets filter on the **In report period** / **In GRE run** / **In report window** fields.
+
+Filter cards: select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field. On the card's arrow choose **Multiple Values (dropdown)** (for a **Report period (...)** card, **Single Value (dropdown)**), rename the card **Run type** or **Report period**, and **Apply to Worksheets > Selected Worksheets**: every sheet on this dashboard that reads the same table (the same `..._RUN_TY` field). Each section lists only the run types and report periods its own table holds.
 
 ### 6 Operations and configuration
 
@@ -1237,10 +1357,12 @@ Size **1600 x 1000**. Text object (two lines): **6 Operations and configuration*
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
-| Parameter control **Run type** (Single value list) | 10 | 55 | 145 | 50 |
-| Parameter control **Report period** (Single value list) | 160 | 55 | 150 | 50 |
-| Parameter control **Delivery deadline hour (Friday, CT)** (Slider) | 320 | 55 | 300 | 50 |
-| Text object: *Click a run or batch to filter the other views (right-click a run: open its weekly sample).* | 630 | 55 | 960 | 50 |
+| Parameter control **Delivery deadline hour (Friday, CT)** (Slider) | 10 | 55 | 268 | 50 |
+| Filter card `SAMPLING_RUN_RPT_RUN_TY` (Multiple values (dropdown)) on **Run log** | 278 | 55 | 268 | 50 |
+| Filter card `Report period (Runs)` (Single value (dropdown)) on **Run log** | 546 | 55 | 268 | 50 |
+| Filter card `REQUEST_BATCH_RPT_RUN_TY` (Multiple values (dropdown)) on **Batches** | 814 | 55 | 268 | 50 |
+| Filter card `Report period (Batches)` (Single value (dropdown)) on **Batches** | 1082 | 55 | 268 | 50 |
+| Text object: *Click a run or batch to filter the other views (right-click a run: open its weekly sample).* | 1350 | 55 | 240 | 50 |
 | Sheet **Run log** | 10 | 110 | 780 | 220 |
 | Sheet **Batches** | 800 | 110 | 790 | 220 |
 | Sheet **Revalidation** | 10 | 335 | 780 | 200 |
@@ -1248,7 +1370,9 @@ Size **1600 x 1000**. Text object (two lines): **6 Operations and configuration*
 | Sheet **Retention** | 10 | 540 | 520 | 455 |
 | Sheet **Sampling rules** | 540 | 540 | 1050 | 455 |
 
-Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown. The parameter controls work for every sheet because the sheets filter on the **In report period** / **In GRE run** / **In report window** fields.
+Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown. The **Report from** / **Report to** and **GRE run** controls work for every sheet because the sheets filter on the **In report period** / **In GRE run** / **In report window** fields.
+
+Filter cards: select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field. On the card's arrow choose **Multiple Values (dropdown)** (for a **Report period (...)** card, **Single Value (dropdown)**), rename the card **Run type** or **Report period**, and **Apply to Worksheets > Selected Worksheets**: every sheet on this dashboard that reads the same table (the same `..._RUN_TY` field). Each section lists only the run types and report periods its own table holds.
 
 ### 7 Rule exceptions
 
@@ -1316,7 +1440,7 @@ The drill-through reads the record key from each exception: `13_GRE_exceptions.s
 1. Right-click each dashboard tab, **Hide All Sheets** (already done in the ready workbook). Only the 8 dashboards remain as tabs; the sheets are still in the workbook (right-click a dashboard item, **Go to Sheet** to edit one).
 2. Drag the dashboard tabs into the order 0 to 7 and save.
 3. Open **1 Overview**: the three KPI rows and trends show data. Click a KPI row: its dashboard opens (once the Part 7 actions are added).
-4. Open **2 Universe data**: the KPIs show the last 10 years of current rows. Change **Run type** and the report dates: every sheet changes. Change **Slice by** and **Then by**: the table changes. Click a cell: the rows below filter.
+4. Open **2 Universe data**: the KPIs show the last 10 years of current rows. Change the **Run type** card and the report dates: every sheet on the dashboard changes. Change **Slice by** and **Then by**: the table changes. Click a cell: the rows below filter.
 5. Open **3 Universe risks and errors**, pick a GRE run, click a risk: the ODAG1 record changes. Click a rule in *GRE results by rule*: the list filters to it. Right-click it and choose **Show this rule's exceptions**: **7 Rule exceptions** opens with its exceptions and their ODAG1 records.
 6. Open **4 Weekly sample**: the KPIs show the latest report period. Click a case: its ODAG1 rows show at the bottom.
 7. Open **5 Sample metrics and CPT trends**, move **Alert threshold (% change)**: the aberration colours change. Click a CPT code: CPT trends filters.
@@ -1336,7 +1460,7 @@ From *Clinical Audit Sample Optimization* (Phase 1, HealthSpring UM).
 | Requirement | Where | Sheets |
 |---|---|---|
 | 1.01 to 1.03 Universe pull, frequency, fields | 2 Universe data | Universe KPIs, Universe pulls (run type, report period, batch, file, version), Slice and dice, Every universe row (every field) |
-| 2.01 Review the daily, weekly, monthly universe | 3 Universe risks and errors | Risk KPIs, Risk and error list, Schedule filter |
+| 2.01 Review the daily, weekly, monthly universe | 3 Universe risks and errors | Risk KPIs, Risk and error list, Run type and Report period controls |
 | 2.02 Cases in error or at risk, by rule | 3 Universe risks and errors | Risk and error list, GRE results by rule, GRE rules |
 | 2.03 One-year look back | 3 Universe risks and errors | Risk trends (monthly, by result type) |
 | 2.04 Dashboard summary and detail: rule, result type, category, risk scoring, priority | 3 Universe risks and errors | Risk KPIs, Results by type, Risk and error list (Record risk, sorted by risk), ODAG1 record |
@@ -1349,7 +1473,7 @@ From *Clinical Audit Sample Optimization* (Phase 1, HealthSpring UM).
 | 4.04 Runs every Friday | 6 Operations and configuration | Run log, Batches |
 | 5 Queue in the audit tool | not a dashboard item | stretch requirement, outside Tableau |
 | 7.01 Shared dashboards | all | the 6 dashboards, with 1 Overview showing everything together |
-| 7.02 Aberrations over x% vs prior month | 5 Sample metrics and CPT trends | Run trends, Universe trends (Alert threshold slider) |
+| 7.02 Aberrations over x% vs prior period of the same run type | 5 Sample metrics and CPT trends | Run trends, Universe trends (Alert threshold slider) |
 | 7.03, 7.04 Trends and frequency of high-risk errors | 5 Sample metrics and CPT trends, 3 Universe risks and errors | CPT trends, Sample trends, Engine check trends, Risk trends |
 | 8.01 to 8.03 Revalidation, human checkpoints, refinement | 6 Operations and configuration | Revalidation, Run log (finalized by, overrides), Refinement |
 | 9 Scalable | 6 Operations and configuration, 3 Universe risks and errors | Sampling rules, GRE rules (configuration, not code) |
