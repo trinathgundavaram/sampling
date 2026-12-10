@@ -79,7 +79,8 @@ def test_the_model_starts_from_all_odag1_data_and_ties_gre_to_it_by_record_key()
     edges = {(ids[r.find("first-end-point").get("object-id")], ids[r.find("second-end-point").get("object-id")]):
              [(e[0].get("op"), e[1].get("op")) for e in r.iter("expression") if e.get("op") == "="]
              for r in graph.find("relationships")}
-    assert edges[("Universe ODAG1", "GRE exceptions")] == [("[UNIVERSE_ODAG1_RECORD_KEY]", "[GRE_EXCEPTION_RECORD_KEY]")]
+    assert edges[("Universe ODAG1", "GRE exceptions")] == [("[UNIVERSE_ODAG1_RECORD_KEY]", "[GRE_EXCEPTION_RECORD_KEY]"),
+                                                          ("[UNIVERSE_ODAG1_BTCH_ID]", "[GRE_EXCEPTION_RUN_KEY]")]
     assert edges[("GRE exceptions", "GRE rules")] == [("[GRE_EXCEPTION_RULE_ID]", "[GRE_RULE_ID]")]
     assert ("Universe ODAG1", "Universe sample") in edges
     weekly = {"Sample selection", "Sampling runs", "Sample", "Universe sample issues", "Sampling run figures",
@@ -106,7 +107,7 @@ def test_the_workbook_has_every_sheet_dashboard_parameter_and_calculation():
     calcs = [c for c in ds.findall("column") if c.find("calculation") is not None]
     sheets = [w.get("name") for w in root.find("worksheets")]
     assert len(params.findall("column")) == 14
-    assert len(calcs) == 40
+    assert len(calcs) == 41
     assert len(sheets) == 33
     assert [d.get("name") for d in root.find("dashboards")] == [
         "0 Start here", "1 Overview", "2 Universe data", "3 Universe risks and errors", "4 Weekly sample",
@@ -166,7 +167,7 @@ def test_gre_files_have_unique_columns():
     names = []
     for f in sorted(SQL.glob("*_GRE_*.sql")):
         names += re.findall(r" AS (GRE_\w+)\b", f.read_text().split("\nFROM ")[0])
-    assert len(names) == 49
+    assert len(names) == 53
     assert len(names) == len(set(n.upper() for n in names))
 
 
@@ -185,7 +186,8 @@ def test_odag1_data_file_takes_report_dates_from_request_control():
 
 def test_gre_files_read_hsabc_v():
     for f in sorted(SQL.glob("*_GRE_*.sql")):
-        assert set(re.findall(r"\b(HS\w+)\.", f.read_text())) == {"HSABC_V"}, f.name
+        text = f.read_text().replace("HSLABBOSS.GOVT_RGLTRY_RequestControl", "") if f.name.startswith("13_") else f.read_text()
+        assert set(re.findall(r"\b(HS\w+)\.", text)) == {"HSABC_V"}, f.name
 
 
 def test_the_workbook_opens_on_a_start_page_that_runs_no_queries():
@@ -391,18 +393,20 @@ def test_gre_files_read_the_umcm1_rule_group():
         assert "'ODAG1%'" not in text, f.name
 
 
-def test_gre_sheets_filter_by_the_odag1_record_run_type_and_report_period():
+def test_gre_sheets_filter_by_the_exceptions_batch_run_type_and_report_period():
     gre = (SQL / "13_GRE_exceptions.sql").read_text()
     for col in ("batch_schedule", "exception_flag"):
         assert col not in gre, col
     root = _root()
-    want = {"Risk KPIs": "Calculation_021", "Results by type": "Calculation_021", "Risk and error list": "Calculation_021",
+    assert "rp ON rp.Rc_Btch_ID = TRIM(x.run_key)" in gre and " AS GRE_EXCEPTION_RPT_PERIOD" in gre
+    want = {"Risk KPIs": "Calculation_041", "Results by type": "Calculation_041", "Risk and error list": "Calculation_041",
             "Risk trends": "Calculation_040"}
     for w in root.find("worksheets"):
         text = ET.tostring(w, encoding="unicode")
         assert "GRE_EXCEPTION_BATCH" not in text and "GRE_EXCEPTION_FLAG" not in text, w.get("name")
         if w.get("name") in want:
             assert f"[none:{want[w.get('name')]}:nk]" in text, w.get("name")
+            assert "UNIVERSE_ODAG1_" not in text, w.get("name")
     dash = next(d for d in root.find("dashboards") if d.get("name") == "3 Universe risks and errors")
     params = {z.get("param") for z in dash.iter("zone")}
     assert "[Parameters].[Parameter 14]" in params and "[Parameters].[Parameter 6]" in params
