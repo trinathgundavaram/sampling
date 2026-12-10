@@ -9,7 +9,9 @@ TRYCAST(OREPLACE(TRIM(o.DETRMTN_NOTFTN_DT), '/', '-') AS DATE) AS Odag1_Determin
 c.Rc_Start_Dt AS Odag1_Rpt_Start_Dt,
 c.Rc_End_Dt AS Odag1_Rpt_End_Dt,
 c.Rc_Version AS Odag1_Rpt_Version,
-c.Rc_Req_Dt AS Odag1_Req_Dt
+c.Rc_Req_Dt AS Odag1_Req_Dt,
+CAST(c.Rc_Run_Ty || ' ' || CAST(CAST(c.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(c.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS Odag1_Rpt_Period,
+REGEXP_REPLACE(TRIM(CAST(o.AUTHZN_ID AS VARCHAR(100))), '[.]0*$', '', 1, 0, 'c') || '|' || REGEXP_REPLACE(TRIM(CAST(o.AUTHZN_REVSN_NUM AS VARCHAR(100))), '[.]0*$', '', 1, 0, 'c') AS Odag1_Record_Key
 FROM HSLABBOSS.SDO_GOVT_RGLTRY_CLNCL_AUD_UM_AUTHZN_ODAG1 o
 LEFT JOIN (
 SELECT TRIM(Btch_ID) AS Rc_Btch_ID, UPPER(TRIM(Run_Ty)) AS Rc_Run_Ty, MIN(Rpt_Start_Dt_Key) AS Rc_Start_Dt, MAX(Rpt_End_Dt_Key) AS Rc_End_Dt, MAX(Rpt_Version) AS Rc_Version, MIN(Req_Dt_Key) AS Rc_Req_Dt
@@ -17,3 +19,4 @@ FROM HSLABBOSS.GOVT_RGLTRY_RequestControl
 WHERE UPPER(TRIM(Project_Cd)) = 'UMCM' AND UPPER(TRIM(Table_Nm)) = 'ODAG1'
 GROUP BY 1, 2
 ) c ON c.Rc_Btch_ID = TRIM(o.BTCH_ID) AND c.Rc_Run_Ty = UPPER(TRIM(o.RUN_TY))
+WHERE UPPER(TRIM(o.ETL_IS_CURR_IND)) = 'Y' AND UPPER(TRIM(o.ETL_IS_DEL_IND)) = 'N'

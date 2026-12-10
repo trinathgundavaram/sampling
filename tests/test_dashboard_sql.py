@@ -8,7 +8,8 @@ SQL = DOCS / "custom_sql"
 TABLE_NAMES = {"01": "Universe", "02": "Runs", "03": "Rules", "04": "Sample", "05": "Run figures",
                "06": "Universe risks and errors", "07": "Revalidation", "08": "Refinement", "09": "Batches",
                "10": "Retention", "11": "GRE rules", "12": "GRE results", "13": "GRE exceptions",
-               "14": "GRE rule audit", "15": "GRE rule errors", "16": "ODAG1 data", "17": "Selection"}
+               "14": "GRE rule audit", "15": "GRE rule errors", "16": "ODAG1 data", "17": "Selection",
+               "18": "Report periods"}
 
 
 def _root():
@@ -17,6 +18,10 @@ def _root():
 
 def _retention():
     return next(d for d in _root().iter("datasource") if d.get("name") == "federated.odag1_retention")
+
+
+def _report_periods():
+    return next(d for d in _root().iter("datasource") if d.get("name") == "federated.odag1_report_periods")
 
 
 def _tables():
@@ -42,8 +47,10 @@ def test_each_table_file_is_a_named_table_in_the_workbook():
     tables, _ = _tables()
     retention = _retention()
     files = sorted(SQL.glob("*.sql"))
-    assert len(files) == 17 and len(tables) == 16 and "Retention" not in tables
+    assert len(files) == 18 and len(tables) == 16 and "Retention" not in tables and "Report periods" not in tables
     tables["Retention"] = retention.find("connection").find("_.fcp.ObjectModelEncapsulateLegacy.true...relation").text
+    tables["Report periods"] = _report_periods().find("connection").find(
+        "_.fcp.ObjectModelEncapsulateLegacy.true...relation").text
     for f in files:
         assert f.read_text().strip() == tables[TABLE_NAMES[f.name[:2]]].strip(), f.name
 
@@ -71,7 +78,7 @@ def test_the_model_starts_from_all_odag1_data_and_ties_gre_to_it_by_record_key()
     edges = {(ids[r.find("first-end-point").get("object-id")], ids[r.find("second-end-point").get("object-id")]):
              [(e[0].get("op"), e[1].get("op")) for e in r.iter("expression") if e.get("op") == "="]
              for r in graph.find("relationships")}
-    assert edges[("ODAG1 data", "GRE exceptions")] == [("[Src_Data_Key_Txt]", "[GX_Src_Data_Key]")]
+    assert edges[("ODAG1 data", "GRE exceptions")] == [("[Odag1_Record_Key]", "[GX_Record_Key]")]
     assert edges[("GRE exceptions", "GRE rules")] == [("[GX_Rule_ID]", "[GR_Rule_ID]")]
     assert ("ODAG1 data", "Universe") in edges
     weekly = {"Selection", "Runs", "Sample", "Universe risks and errors", "Run figures", "Batches", "Revalidation", "Rules",
@@ -97,12 +104,12 @@ def test_the_workbook_has_every_sheet_dashboard_parameter_and_calculation():
     _, ds = _tables()
     calcs = [c for c in ds.findall("column") if c.find("calculation") is not None]
     sheets = [w.get("name") for w in root.find("worksheets")]
-    assert len(params.findall("column")) == 13
-    assert len(calcs) == 37
-    assert len(sheets) == 32
+    assert len(params.findall("column")) == 14
+    assert len(calcs) == 39
+    assert len(sheets) == 33
     assert [d.get("name") for d in root.find("dashboards")] == [
         "0 Start here", "1 Overview", "2 Universe data", "3 Universe risks and errors", "4 Weekly sample",
-        "5 Sample metrics and CPT trends", "6 Operations and configuration"]
+        "5 Sample metrics and CPT trends", "6 Operations and configuration", "7 Rule exceptions"]
     on_dashboards = {z.get("name") for d in root.find("dashboards") for z in d.iter("zone")
                      if z.get("name") and z.get("type") is None}
     assert on_dashboards == set(sheets)
@@ -158,7 +165,7 @@ def test_gre_files_have_unique_columns():
     names = []
     for f in sorted(SQL.glob("*_GRE_*.sql")):
         names += re.findall(r" AS (G[A-Z]*_\w+)\b", f.read_text().split("\nFROM ")[0])
-    assert len(names) == 109
+    assert len(names) == 111
     assert len(names) == len(set(n.upper() for n in names))
 
 
@@ -236,7 +243,7 @@ def test_every_sheet_dashboard_and_window_carries_the_id_tableau_tracks_it_by():
     ids = {}
     for e in list(root.find("worksheets")) + list(root.find("dashboards")):
         ids[e.get("name")] = e.find("simple-id").get("uuid")
-    assert len(set(ids.values())) == len(ids) == 39
+    assert len(set(ids.values())) == len(ids) == 41
     for w in root.find("windows"):
         assert w.find("simple-id").get("uuid") == ids[w.get("name")], w.get("name")
 
@@ -291,3 +298,67 @@ def test_the_complete_guide_lists_the_workbook_relationships_in_order():
               for r in graph.find("relationships")]
     assert sorted(listed) == sorted(actual)
     assert "_Link" not in text
+
+
+def test_the_sdo_tables_read_only_current_rows_that_are_not_deleted():
+    for name in ("01_Universe.sql", "04_Sample.sql", "06_Universe_risks_and_errors.sql", "16_ODAG1_data.sql"):
+        text = (SQL / name).read_text()
+        assert "ETL_IS_CURR_IND)) = 'Y'" in text and "ETL_IS_DEL_IND)) = 'N'" in text, name
+    retention = (SQL / "10_Retention.sql").read_text()
+    assert retention.count("UPPER(TRIM(ETL_IS_CURR_IND)) = 'Y' AND UPPER(TRIM(ETL_IS_DEL_IND)) = 'N'") == 2
+
+
+def test_gre_exceptions_read_the_record_key_from_the_rule_key_columns():
+    gre = (SQL / "13_GRE_exceptions.sql").read_text()
+    odag1 = (SQL / "16_ODAG1_data.sql").read_text()
+    assert "r.src_key_cols AS GX_Src_Key_Cols" in gre and " AS GX_Record_Key" in gre
+    for col in ("AUTHZN_ID", "AUTHZN_REVSN_NUM"):
+        for n in range(1, 7):
+            assert f"STRTOK(r.src_key_cols, '|', {n}))) = '{col}' THEN" in gre, (col, n)
+    assert " AS Odag1_Record_Key" in odag1 and "o.AUTHZN_ID" in odag1 and "o.AUTHZN_REVSN_NUM" in odag1
+
+
+def test_report_periods_come_from_request_control_and_drive_every_period_filter():
+    text = (SQL / "18_Report_periods.sql").read_text()
+    assert "FROM HSLABBOSS.GOVT_RGLTRY_RequestControl" in text
+    assert "'All report periods'" in text and "'Latest report period'" in text
+    for name, prefix in (("02_Runs.sql", "Runs_"), ("04_Sample.sql", "Smp_"), ("05_Run_figures.sql", "Stat_"),
+                         ("09_Batches.sql", "Batch_")):
+        t = (SQL / name).read_text()
+        assert "LEFT JOIN (SELECT TRIM(Btch_ID) AS Rc_Btch_ID" in t, name
+        for c in ("Rpt_Start_Dt", "Rpt_End_Dt", "Rpt_Run_Ty", "Rpt_Period"):
+            assert f"t.{prefix}{c}" in t, (name, c)
+    root = _root()
+    params = {c.get("caption"): c for c in next(d for d in root.iter("datasource") if d.get("name") == "Parameters")}
+    assert "Batch" not in params and params["Report period"].get("param-domain-type") == "list"
+    assert params["Run type"].get("param-domain-type") == "list"
+    _, ds = _tables()
+    calcs = {c.get("caption"): c.find("calculation").get("formula") for c in ds.findall("column")
+             if c.find("calculation") is not None}
+    assert not [k for k in calcs if k.startswith("In batch")]
+    for k in ("In report period (ODAG1)", "In report period (Sample)", "In report period (Run figures)",
+              "In report period (Issues)", "In report period (Runs)", "In report period (Batches)"):
+        assert "[Parameters].[Parameter 6]" in calcs[k] and "[Parameters].[Parameter 14]" in calcs[k], k
+    rps = _report_periods()
+    assert [o.get("caption") for o in next(e for e in rps if e.tag.endswith("object-graph")).iter("object")] == [
+        "Report periods"]
+
+
+def test_src_data_key_drives_no_count_or_link():
+    root = _root()
+    _, ds = _tables()
+    for c in ds.findall("column"):
+        calc = c.find("calculation")
+        if calc is not None:
+            f = calc.get("formula")
+            assert "Src_Data_Key" not in f and "SRC_DATA_KEY" not in f and "GX_Src_Key_Value" not in f, c.get("caption")
+    for w in root.find("worksheets"):
+        text = ET.tostring(w, encoding="unicode")
+        assert "Src_Data_Key_Txt" not in text and "Odag1_Curr_Ind" not in text, w.get("name")
+
+
+def test_a_rule_drills_to_its_exceptions_with_the_odag1_record():
+    root = _root()
+    sheet = next(w for w in root.find("worksheets") if w.get("name") == "Rule exceptions")
+    rows = sheet.find("table/rows").text
+    assert "GX_Rule_ID" in rows and "GX_Record_Key" in rows and "Odag1_AUTHZN_ID" in rows
