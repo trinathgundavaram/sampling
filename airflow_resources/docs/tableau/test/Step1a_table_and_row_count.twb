@@ -1,18 +1,43 @@
 <?xml version='1.0' encoding='UTF-8'?>
-<workbook original-version="18.1" source-build="2023.3.0 (20233.23.1017.0948)" source-platform="win" version="18.1"><preferences><preference name="ui.encoding.shelf.height" value="24" /></preferences><datasources><datasource caption="ODAG1 data" inline="true" name="federated.odag1_data" version="18.1"><connection class="federated"><named-connections><named-connection caption="Teradata" name="teradata.odag1_data"><connection authentication="auth-ldap" class="teradata" one-time-sql="" server="TERADATA_SERVER" username="" /></named-connection></named-connections><relation connection="teradata.odag1_data" name="ODAG1 data" type="text">SELECT o.BTCH_ID AS Odag1_BTCH_ID, o.AUTHZN_ID AS Odag1_AUTHZN_ID, o.SRC_DATA_KEY AS Odag1_SRC_DATA_KEY, o.MBR_ID AS Odag1_MBR_ID, o.CNTRCT_NUM AS Odag1_CNTRCT_NUM, o.PBP_NUM AS Odag1_PBP_NUM, o.FDR_NM AS Odag1_FDR_NM, o.AUTHZN_REQ_DT AS Odag1_AUTHZN_REQ_DT, o.DETRMTN_NOTFTN_DT AS Odag1_DETRMTN_NOTFTN_DT, o.MBR_WRTN_NOTFTN_DT AS Odag1_MBR_WRTN_NOTFTN_DT, o.AUTHZN_REQ_DETRMTN_TY AS Odag1_AUTHZN_REQ_DETRMTN_TY, o.AUTHZN_REQ_STD_OR_EXPDT_IND AS Odag1_AUTHZN_REQ_STD_OR_EXPDT_IND, o.AUTHZN_REQ_EXPDT_PROCS_STD_IND AS Odag1_AUTHZN_REQ_EXPDT_PROCS_STD_IND, o.TIMEFRAME_EXT_IND AS Odag1_TIMEFRAME_EXT_IND, o.PART_B_DRUG_REQ_IND AS Odag1_PART_B_DRUG_REQ_IND, o.REQSTR_TY_CD AS Odag1_REQSTR_TY_CD, o.ISS_DESC AS Odag1_ISS_DESC, o.REQ_DENY_FOR_LACK_OF_MED_NECTY_IND AS Odag1_REQ_DENY_FOR_LACK_OF_MED_NECTY_IND, o.SVC_CTGRY_CD AS Odag1_SVC_CTGRY_CD, o.AUTHZN_STAT_RSN_DESC AS Odag1_AUTHZN_STAT_RSN_DESC, o.AUTHZN_STAT_RSN AS Odag1_AUTHZN_STAT_RSN, o.REQ_PROV_TY AS Odag1_REQ_PROV_TY, o.SVC_PROV_TY AS Odag1_SVC_PROV_TY, o.CPT_PROC_CD AS Odag1_CPT_PROC_CD, o.AUTHZN_REVSN_NUM AS Odag1_AUTHZN_REVSN_NUM, o.UNVRS_VRSN_CD AS Odag1_UNVRS_VRSN_CD, o.FILE_NM AS Odag1_FILE_NM, o.RUN_TY AS Odag1_Raw_Run_Ty, o.ETL_IS_CURR_IND AS Odag1_ETL_IS_CURR_IND, o.ETL_IS_DEL_IND AS Odag1_ETL_IS_DEL_IND, o.ETL_LOAD_DT_TM AS Odag1_ETL_LOAD_DT_TM, o.ETL_LAST_UPDT_DT_TM AS Odag1_ETL_LAST_UPDT_DT_TM,
-REGEXP_REPLACE(TRIM(CAST(o.SRC_DATA_KEY AS VARCHAR(40))), '[.]0*$', '', 1, 0, 'c') AS Src_Data_Key_Txt,
-UPPER(TRIM(o.RUN_TY)) AS Odag1_Run_Ty,
-UPPER(TRIM(o.ETL_IS_CURR_IND)) AS Odag1_Curr_Ind,
-UPPER(TRIM(o.ETL_IS_DEL_IND)) AS Odag1_Del_Ind,
-TRYCAST(SUBSTR(o.BTCH_ID, 1, 4) || '-' || SUBSTR(o.BTCH_ID, 5, 2) || '-' || SUBSTR(o.BTCH_ID, 7, 2) AS DATE) AS Odag1_Batch_Dt,
-TRYCAST(OREPLACE(TRIM(o.AUTHZN_REQ_DT), '/', '-') AS DATE) AS Odag1_Request_Dt,
-TRYCAST(OREPLACE(TRIM(o.DETRMTN_NOTFTN_DT), '/', '-') AS DATE) AS Odag1_Determination_Dt,
-c.Rc_Start_Dt AS Odag1_Rpt_Start_Dt,
-c.Rc_End_Dt AS Odag1_Rpt_End_Dt,
-c.Rc_Version AS Odag1_Rpt_Version,
-c.Rc_Req_Dt AS Odag1_Req_Dt,
-CAST(c.Rc_Run_Ty || ' ' || CAST(CAST(c.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(c.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS Odag1_Rpt_Period,
-REGEXP_REPLACE(TRIM(CAST(o.AUTHZN_ID AS VARCHAR(100))), '[.]0*$', '', 1, 0, 'c') || '|' || REGEXP_REPLACE(TRIM(CAST(o.AUTHZN_REVSN_NUM AS VARCHAR(100))), '[.]0*$', '', 1, 0, 'c') AS Odag1_Record_Key
+<workbook original-version="18.1" source-build="2023.3.0 (20233.23.1017.0948)" source-platform="win" version="18.1"><preferences><preference name="ui.encoding.shelf.height" value="24" /></preferences><datasources><datasource caption="ODAG1 data" inline="true" name="federated.odag1_data" version="18.1"><connection class="federated"><named-connections><named-connection caption="Teradata" name="teradata.odag1_data"><connection authentication="auth-ldap" class="teradata" one-time-sql="" server="TERADATA_SERVER" username="" /></named-connection></named-connections><relation connection="teradata.odag1_data" name="Universe ODAG1" type="text">SELECT o.BTCH_ID AS UNIVERSE_ODAG1_BTCH_ID,
+o.AUTHZN_ID AS UNIVERSE_ODAG1_AUTHZN_ID,
+o.SRC_DATA_KEY AS UNIVERSE_ODAG1_SRC_DATA_KEY,
+o.MBR_ID AS UNIVERSE_ODAG1_MBR_ID,
+o.CNTRCT_NUM AS UNIVERSE_ODAG1_CNTRCT_NUM,
+o.PBP_NUM AS UNIVERSE_ODAG1_PBP_NUM,
+o.FDR_NM AS UNIVERSE_ODAG1_FDR_NM,
+o.AUTHZN_REQ_DT AS UNIVERSE_ODAG1_AUTHZN_REQ_DT,
+o.DETRMTN_NOTFTN_DT AS UNIVERSE_ODAG1_DETRMTN_NOTFTN_DT,
+o.MBR_WRTN_NOTFTN_DT AS UNIVERSE_ODAG1_MBR_WRTN_NOTFTN_DT,
+o.AUTHZN_REQ_DETRMTN_TY AS UNIVERSE_ODAG1_AUTHZN_REQ_DETRMTN_TY,
+o.AUTHZN_REQ_STD_OR_EXPDT_IND AS UNIVERSE_ODAG1_AUTHZN_REQ_STD_OR_EXPDT_IND,
+o.AUTHZN_REQ_EXPDT_PROCS_STD_IND AS UNIVERSE_ODAG1_AUTHZN_REQ_EXPDT_PROCS_STD_IND,
+o.TIMEFRAME_EXT_IND AS UNIVERSE_ODAG1_TIMEFRAME_EXT_IND,
+o.PART_B_DRUG_REQ_IND AS UNIVERSE_ODAG1_PART_B_DRUG_REQ_IND,
+o.REQSTR_TY_CD AS UNIVERSE_ODAG1_REQSTR_TY_CD,
+o.ISS_DESC AS UNIVERSE_ODAG1_ISS_DESC,
+o.REQ_DENY_FOR_LACK_OF_MED_NECTY_IND AS UNIVERSE_ODAG1_REQ_DENY_FOR_LACK_OF_MED_NECTY_IND,
+o.SVC_CTGRY_CD AS UNIVERSE_ODAG1_SVC_CTGRY_CD,
+o.AUTHZN_STAT_RSN_DESC AS UNIVERSE_ODAG1_AUTHZN_STAT_RSN_DESC,
+o.AUTHZN_STAT_RSN AS UNIVERSE_ODAG1_AUTHZN_STAT_RSN,
+o.REQ_PROV_TY AS UNIVERSE_ODAG1_REQ_PROV_TY,
+o.SVC_PROV_TY AS UNIVERSE_ODAG1_SVC_PROV_TY,
+o.CPT_PROC_CD AS UNIVERSE_ODAG1_CPT_PROC_CD,
+o.AUTHZN_REVSN_NUM AS UNIVERSE_ODAG1_AUTHZN_REVSN_NUM,
+o.UNVRS_VRSN_CD AS UNIVERSE_ODAG1_UNVRS_VRSN_CD,
+o.FILE_NM AS UNIVERSE_ODAG1_FILE_NM,
+o.ETL_LOAD_DT_TM AS UNIVERSE_ODAG1_ETL_LOAD_DT_TM,
+o.ETL_LAST_UPDT_DT_TM AS UNIVERSE_ODAG1_ETL_LAST_UPDT_DT_TM,
+REGEXP_REPLACE(TRIM(CAST(o.SRC_DATA_KEY AS VARCHAR(40))), '[.]0*$', '', 1, 0, 'c') AS UNIVERSE_ODAG1_SRC_DATA_KEY_TXT,
+UPPER(TRIM(o.RUN_TY)) AS UNIVERSE_ODAG1_RUN_TY,
+TRYCAST(OREPLACE(TRIM(o.AUTHZN_REQ_DT), '/', '-') AS DATE) AS UNIVERSE_ODAG1_REQUEST_DT,
+TRYCAST(OREPLACE(TRIM(o.DETRMTN_NOTFTN_DT), '/', '-') AS DATE) AS UNIVERSE_ODAG1_DETERMINATION_DT,
+c.Rc_Start_Dt AS UNIVERSE_ODAG1_RPT_START_DT,
+c.Rc_End_Dt AS UNIVERSE_ODAG1_RPT_END_DT,
+c.Rc_Version AS UNIVERSE_ODAG1_RPT_VERSION,
+c.Rc_Req_Dt AS UNIVERSE_ODAG1_REQ_DT,
+CAST(c.Rc_Run_Ty || ' ' || CAST(CAST(c.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(c.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS UNIVERSE_ODAG1_RPT_PERIOD,
+REGEXP_REPLACE(TRIM(CAST(o.AUTHZN_ID AS VARCHAR(100))), '[.]0*$', '', 1, 0, 'c') || '|' || REGEXP_REPLACE(TRIM(CAST(o.AUTHZN_REVSN_NUM AS VARCHAR(100))), '[.]0*$', '', 1, 0, 'c') AS UNIVERSE_ODAG1_RECORD_KEY
 FROM HSLABBOSS.SDO_GOVT_RGLTRY_CLNCL_AUD_UM_AUTHZN_ODAG1 o
 LEFT JOIN (
 SELECT TRIM(Btch_ID) AS Rc_Btch_ID, UPPER(TRIM(Run_Ty)) AS Rc_Run_Ty, MIN(Rpt_Start_Dt_Key) AS Rc_Start_Dt, MAX(Rpt_End_Dt_Key) AS Rc_End_Dt, MAX(Rpt_Version) AS Rc_Version, MIN(Req_Dt_Key) AS Rc_Req_Dt
@@ -20,4 +45,4 @@ FROM HSLABBOSS.GOVT_RGLTRY_RequestControl
 WHERE UPPER(TRIM(Project_Cd)) = 'UMCM' AND UPPER(TRIM(Table_Nm)) = 'ODAG1'
 GROUP BY 1, 2
 ) c ON c.Rc_Btch_ID = TRIM(o.BTCH_ID) AND c.Rc_Run_Ty = UPPER(TRIM(o.RUN_TY))
-WHERE UPPER(TRIM(o.ETL_IS_CURR_IND)) = 'Y' AND UPPER(TRIM(o.ETL_IS_DEL_IND)) = 'N'</relation></connection><aliases enabled="yes" /></datasource></datasources><worksheets><worksheet name="Row count"><table><view><datasources><datasource caption="ODAG1 data" name="federated.odag1_data" /></datasources><datasource-dependencies datasource="federated.odag1_data"><column datatype="string" name="[Odag1_BTCH_ID]" role="dimension" type="nominal" /><column-instance column="[Odag1_BTCH_ID]" derivation="Count" name="[cnt:Odag1_BTCH_ID:qk]" pivot="key" type="quantitative" /></datasource-dependencies><aggregation value="true" /></view><style /><panes><pane selection-relaxation-option="selection-relaxation-allow"><view><breakdown value="auto" /></view><mark class="Automatic" /><encodings><text column="[federated.odag1_data].[cnt:Odag1_BTCH_ID:qk]" /></encodings></pane></panes><rows /><cols /></table></worksheet></worksheets><windows><window class="worksheet" maximized="true" name="Row count"><cards><edge name="left"><strip size="160"><card type="pages" /><card type="filters" /><card type="marks" /></strip></edge><edge name="top"><strip size="2147483647"><card type="columns" /></strip><strip size="2147483647"><card type="rows" /></strip></edge></cards></window></windows></workbook>
+WHERE UPPER(TRIM(o.ETL_IS_CURR_IND)) = 'Y' AND UPPER(TRIM(o.ETL_IS_DEL_IND)) = 'N'</relation></connection><aliases enabled="yes" /></datasource></datasources><worksheets><worksheet name="Row count"><table><view><datasources><datasource caption="ODAG1 data" name="federated.odag1_data" /></datasources><datasource-dependencies datasource="federated.odag1_data"><column datatype="string" name="[UNIVERSE_ODAG1_BTCH_ID]" role="dimension" type="nominal" /><column-instance column="[UNIVERSE_ODAG1_BTCH_ID]" derivation="Count" name="[cnt:UNIVERSE_ODAG1_BTCH_ID:qk]" pivot="key" type="quantitative" /></datasource-dependencies><aggregation value="true" /></view><style /><panes><pane selection-relaxation-option="selection-relaxation-allow"><view><breakdown value="auto" /></view><mark class="Automatic" /><encodings><text column="[federated.odag1_data].[cnt:UNIVERSE_ODAG1_BTCH_ID:qk]" /></encodings></pane></panes><rows /><cols /></table></worksheet></worksheets><windows><window class="worksheet" maximized="true" name="Row count"><cards><edge name="left"><strip size="160"><card type="pages" /><card type="filters" /><card type="marks" /></strip></edge><edge name="top"><strip size="2147483647"><card type="columns" /></strip><strip size="2147483647"><card type="rows" /></strip></edge></cards></window></windows></workbook>
