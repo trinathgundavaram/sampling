@@ -527,3 +527,50 @@ def test_overview_keeps_odag1_exceptions_and_sampling_apart():
     heads = ["".join(r.text or "" for r in z.iter("run")) for z in dash.iter("zone") if z.get("type") == "text"]
     for h in ("ODAG1 data", "GRE rule exceptions", "Sampling"):
         assert h in heads, h
+
+
+def test_every_sheet_loads_with_its_shelves_and_fields():
+    root = _root()
+    dsmap = {d.get("name"): d for d in root.find("datasources")}
+    for w in root.find("worksheets"):
+        for tag in ("rows", "cols"):
+            t = w.find("table/" + tag)
+            if t is not None and t.text and t.text.count("].[") > 1:
+                assert t.text.startswith("(") and t.text.endswith(")"), (w.get("name"), tag)
+        deps = {d.get("datasource"): d for d in w.iter("datasource-dependencies")}
+        params = {c.get("name") for c in deps["Parameters"].findall("column")} if "Parameters" in deps else set()
+        for name, dep in deps.items():
+            if name == "Parameters":
+                assert dep.findall("column"), w.get("name")
+                continue
+            have = {c.get("name") for c in dep.findall("column")}
+            for ci in dep.findall("column-instance"):
+                assert ci.get("column") in have, (w.get("name"), ci.get("column"))
+            allc = {c.get("name"): c for c in dsmap[name].findall("column")}
+            for c in dep.findall("column"):
+                calc = c.find("calculation")
+                if calc is None:
+                    continue
+                f = calc.get("formula")
+                for p in re.findall(r"\[Parameters\]\.\[([^\]]+)\]", f):
+                    assert f"[{p}]" in params, (w.get("name"), c.get("caption"), p)
+                f = re.sub(r"'[^']*'", "", re.sub(r"\[Parameters\]\.\[[^\]]+\]", "", f))
+                for ref in re.findall(r"\[([^\]]+)\]", f):
+                    if f"[{ref}]" in allc:
+                        assert f"[{ref}]" in have, (w.get("name"), c.get("caption"), ref)
+        text = ET.tostring(w, encoding="unicode")
+        for ds, f in re.findall(r"\[(federated\.\w+)\]\.\[([^\]:][^\]]*)\]", text):
+            if f != "Multiple Values":
+                inst = {ci.get("name") for ci in deps[ds].findall("column-instance")}
+                assert f"[{f}]" in inst or f"[{f}]" in {c.get("name") for c in deps[ds].findall("column")}, (w.get("name"), f)
+
+
+def test_rows_without_a_report_period_are_not_filtered_out():
+    _, ds = _tables()
+    calcs = {c.get("caption"): c.find("calculation").get("formula") for c in ds.findall("column")
+             if c.find("calculation") is not None}
+    for k, f in calcs.items():
+        if k == "In report window" or k.startswith("In report period"):
+            assert f.count("ISNULL(") == 2, k
+        if k.startswith("Report period ("):
+            assert f.startswith("IF ISNULL(") and "'No report period'" in f, k

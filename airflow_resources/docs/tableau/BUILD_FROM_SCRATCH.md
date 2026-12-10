@@ -264,15 +264,15 @@ Uses Universe ODAG1.
 Uses Universe ODAG1 (Universe sample and Sample selection sheets reach it through their relationships).
 
 ```
-[UNIVERSE_ODAG1_RPT_START_DT] >= [Report from] AND [UNIVERSE_ODAG1_RPT_END_DT] <= [Report to]
+(ISNULL([UNIVERSE_ODAG1_RPT_START_DT]) OR [UNIVERSE_ODAG1_RPT_START_DT] >= [Report from]) AND (ISNULL([UNIVERSE_ODAG1_RPT_END_DT]) OR [UNIVERSE_ODAG1_RPT_END_DT] <= [Report to])
 ```
 
 #### Calculated field: Report period (ODAG1)
 
-Uses Universe ODAG1. The value of its **Report period** filter card: *Latest report period* for the latest report end of each run type, otherwise the period's label.
+Uses Universe ODAG1. The value of its **Report period** filter card: *Latest report period* for the latest report end of each run type, *No report period* when the batch has none in RequestControl, otherwise the period's label.
 
 ```
-IF [UNIVERSE_ODAG1_RPT_END_DT] = { FIXED [UNIVERSE_ODAG1_RUN_TY] : MAX([UNIVERSE_ODAG1_RPT_END_DT]) } THEN 'Latest report period' ELSE [UNIVERSE_ODAG1_RPT_PERIOD] END
+IF ISNULL([UNIVERSE_ODAG1_RPT_END_DT]) THEN 'No report period' ELSEIF [UNIVERSE_ODAG1_RPT_END_DT] = { FIXED [UNIVERSE_ODAG1_RUN_TY] : MAX([UNIVERSE_ODAG1_RPT_END_DT]) } THEN 'Latest report period' ELSE [UNIVERSE_ODAG1_RPT_PERIOD] END
 ```
 
 #### Calculated field: Scheduled run type (ODAG1)
@@ -288,7 +288,7 @@ Uses Universe ODAG1. True for the scheduled run types (daily, weekly, monthly); 
 Uses Universe ODAG1.
 
 ```
-[UNIVERSE_ODAG1_RPT_START_DT] >= [Report from] AND [UNIVERSE_ODAG1_RPT_END_DT] <= [Report to]
+(ISNULL([UNIVERSE_ODAG1_RPT_START_DT]) OR [UNIVERSE_ODAG1_RPT_START_DT] >= [Report from]) AND (ISNULL([UNIVERSE_ODAG1_RPT_END_DT]) OR [UNIVERSE_ODAG1_RPT_END_DT] <= [Report to])
 ```
 
 #### Calculated field: Slice 1
@@ -357,7 +357,7 @@ Notes:
 
 - **In report period (...)** keep the report periods inside **Report from** to **Report to**; **Report period (...)** and the `..._RUN_TY` fields are the **Report period** and **Run type** filter cards of each section, and **Scheduled run type (...)** keeps ad hoc runs off the trends (2.7). Each table carries its report period from RequestControl, matched on batch id and run type: ODAG1 data in `Odag1_Rpt_*`, Sample in `Smp_Rpt_*`, Run figures in `Stat_Rpt_*`, Runs in `Runs_Rpt_*`, Batches in `Batch_Rpt_*`. Universe, Selection and Universe risks and errors use ODAG1 data's through their relationships. *Latest report period* keeps the latest report end of each run type. **In GRE run (...)** keep the latest GRE run when **GRE run** is empty.
 - **Record key (...)**, `GRE_EXCEPTION_RECORD_KEY` and `UNIVERSE_ODAG1_RECORD_KEY` are the same record key, `AUTHZN_ID` and `AUTHZN_REVSN_NUM` joined by `|` (no trailing `.0`), so a click on a case, an engine check or a GRE risk finds that record in ODAG1 data. `SRC_DATA_KEY` is the same for every UMCM row today, so it is only a filter, never a key or a count.
-- **In report window** keeps a pull only when its whole report period is inside **Report from** to **Report to**. A pull with no report period in RequestControl is left out.
+- **In report window** and the **In report period (...)** fields keep a row when its whole report period is inside **Report from** to **Report to**. A row whose batch has no report period in RequestControl is kept (its dates are empty), so the sheets never go blank because RequestControl is missing a batch; pick **No report period** on a Report period card to see only those rows.
 - **Slice 1** and **Slice 2** turn the field named in **Slice by** / **Then by** into text, so one table can show any two ODAG1 fields. The value list of the parameters must match the WHEN names exactly.
 - **Record risk** follows requirement 2.04: **High** when a record has a Data Validation Error or a Timeliness result, or at least *High-risk compliance flags* Compliance Flags; **Medium** when it has any Compliance Flag; **Low** otherwise. **Risk order** only sorts the list: records with errors or timeliness results first, then by number of Compliance Flags.
 - **Text written different ways.** Source text such as request type can arrive as `DRUGS-BIOLOGICS PART B`, `DRUGS - Biologics Part B` or `Drugs -Biologics Part B`. Every query compares text with case, spaces and punctuation ignored (both sides reduced to letters and digits, for example `DRUGSBIOLOGICSPARTB`), so these all count as the same value. Run type is stored the same way (`WKLY`). Statuses and GRE severity are shown in one form: upper case, single spaces, ` - ` around a hyphen. Tableau, unlike Teradata, treats `Denied` and `DENIED` as different values, so the **Slice** fields put ODAG1 text in that same form before grouping.
@@ -482,15 +482,15 @@ IF [GRE run] = '' THEN [GRE_EXCEPTION_RUN_KEY] = { FIXED : MAX([GRE_EXCEPTION_RU
 Uses GRE exceptions. Each exception's batch is its GRE `run_key`; its run type and report dates come from RequestControl for that batch.
 
 ```
-[GRE_EXCEPTION_RPT_START_DT] >= [Report from] AND [GRE_EXCEPTION_RPT_END_DT] <= [Report to]
+(ISNULL([GRE_EXCEPTION_RPT_START_DT]) OR [GRE_EXCEPTION_RPT_START_DT] >= [Report from]) AND (ISNULL([GRE_EXCEPTION_RPT_END_DT]) OR [GRE_EXCEPTION_RPT_END_DT] <= [Report to])
 ```
 
 #### Calculated field: Report period (Exceptions)
 
-Uses GRE exceptions. The value of its **Report period** filter card: *Latest report period* for the latest report end of each run type, otherwise the period's label.
+Uses GRE exceptions. The value of its **Report period** filter card: *Latest report period* for the latest report end of each run type, *No report period* when the batch has none in RequestControl, otherwise the period's label.
 
 ```
-IF [GRE_EXCEPTION_RPT_END_DT] = { FIXED [GRE_EXCEPTION_RPT_RUN_TY] : MAX([GRE_EXCEPTION_RPT_END_DT]) } THEN 'Latest report period' ELSE [GRE_EXCEPTION_RPT_PERIOD] END
+IF ISNULL([GRE_EXCEPTION_RPT_END_DT]) THEN 'No report period' ELSEIF [GRE_EXCEPTION_RPT_END_DT] = { FIXED [GRE_EXCEPTION_RPT_RUN_TY] : MAX([GRE_EXCEPTION_RPT_END_DT]) } THEN 'Latest report period' ELSE [GRE_EXCEPTION_RPT_PERIOD] END
 ```
 
 #### Calculated field: Scheduled run type (Exceptions)
@@ -840,15 +840,15 @@ SUM(IF [SAMPLE_DETERMINATION] = 'Denied' AND [SAMPLE_OON_IND] = 1 THEN 1 ELSE 0 
 Uses Sample.
 
 ```
-[SAMPLE_RPT_START_DT] >= [Report from] AND [SAMPLE_RPT_END_DT] <= [Report to]
+(ISNULL([SAMPLE_RPT_START_DT]) OR [SAMPLE_RPT_START_DT] >= [Report from]) AND (ISNULL([SAMPLE_RPT_END_DT]) OR [SAMPLE_RPT_END_DT] <= [Report to])
 ```
 
 #### Calculated field: Report period (Sample)
 
-Uses Sample. The value of its **Report period** filter card: *Latest report period* for the latest report end of each run type, otherwise the period's label.
+Uses Sample. The value of its **Report period** filter card: *Latest report period* for the latest report end of each run type, *No report period* when the batch has none in RequestControl, otherwise the period's label.
 
 ```
-IF [SAMPLE_RPT_END_DT] = { FIXED [SAMPLE_RPT_RUN_TY] : MAX([SAMPLE_RPT_END_DT]) } THEN 'Latest report period' ELSE [SAMPLE_RPT_PERIOD] END
+IF ISNULL([SAMPLE_RPT_END_DT]) THEN 'No report period' ELSEIF [SAMPLE_RPT_END_DT] = { FIXED [SAMPLE_RPT_RUN_TY] : MAX([SAMPLE_RPT_END_DT]) } THEN 'Latest report period' ELSE [SAMPLE_RPT_PERIOD] END
 ```
 
 #### Calculated field: Scheduled run type (Sample)
@@ -1012,7 +1012,7 @@ SUM([SAMPLE_SELECTION_SELECTED_IND]) / TOTAL(SUM([SAMPLE_SELECTION_SELECTED_IND]
 Uses Universe ODAG1 (Universe sample issues reaches it through Universe sample).
 
 ```
-[UNIVERSE_ODAG1_RPT_START_DT] >= [Report from] AND [UNIVERSE_ODAG1_RPT_END_DT] <= [Report to]
+(ISNULL([UNIVERSE_ODAG1_RPT_START_DT]) OR [UNIVERSE_ODAG1_RPT_START_DT] >= [Report from]) AND (ISNULL([UNIVERSE_ODAG1_RPT_END_DT]) OR [UNIVERSE_ODAG1_RPT_END_DT] <= [Report to])
 ```
 
 #### Calculated field: Record key (Issues)
@@ -1125,15 +1125,15 @@ Uses Universe ODAG1.
 Uses Sampling runs.
 
 ```
-[SAMPLING_RUN_RPT_START_DT] >= [Report from] AND [SAMPLING_RUN_RPT_END_DT] <= [Report to]
+(ISNULL([SAMPLING_RUN_RPT_START_DT]) OR [SAMPLING_RUN_RPT_START_DT] >= [Report from]) AND (ISNULL([SAMPLING_RUN_RPT_END_DT]) OR [SAMPLING_RUN_RPT_END_DT] <= [Report to])
 ```
 
 #### Calculated field: Report period (Runs)
 
-Uses Sampling runs. The value of its **Report period** filter card: *Latest report period* for the latest report end of each run type, otherwise the period's label.
+Uses Sampling runs. The value of its **Report period** filter card: *Latest report period* for the latest report end of each run type, *No report period* when the batch has none in RequestControl, otherwise the period's label.
 
 ```
-IF [SAMPLING_RUN_RPT_END_DT] = { FIXED [SAMPLING_RUN_RPT_RUN_TY] : MAX([SAMPLING_RUN_RPT_END_DT]) } THEN 'Latest report period' ELSE [SAMPLING_RUN_RPT_PERIOD] END
+IF ISNULL([SAMPLING_RUN_RPT_END_DT]) THEN 'No report period' ELSEIF [SAMPLING_RUN_RPT_END_DT] = { FIXED [SAMPLING_RUN_RPT_RUN_TY] : MAX([SAMPLING_RUN_RPT_END_DT]) } THEN 'Latest report period' ELSE [SAMPLING_RUN_RPT_PERIOD] END
 ```
 
 #### Calculated field: Scheduled run type (Runs)
@@ -1239,15 +1239,15 @@ Add `05_Run_figures.sql` as in 2.2: drop it next to **Sampling runs** and rename
 Uses Sampling run figures.
 
 ```
-[SAMPLING_RUN_FIGURE_RPT_START_DT] >= [Report from] AND [SAMPLING_RUN_FIGURE_RPT_END_DT] <= [Report to]
+(ISNULL([SAMPLING_RUN_FIGURE_RPT_START_DT]) OR [SAMPLING_RUN_FIGURE_RPT_START_DT] >= [Report from]) AND (ISNULL([SAMPLING_RUN_FIGURE_RPT_END_DT]) OR [SAMPLING_RUN_FIGURE_RPT_END_DT] <= [Report to])
 ```
 
 #### Calculated field: Report period (Run figures)
 
-Uses Sampling run figures. The value of its **Report period** filter card: *Latest report period* for the latest report end of each run type, otherwise the period's label.
+Uses Sampling run figures. The value of its **Report period** filter card: *Latest report period* for the latest report end of each run type, *No report period* when the batch has none in RequestControl, otherwise the period's label.
 
 ```
-IF [SAMPLING_RUN_FIGURE_RPT_END_DT] = { FIXED [SAMPLING_RUN_FIGURE_RPT_RUN_TY] : MAX([SAMPLING_RUN_FIGURE_RPT_END_DT]) } THEN 'Latest report period' ELSE [SAMPLING_RUN_FIGURE_RPT_PERIOD] END
+IF ISNULL([SAMPLING_RUN_FIGURE_RPT_END_DT]) THEN 'No report period' ELSEIF [SAMPLING_RUN_FIGURE_RPT_END_DT] = { FIXED [SAMPLING_RUN_FIGURE_RPT_RUN_TY] : MAX([SAMPLING_RUN_FIGURE_RPT_END_DT]) } THEN 'Latest report period' ELSE [SAMPLING_RUN_FIGURE_RPT_PERIOD] END
 ```
 
 #### Sheet: Targets and caps
@@ -1306,15 +1306,15 @@ Add `09_Batches.sql` as in 2.2: drop it next to **Sampling runs** and rename it 
 Uses Request batches.
 
 ```
-[REQUEST_BATCH_RPT_START_DT] >= [Report from] AND [REQUEST_BATCH_RPT_END_DT] <= [Report to]
+(ISNULL([REQUEST_BATCH_RPT_START_DT]) OR [REQUEST_BATCH_RPT_START_DT] >= [Report from]) AND (ISNULL([REQUEST_BATCH_RPT_END_DT]) OR [REQUEST_BATCH_RPT_END_DT] <= [Report to])
 ```
 
 #### Calculated field: Report period (Batches)
 
-Uses Request batches. The value of its **Report period** filter card: *Latest report period* for the latest report end of each run type, otherwise the period's label.
+Uses Request batches. The value of its **Report period** filter card: *Latest report period* for the latest report end of each run type, *No report period* when the batch has none in RequestControl, otherwise the period's label.
 
 ```
-IF [REQUEST_BATCH_RPT_END_DT] = { FIXED [REQUEST_BATCH_RPT_RUN_TY] : MAX([REQUEST_BATCH_RPT_END_DT]) } THEN 'Latest report period' ELSE [REQUEST_BATCH_RPT_PERIOD] END
+IF ISNULL([REQUEST_BATCH_RPT_END_DT]) THEN 'No report period' ELSEIF [REQUEST_BATCH_RPT_END_DT] = { FIXED [REQUEST_BATCH_RPT_RUN_TY] : MAX([REQUEST_BATCH_RPT_END_DT]) } THEN 'Latest report period' ELSE [REQUEST_BATCH_RPT_PERIOD] END
 ```
 
 #### Sheet: Batches
