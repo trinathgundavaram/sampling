@@ -4,8 +4,14 @@ The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: t
 
 **Quick start: use the ready workbook**
 
-1. Pull the repository (Part 1, step 1) and open `ODAG1_Sampling_Dashboard.twb` in Tableau Desktop.
-2. Tableau asks you to sign in to Teradata. The file says `TERADATA_SERVER` instead of the real server name: click **Edit connection** (or go to the **Data Source** tab, click the Teradata connection, **Edit Connection...**), type the server, your user name and password, **Sign In**.
+1. Pull the repository (Part 1, step 1).
+2. Put the server name in before you open the file, so Tableau asks only for your user name and password. The file says `TERADATA_SERVER` instead of the real server name, and each of its three data sources (**ODAG1 Sampling**, **ODAG1 Retention**, **ODAG1 Report periods**) has its own connection, so without this Tableau asks for the server three times, and every sheet of a data source you skip stays empty. In PowerShell, with your server in place of `YOUR_SERVER`, make your own copy in Documents and open that copy (run it again after each pull):
+
+    ```
+    $f = "C:\Script\frameworks\GOV_RGLTRY\Sampling\airflow_resources\docs\tableau\ODAG1_Sampling_Dashboard.twb"; (Get-Content $f -Raw) -replace 'server="TERADATA_SERVER"', 'server="YOUR_SERVER"' | Set-Content "$env:USERPROFILE\Documents\ODAG1_Sampling_Dashboard.twb" -Encoding utf8
+    ```
+
+   Sign in once for each data source when Tableau asks. If you cancel one, its sheets stay empty and the **Data Source** tab lists only the data sources that signed in: close the workbook without saving and open it again.
 3. The workbook opens on **0 Start here**. Stay there and make the extract first: **Data > ODAG1 Sampling > Extract Data...**, **Data Storage: Logical Tables**, **Number of Rows: All rows**, **Extract**, and save the `.hyper` file in your Documents folder. Do the same for **ODAG1 Retention** and **ODAG1 Report periods**. Tableau runs each of the 18 queries once. On a live connection every sheet and filter sends its own query to Teradata, and a dashboard can take 30 minutes or more. If you opened a dashboard by mistake and a **Processing request** box appears, click **Cancel** and go back to **0 Start here**. Then publish all three (2.5).
 4. Add the click actions by hand (Part 7). The file has no actions, buttons or dynamic drop-down lists yet: those are easiest to add in Tableau. Make the **Report from** and **Report to** lists read RequestControl as in Part 3.
 5. Optional: make the **GRE run** drop-down list the runs (Part 3, *Optional*).
@@ -907,7 +913,7 @@ Tables: Sample.
 
 1. Create a new worksheet and rename its tab **Sample mix**.
 1. **Columns:** `SUM(SAMPLE_CASE_CNT)`.
-1. **Rows:** drag, in this order, `SAMPLE_FUNCTIONAL_AREA`.
+1. **Rows:** drag, in this order, `SAMPLE_AREA_GROUP`, `SAMPLE_FUNCTIONAL_AREA`. The area group is the parent: `Medical` holds OP Medical and IP Medical, `OP PAC` holds DME and HHC, every other area is its own group. Each functional area keeps its own row under its group.
 1. On the Marks card choose **Bar**.
 1. Drag `SAMPLE_DETERMINATION` onto **Color** on the Marks card.
 1. Drag `Expedited cases` onto **Tooltip** on the Marks card.
@@ -987,7 +993,7 @@ Tables: Universe sample, Sample selection.
 
 1. Create a new worksheet and rename its tab **Universe by area**.
 1. **Columns:** `UNIVERSE_SAMPLE_DETERMINATION`.
-1. **Rows:** drag, in this order, `UNIVERSE_SAMPLE_FUNCTIONAL_AREA`.
+1. **Rows:** drag, in this order, `UNIVERSE_SAMPLE_AREA_GROUP`, `UNIVERSE_SAMPLE_FUNCTIONAL_AREA`. The area group is the parent: `Medical` holds OP Medical and IP Medical, `OP PAC` holds DME and HHC, every other area is its own group. Each functional area keeps its own row under its group.
 1. On the Marks card choose **Square**.
 1. Drag `SUM(UNIVERSE_SAMPLE_CASE_CNT)` onto **Color** on the Marks card.
 1. Drag `SUM(UNIVERSE_SAMPLE_CASE_CNT)` onto **Label** on the Marks card.
