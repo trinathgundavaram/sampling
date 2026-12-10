@@ -574,3 +574,19 @@ def test_rows_without_a_report_period_are_not_filtered_out():
             assert f.count("ISNULL(") == 2, k
         if k.startswith("Report period ("):
             assert f.startswith("IF ISNULL(") and "'No report period'" in f, k
+
+
+def test_every_sheet_view_lists_its_parts_in_the_order_tableau_requires():
+    order = ["datasources", "mapsources", "datasource-dependencies", "filter", "sort", "perspectives", "slices", "aggregation"]
+    for w in _root().find("worksheets"):
+        tags = [c.tag for c in w.find("table/view")]
+        assert all(t in order for t in tags), (w.get("name"), tags)
+        idx = [order.index(t) for t in tags]
+        assert idx == sorted(idx), (w.get("name"), tags)
+
+
+def test_mark_encodings_keep_tableaus_order():
+    order = ["color", "size", "shape", "text", "lod", "tooltip"]
+    for e in _root().iter("encodings"):
+        idx = [order.index(c.tag) for c in e]
+        assert idx == sorted(idx), [c.tag for c in e]
