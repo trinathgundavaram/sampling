@@ -383,3 +383,10 @@ def test_every_column_is_named_after_its_table():
             num = next(k for k, v in TABLE_NAMES.items() if v == table)
             name = m.findtext("remote-name")
             assert name.startswith(prefix[num]) and name == name.upper(), (table, name)
+
+
+def test_gre_files_read_the_umcm1_rule_group():
+    for f in sorted(SQL.glob("1[1-5]_GRE_*.sql")):
+        text = f.read_text()
+        assert "rule_group)) LIKE 'UMCM1%'" in text, f.name
+        assert "'ODAG1%'" not in text, f.name

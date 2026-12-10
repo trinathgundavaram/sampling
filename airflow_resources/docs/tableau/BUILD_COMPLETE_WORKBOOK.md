@@ -120,7 +120,7 @@ These are all the logical joins (relationships) of **ODAG1 Sampling**, in the or
 
 | # | Left table | Right table | Condition | What it links |
 |---|---|---|---|---|
-| 1 | Universe ODAG1 | GRE exceptions | Universe ODAG1.`UNIVERSE_ODAG1_RECORD_KEY` = GRE exceptions.`GRE_EXCEPTION_RECORD_KEY` | the record key: `AUTHZN_ID` and `AUTHZN_REVSN_NUM` of the record. For an exception they are read from its `src_key_value` at the positions its rule lists them in `src_key_cols`. A record can fail many rules; exceptions of rules with no such columns (the ODAG1_FILE rules) match no row |
+| 1 | Universe ODAG1 | GRE exceptions | Universe ODAG1.`UNIVERSE_ODAG1_RECORD_KEY` = GRE exceptions.`GRE_EXCEPTION_RECORD_KEY` | the record key: `AUTHZN_ID` and `AUTHZN_REVSN_NUM` of the record. For an exception they are read from its `src_key_value` at the positions its rule lists them in `src_key_cols`. A record can fail many rules; exceptions of rules with no such columns (the rules on the NAS file) match no row |
 | 2 | GRE exceptions | GRE rules | GRE exceptions.`GRE_EXCEPTION_RULE_ID` = GRE rules.`GRE_RULE_ID` | the rule an exception came from |
 | 3 | GRE rules | GRE results | GRE rules.`GRE_RULE_ID` = GRE results.`GRE_RESULT_RULE_ID` | every result row of a rule, one per GRE run |
 | 4 | GRE results | GRE rule audit | GRE results.`GRE_RESULT_RUN_ID` = GRE rule audit.`GRE_RUN_ID` | the GRE run that produced a result |
@@ -163,7 +163,7 @@ Which table holds what:
 | Sampling revalidation, Sampling refinement, Request batches | internal controls and framework batches |
 | Retention | rows kept per data year for every table; in its own data source, **ODAG1 Retention** (2.4) |
 | Sampling rules | the sampling configuration |
-| GRE rules, GRE results, GRE exceptions, GRE rule audit, GRE rule errors | the rules engine: data validation rules for ODAG1 and ODAG1_FILE, results per rule and run, one exception per record per rule, runs, and rules that failed to run |
+| GRE rules, GRE results, GRE exceptions, GRE rule audit, GRE rule errors | the rules engine: data validation rules of rule group UMCM1 (the ODAG1 table and file), results per rule and run, one exception per record per rule, runs, and rules that failed to run |
 | Universe ODAG1 | every row of the ODAG1 table with its report period, for requirement 1, the record drill-through and the universe pulls |
 
 ### 2.4 The second data source: ODAG1 Retention
@@ -1289,7 +1289,7 @@ How you use them:
 - **GRE run everywhere.** Pick a GRE run, or click one in *GRE run log* on **3 Universe risks and errors**.
 - **Rules.** Right-click a sampling rule (6 Operations and configuration) to see its targets and caps on 4 Weekly sample; click a GRE rule to filter its results; click a refinement finding to show its rule.
 
-The drill-through reads the record key from each exception: `13_GRE_exceptions.sql` finds `AUTHZN_ID` and `AUTHZN_REVSN_NUM` in the rule's `src_key_cols` (columns separated by `|`) and takes the value at the same position of the exception's `src_key_value`. A rule whose `src_key_cols` lacks either column (for example the ODAG1_FILE rules on the NAS file) has no record key and shows no ODAG1 record. `SRC_DATA_KEY` is the same for every UMCM row today, so it is only a filter, never a key.
+The drill-through reads the record key from each exception: `13_GRE_exceptions.sql` finds `AUTHZN_ID` and `AUTHZN_REVSN_NUM` in the rule's `src_key_cols` (columns separated by `|`) and takes the value at the same position of the exception's `src_key_value`. A rule whose `src_key_cols` lacks either column (for example the rules on the NAS file) has no record key and shows no ODAG1 record. `SRC_DATA_KEY` is the same for every UMCM row today, so it is only a filter, never a key.
 
 ## Part 8: Hide the sheets and check
 
@@ -1301,7 +1301,7 @@ The drill-through reads the record key from each exception: `13_GRE_exceptions.s
 6. Open **4 Weekly sample**: the KPIs show the latest report period. Click a case: its ODAG1 rows show at the bottom.
 7. Open **5 Sample metrics and CPT trends**, move **Alert threshold (% change)**: the aberration colours change. Click a CPT code: CPT trends filters.
 8. Open **6 Operations and configuration**, click a run in the run log, then open **4 Weekly sample**: it shows that report period.
-9. If a sheet shows a red error, open it (**Go to Sheet**) and check its pills against Part 5. If the GRE sheets are empty, check that HSABC_V has rows whose rule_group starts with ODAG1, and that the GRE run drop-down holds a run. If the universe tab is empty, check that RequestControl has rows for project UMCM, table ODAG1, with report dates in the window.
+9. If a sheet shows a red error, open it (**Go to Sheet**) and check its pills against Part 5. If the GRE sheets are empty, check that HSABC_V has rows whose rule_group starts with UMCM1, and that the GRE run drop-down holds a run. If the universe tab is empty, check that RequestControl has rows for project UMCM, table ODAG1, with report dates in the window.
 10. **File > Save**, close Tableau, and open the file again to make sure it opens cleanly.
 11. Before putting the workbook in git, save it over `ODAG1_Sampling_Dashboard.twb` and take the server name out (PowerShell):
 
