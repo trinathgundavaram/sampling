@@ -106,7 +106,7 @@ def test_the_workbook_has_every_sheet_dashboard_parameter_and_calculation():
     calcs = [c for c in ds.findall("column") if c.find("calculation") is not None]
     sheets = [w.get("name") for w in root.find("worksheets")]
     assert len(params.findall("column")) == 14
-    assert len(calcs) == 39
+    assert len(calcs) == 40
     assert len(sheets) == 33
     assert [d.get("name") for d in root.find("dashboards")] == [
         "0 Start here", "1 Overview", "2 Universe data", "3 Universe risks and errors", "4 Weekly sample",
@@ -166,7 +166,7 @@ def test_gre_files_have_unique_columns():
     names = []
     for f in sorted(SQL.glob("*_GRE_*.sql")):
         names += re.findall(r" AS (GRE_\w+)\b", f.read_text().split("\nFROM ")[0])
-    assert len(names) == 54
+    assert len(names) == 49
     assert len(names) == len(set(n.upper() for n in names))
 
 
@@ -389,3 +389,29 @@ def test_gre_files_read_the_umcm1_rule_group():
         text = f.read_text()
         assert "rule_group)) LIKE 'UMCM1%'" in text, f.name
         assert "'ODAG1%'" not in text, f.name
+
+
+def test_gre_sheets_filter_by_the_odag1_record_run_type_and_report_period():
+    gre = (SQL / "13_GRE_exceptions.sql").read_text()
+    for col in ("batch_schedule", "exception_flag"):
+        assert col not in gre, col
+    root = _root()
+    want = {"Risk KPIs": "Calculation_021", "Results by type": "Calculation_021", "Risk and error list": "Calculation_021",
+            "Risk trends": "Calculation_040"}
+    for w in root.find("worksheets"):
+        text = ET.tostring(w, encoding="unicode")
+        assert "GRE_EXCEPTION_BATCH" not in text and "GRE_EXCEPTION_FLAG" not in text, w.get("name")
+        if w.get("name") in want:
+            assert f"[none:{want[w.get('name')]}:nk]" in text, w.get("name")
+    dash = next(d for d in root.find("dashboards") if d.get("name") == "3 Universe risks and errors")
+    params = {z.get("param") for z in dash.iter("zone")}
+    assert "[Parameters].[Parameter 14]" in params and "[Parameters].[Parameter 6]" in params
+
+
+def test_gre_reads_active_rules_current_exceptions_and_types_by_severity():
+    rules = (SQL / "11_GRE_rules.sql").read_text()
+    gre = (SQL / "13_GRE_exceptions.sql").read_text()
+    assert "WHERE r.act_ind = 1 AND" in rules
+    assert "ON r.rule_id = x.rule_id AND r.act_ind = 1" in gre and "x.etl_is_curr_ind = 'Y'" in gre
+    assert "issue_category" not in rules and "issue_category" not in gre
+    assert "r.severity AS GRE_EXCEPTION_SEVERITY" in gre

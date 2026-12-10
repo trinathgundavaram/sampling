@@ -1,6 +1,6 @@
 # ODAG1 Sampling dashboard: build the complete workbook, part by part
 
-The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: three data sources (**ODAG1 Sampling** with 16 tables, **ODAG1 Retention** with the Retention table and **ODAG1 Report periods**, which fills the report period drop-downs), 13 parameters, 37 calculated fields, 32 worksheets and **7 dashboards**: **0 Start here** plus the 6 dashboards below. Every worksheet is hidden, so only the dashboards show as tabs. The workbook opens on **0 Start here**, which holds only text and runs no queries. This guide is what is inside it, step by step, so you can check it or build the same thing by hand.
+The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: three data sources (**ODAG1 Sampling** with 16 tables, **ODAG1 Retention** with the Retention table and **ODAG1 Report periods**, which fills the report period drop-downs), 14 parameters, 42 calculated fields (40 in ODAG1 Sampling, 2 in ODAG1 Report periods), 33 worksheets and **8 dashboards**: **0 Start here** plus the 7 dashboards below. Every worksheet is hidden, so only the dashboards show as tabs. The workbook opens on **0 Start here**, which holds only text and runs no queries. This guide is what is inside it, step by step, so you can check it or build the same thing by hand.
 
 **Quick start: use the ready workbook**
 
@@ -394,6 +394,14 @@ AND [UNIVERSE_ODAG1_RPT_START_DT] >= [Report from] AND [UNIVERSE_ODAG1_RPT_END_D
 AND ([Run type] = 'ALL' OR [UNIVERSE_ODAG1_RUN_TY] = [Run type])
 ```
 
+### In run type (ODAG1)
+
+Uses Universe ODAG1. The GRE sheets reach it through each exception's record.
+
+```
+[Run type] = 'ALL' OR [UNIVERSE_ODAG1_RUN_TY] = [Run type]
+```
+
 ### In report period (Sample)
 
 Uses Sample.
@@ -613,7 +621,7 @@ Notes:
 - **In report window** keeps a pull only when its whole report period is inside **Report from** to **Report to**. A pull with no report period in RequestControl is left out.
 - **Slice 1** and **Slice 2** turn the field named in **Slice by** / **Then by** into text, so one table can show any two ODAG1 fields. The value list of the parameters must match the WHEN names exactly.
 - **Record risk** follows requirement 2.04: **High** when a record has a Data Validation Error or a Timeliness result, or at least *High-risk compliance flags* Compliance Flags; **Medium** when it has any Compliance Flag; **Low** otherwise. **Risk order** only sorts the list: records with errors or timeliness results first, then by number of Compliance Flags.
-- The result type comes from the GRE rule's `severity` (Compliance Flag, Data Validation Error, Timeliness) and the category from `issue_category_name`; the exceptions query brings both onto every exception as `GRE_EXCEPTION_SEVERITY` and `GRE_EXCEPTION_ISSUE_CATEGORY`.
+- The result type comes from the GRE rule's `severity` (Compliance Flag, Data Validation Error, Timeliness); the exceptions query brings it onto every exception as `GRE_EXCEPTION_SEVERITY`. `issue_category_name` is empty for UMCM, so it is not read. Only active rules (`act_ind = 1`) and current exceptions (`etl_is_curr_ind = 'Y'`) are read.
 
 ## Part 5: The worksheets
 
@@ -689,11 +697,11 @@ Tables: GRE exceptions. Also used on **1 Overview**.
 
 1. Create a new worksheet and rename its tab **Risk KPIs**.
 1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text** on the Marks card.
-1. On the **Measure Values** card (below Marks), drag every pill off, then drag in, in this order: `SUM(GRE_EXCEPTION_CNT)`, `COUNTD(GRE_EXCEPTION_RECORD_KEY)` (right-click the pill: **Measure > Count (Distinct)**), `High-risk records`, `SUM(GRE_EXCEPTION_OPEN_IND)`, `COUNTD(GRE_EXCEPTION_RULE_ID)` (right-click the pill: **Measure > Count (Distinct)**).
-1. Right-click each column header, **Edit Alias...**, and rename them: **Risks and errors**, **Records**, **High-risk records**, **Open**, **Rules hit**.
+1. On the **Measure Values** card (below Marks), drag every pill off, then drag in, in this order: `SUM(GRE_EXCEPTION_CNT)`, `COUNTD(GRE_EXCEPTION_RECORD_KEY)` (right-click the pill: **Measure > Count (Distinct)**), `High-risk records`, `COUNTD(GRE_EXCEPTION_RULE_ID)` (right-click the pill: **Measure > Count (Distinct)**).
+1. Right-click each column header, **Edit Alias...**, and rename them: **Risks and errors**, **Records**, **High-risk records**, **Rules hit**.
 1. Click **Text** on the Marks card, **...**, select all, font size **20**, **bold**, OK. Set **Fit** (toolbar) to **Entire View**.
 1. Drag `In GRE run (exceptions)` onto **Filters**, tick only **True**, OK.
-1. Drag `GRE_EXCEPTION_BATCH` onto **Filters**, **All**, OK.
+1. Drag `In report period (ODAG1)` onto **Filters**, tick only **True**, OK (the run type and report period of each exception's ODAG1 record).
 1. Double-click the title, type `Universe risks and errors, GRE run` and a space, then click **Insert > Parameters.GRE run**, OK.
 
 #### 5.6 Results by type
@@ -702,13 +710,13 @@ Tables: GRE exceptions.
 
 1. Create a new worksheet and rename its tab **Results by type**.
 1. **Columns:** `SUM(GRE_EXCEPTION_CNT)`.
-1. **Rows:** drag, in this order, `GRE_EXCEPTION_SEVERITY`, `GRE_EXCEPTION_ISSUE_CATEGORY`.
+1. **Rows:** drag, in this order, `GRE_EXCEPTION_SEVERITY`.
 1. On the Marks card choose **Bar**.
 1. Drag `GRE_EXCEPTION_SEVERITY` onto **Color** on the Marks card.
 1. Drag `SUM(GRE_EXCEPTION_CNT)` onto **Label** on the Marks card.
 1. Drag `In GRE run (exceptions)` onto **Filters**, tick only **True**, OK.
-1. Drag `GRE_EXCEPTION_BATCH` onto **Filters**, **All**, OK.
-1. Double-click the title and type: **By result type (Compliance Flag, Data Validation Error, Timeliness) and category**
+1. Drag `In report period (ODAG1)` onto **Filters**, tick only **True**, OK (the run type and report period of each exception's ODAG1 record).
+1. Double-click the title and type: **By result type (Compliance Flag, Data Validation Error, Timeliness)**
 
 #### 5.7 GRE results by rule
 
@@ -735,14 +743,14 @@ Tables: GRE results, GRE rules.
 Tables: GRE exceptions.
 
 1. Create a new worksheet and rename its tab **Risk and error list**.
-1. **Rows:** drag, in this order, `Risk order` (if it turns green, right-click it: **Dimension**, then **Discrete**), `Record risk`, `GRE_EXCEPTION_RECORD_KEY`, `GRE_EXCEPTION_SEVERITY`, `GRE_EXCEPTION_ISSUE_CATEGORY`, `GRE_EXCEPTION_DGR_NBR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GRE_EXCEPTION_RULE_NM`, `GRE_EXCEPTION_ELEMENT_NAME`, `GRE_EXCEPTION_SRC_KEY_VALUE`, `GRE_EXCEPTION_FLAG`, `GRE_EXCEPTION_BATCH`, `GRE_EXCEPTION_LOAD_DT` (right-click the pill: **Exact Date**, then **Discrete**).
+1. **Rows:** drag, in this order, `Risk order` (if it turns green, right-click it: **Dimension**, then **Discrete**), `Record risk`, `GRE_EXCEPTION_RECORD_KEY`, `GRE_EXCEPTION_SEVERITY`, `GRE_EXCEPTION_DGR_NBR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GRE_EXCEPTION_RULE_NM`, `GRE_EXCEPTION_ELEMENT_NAME`, `GRE_EXCEPTION_SRC_KEY_VALUE`, `GRE_EXCEPTION_LOAD_DT` (right-click the pill: **Exact Date**, then **Discrete**).
 1. On the Marks card choose **Text**.
 1. Drag `SUM(GRE_EXCEPTION_CNT)` onto **Text** on the Marks card.
 1. Drag `Record risk` onto **Color** on the Marks card.
 1. Drag `GRE_EXCEPTION_RULE_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**) onto **Detail** on the Marks card.
 1. Drag `ATTR(GRE_EXCEPTION_BUSINESS_RULE)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
 1. Drag `In GRE run (exceptions)` onto **Filters**, tick only **True**, OK.
-1. Drag `GRE_EXCEPTION_BATCH` onto **Filters**, **All**, OK.
+1. Drag `In report period (ODAG1)` onto **Filters**, tick only **True**, OK (the run type and report period of each exception's ODAG1 record).
 1. Sort `Risk order`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Descending**, close.
 1. Double-click the title and type: **Risks and errors by record, highest risk first (click a row to open the ODAG1 record)**
 
@@ -789,7 +797,7 @@ Tables: GRE exceptions. Also used on **1 Overview**.
 1. On the Marks card choose **Line** on the **All** tab.
 1. On the Marks tab for `SUM(GRE_EXCEPTION_CNT)`, choose **Bar** and drag `GRE_EXCEPTION_SEVERITY` onto **Color**.
 1. Change calculations (the ones with a triangle) compute **Table (across)**, which is the default; leave it.
-1. Drag `GRE_EXCEPTION_BATCH` onto **Filters**, **All**, OK (the dashboard shows it as the daily, weekly, monthly choice).
+1. Drag `In run type (ODAG1)` onto **Filters**, tick only **True**, OK (the run type of each exception's ODAG1 record).
 1. Double-click the title and type: **Risks and errors by month and result type, and high-risk records**
 
 #### 5.13 GRE rules
@@ -797,7 +805,7 @@ Tables: GRE exceptions. Also used on **1 Overview**.
 Tables: GRE rules.
 
 1. Create a new worksheet and rename its tab **GRE rules**.
-1. **Rows:** drag, in this order, `GRE_RULE_GROUP`, `GRE_RULE_SEQ_NO` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GRE_RULE_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GRE_RULE_NM`, `GRE_RULE_DGR_NBR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GRE_RULE_SEVERITY`, `GRE_RULE_ISSUE_CATEGORY`, `GRE_RULE_ELEMENT_NAME`, `GRE_RULE_ACT_IND`.
+1. **Rows:** drag, in this order, `GRE_RULE_GROUP`, `GRE_RULE_SEQ_NO` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GRE_RULE_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GRE_RULE_NM`, `GRE_RULE_DGR_NBR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GRE_RULE_SEVERITY`, `GRE_RULE_ELEMENT_NAME`, `GRE_RULE_ACT_IND`.
 1. On the Marks card choose **Text**.
 1. Drag `MIN(GRE_RULE_THRESHOLD_PCT)` (right-click the pill: **Measure > Minimum**) onto **Text** on the Marks card.
 1. Drag `ATTR(GRE_RULE_BUSINESS_RULE)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
@@ -1061,7 +1069,7 @@ Tables: Sampling rules.
 Tables: GRE exceptions and Universe ODAG1. Opened from **3 Universe risks and errors** with a click on a rule.
 
 1. Create a new worksheet and rename its tab **Rule exceptions**.
-1. **Rows:** drag, in this order, `GRE_EXCEPTION_RULE_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GRE_EXCEPTION_RULE_NM`, `GRE_EXCEPTION_SEVERITY`, `GRE_EXCEPTION_RECORD_KEY`, `GRE_EXCEPTION_SRC_KEY_VALUE`, `GRE_EXCEPTION_FLAG`, `GRE_EXCEPTION_LOAD_DTTS` (right-click the pill: **Exact Date**, then **Discrete**).
+1. **Rows:** drag, in this order, `GRE_EXCEPTION_RULE_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GRE_EXCEPTION_RULE_NM`, `GRE_EXCEPTION_SEVERITY`, `GRE_EXCEPTION_RECORD_KEY`, `GRE_EXCEPTION_SRC_KEY_VALUE`, `GRE_EXCEPTION_LOAD_DTTS` (right-click the pill: **Exact Date**, then **Discrete**).
 1. In the Data pane, under **Universe ODAG1**, click the first column (`UNIVERSE_ODAG1_BTCH_ID`), then **Shift+click** the last original column of the table (the one just above `UNIVERSE_ODAG1_SRC_DATA_KEY_TXT`). Drag the whole selection onto **Rows**, after the GRE fields: **Add all members**. These are every column of the record in ODAG1 data.
 1. Drag `CNT(UNIVERSE_ODAG1_RECORD_KEY)` onto **Text** on the Marks card.
 1. Double-click the title and type: **Every exception of the rule, with its ODAG1 record**
@@ -1149,9 +1157,10 @@ Size **1600 x 1400**. Text object (two lines): **3 Universe risks and errors** *
 | Item | x | y | w | h |
 |---|---|---|---|---|
 | Parameter control **GRE run** (Single value list) | 10 | 55 | 300 | 50 |
-| Filter card `GRE_EXCEPTION_BATCH` (Multiple values (dropdown)) | 320 | 55 | 300 | 50 |
+| Parameter control **Run type** (Single value list) | 320 | 55 | 145 | 50 |
+| Parameter control **Report period** (Single value list) | 470 | 55 | 150 | 50 |
 | Parameter control **High-risk compliance flags** (Slider) | 630 | 55 | 300 | 50 |
-| Text object: *Pick a GRE run. Click a risk to show its ODAG1 record. Click a rule or type to filter the list.* | 940 | 55 | 650 | 50 |
+| Text object: *Pick a GRE run, run type and report period (of each exception's ODAG1 record). Click a risk to show its ODAG1 record. Click a rule or type to filter the list.* | 940 | 55 | 650 | 50 |
 | Sheet **Risk KPIs** | 10 | 110 | 780 | 90 |
 | Sheet **Results by type** | 10 | 205 | 380 | 260 |
 | Sheet **GRE results by rule** | 400 | 205 | 390 | 260 |
@@ -1164,7 +1173,6 @@ Size **1600 x 1400**. Text object (two lines): **3 Universe risks and errors** *
 
 Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown. The parameter controls work for every sheet because the sheets filter on the **In report period** / **In GRE run** / **In report window** fields.
 
-Filter card `GRE_EXCEPTION_BATCH`: select the sheet **Risk trends**, its arrow, **Filters**, `GRE_EXCEPTION_BATCH`. (If it is not in the list, open the sheet, drag `GRE_EXCEPTION_BATCH` onto **Filters**, **All**, OK, and come back.) On the card's arrow choose **Multiple Values (dropdown)**, rename the card title to **Schedule (daily, weekly, monthly)**, and **Apply to Worksheets > Selected Worksheets**: **Risk KPIs**, **Results by type**, **Risk and error list**, **Risk trends**.
 
 ### 4 Weekly sample
 
