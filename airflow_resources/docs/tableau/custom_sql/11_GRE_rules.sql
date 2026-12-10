@@ -1,3 +1,16 @@
-SELECT CAST(r.rule_id AS INTEGER) AS GRE_RULE_ID, r.rule_nm AS GRE_RULE_NM, r.act_ind AS GRE_RULE_ACT_IND, r.rule_group AS GRE_RULE_GROUP, r.seq_no AS GRE_RULE_SEQ_NO, CAST(SUBSTR(r.rule_syntax, 1, 4000) AS VARCHAR(4000)) AS GRE_RULE_SYNTAX, r.element_name AS GRE_RULE_ELEMENT_NAME, r.threshold_pct AS GRE_RULE_THRESHOLD_PCT, UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(r.severity, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS GRE_RULE_SEVERITY, r.dgr_nbr AS GRE_RULE_DGR_NBR, r.business_rule AS GRE_RULE_BUSINESS_RULE, r.rule_description AS GRE_RULE_DESCRIPTION
-FROM HSABC_V.gre_rules r
-WHERE r.act_ind = 1 AND UPPER(REGEXP_REPLACE(r.rule_group, '[^A-Za-z0-9]', '', 1, 0, 'c')) LIKE 'UMCM1%'
+SELECT
+    CAST(gre_rule.rule_id AS INTEGER) AS GRE_RULE_ID,
+    gre_rule.rule_nm AS GRE_RULE_NM,
+    gre_rule.act_ind AS GRE_RULE_ACT_IND,
+    gre_rule.rule_group AS GRE_RULE_GROUP,
+    gre_rule.seq_no AS GRE_RULE_SEQ_NO,
+    CAST(SUBSTR(gre_rule.rule_syntax, 1, 4000) AS VARCHAR(4000)) AS GRE_RULE_SYNTAX,
+    gre_rule.element_name AS GRE_RULE_ELEMENT_NAME,
+    gre_rule.threshold_pct AS GRE_RULE_THRESHOLD_PCT,
+    UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(gre_rule.severity, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS GRE_RULE_SEVERITY,
+    gre_rule.dgr_nbr AS GRE_RULE_DGR_NBR,
+    gre_rule.business_rule AS GRE_RULE_BUSINESS_RULE,
+    gre_rule.rule_description AS GRE_RULE_DESCRIPTION
+FROM HSABC_V.gre_rules gre_rule
+WHERE gre_rule.act_ind = 1
+    AND UPPER(REGEXP_REPLACE(gre_rule.rule_group, '[^A-Za-z0-9]', '', 1, 0, 'c')) LIKE 'UMCM1%'
