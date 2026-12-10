@@ -601,3 +601,58 @@ def test_mark_encodings_keep_tableaus_order():
     for e in _root().iter("encodings"):
         idx = [order.index(c.tag) for c in e]
         assert idx == sorted(idx), [c.tag for c in e]
+
+
+def test_the_workbook_declares_every_format_feature_it_uses():
+    text = TWB.read_text()
+    manifest = _root().find("document-format-change-manifest")
+    have = {c.tag for c in manifest}
+    needs = {"<simple-id ": {"SheetIdentifierTracking", "WindowsPersistSimpleIdentifiers"},
+             "object-graph>": {"_.fcp.ObjectModelEncapsulateLegacy.true...ObjectModelEncapsulateLegacy"},
+             "ObjectModelTableType.true...column": {"_.fcp.ObjectModelTableType.true...ObjectModelTableType"}}
+    for used, tags in needs.items():
+        if used in text:
+            assert tags <= have, (used, tags - have)
+
+
+def test_the_workbook_has_no_markup_tableau_rejected_before():
+    text = TWB.read_text()
+    for bad in ("fontstyle=", "<computed-sort", "visual-id-pres-model", "dim-percentage", "measure-percentage"):
+        assert bad not in text, bad
+
+
+def test_every_sheet_reads_a_data_source_the_workbook_has():
+    root = _root()
+    names = {d.get("name") for d in root.find("datasources")}
+    for w in root.find("worksheets"):
+        for d in w.find("table/view/datasources"):
+            assert d.get("name") in names, (w.get("name"), d.get("name"))
+        for d in w.iter("datasource-dependencies"):
+            assert d.get("datasource") in names, (w.get("name"), d.get("datasource"))
+
+
+def test_every_data_source_connects_to_teradata_through_one_named_connection():
+    for d in _root().find("datasources"):
+        if d.get("name") == "Parameters":
+            continue
+        named = d.findall("connection/named-connections/named-connection")
+        assert len(named) == 1, d.get("name")
+        conn = named[0].find("connection")
+        assert conn.get("class") == "teradata" and conn.get("server") == "TERADATA_SERVER", d.get("name")
+        rels = {r.get("connection") for r in d.iter("relation") if r.get("type") == "text"}
+        assert rels == {named[0].get("name")}, d.get("name")
+
+
+def test_functional_areas_stay_apart_under_their_parent_group():
+    for f in ("01_Universe.sql", "04_Sample.sql"):
+        t = _sql(f)
+        for area in ("'OP Medical'", "'IP Medical'", "'DME'", "'HHC'", "'IP PAC'", "'Part B'", "'BH'"):
+            assert f"THEN {area}" in t, (f, area)
+        assert "WHEN 'OP Medical' THEN 'Medical' WHEN 'IP Medical' THEN 'Medical'" in t, f
+        assert "WHEN 'DME' THEN 'OP PAC' WHEN 'HHC' THEN 'OP PAC'" in t, f
+    assert "AS UNIVERSE_SAMPLE_AREA_GROUP" in _sql("01_Universe.sql")
+    assert "AS SAMPLE_AREA_GROUP" in _sql("04_Sample.sql")
+    sheets = {w.get("name"): w.find("table/rows").text for w in _root().find("worksheets")}
+    for sheet, pre in (("Universe by area", "UNIVERSE_SAMPLE"), ("Sample mix", "SAMPLE")):
+        assert sheets[sheet] == (f"([federated.odag1_sampling].[none:{pre}_AREA_GROUP:nk] / "
+                                 f"[federated.odag1_sampling].[none:{pre}_FUNCTIONAL_AREA:nk])"), sheet
