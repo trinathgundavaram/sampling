@@ -1,7 +1,95 @@
-SELECT CAST(t.Stat_Smpl_Run_ID AS VARCHAR(250)) AS SAMPLING_RUN_FIGURE_SMPL_RUN_ID, t.Stat_Run_Key AS SAMPLING_RUN_FIGURE_RUN_KEY, t.Stat_Nm AS SAMPLING_RUN_FIGURE_NM, CAST(t.Stat_Rule_ID AS INTEGER) AS SAMPLING_RUN_FIGURE_RULE_ID, t.Stat_Candidate_Cnt AS SAMPLING_RUN_FIGURE_CANDIDATE_CNT, t.Stat_Target_Cnt AS SAMPLING_RUN_FIGURE_TARGET_CNT, t.Stat_Selected_Cnt AS SAMPLING_RUN_FIGURE_SELECTED_CNT, t.Limit_Cnt AS SAMPLING_RUN_FIGURE_LIMIT_CNT, t.Over_Cnt AS SAMPLING_RUN_FIGURE_OVER_CNT, t.Replaced_Cnt AS SAMPLING_RUN_FIGURE_REPLACED_CNT, t.Stat_Case_Cnt AS SAMPLING_RUN_FIGURE_CASE_CNT, t.Stat_Txt AS SAMPLING_RUN_FIGURE_TXT, t.Run_Curr_Ind AS SAMPLING_RUN_FIGURE_RUN_CURR_IND, t.Stat_Sampling_Fraction AS SAMPLING_RUN_FIGURE_SAMPLING_FRACTION, t.Stat_Kind AS SAMPLING_RUN_FIGURE_KIND, t.Stat_Rpt_Start_Dt AS SAMPLING_RUN_FIGURE_RPT_START_DT, t.Stat_Rpt_End_Dt AS SAMPLING_RUN_FIGURE_RPT_END_DT, t.Stat_Rpt_Run_Ty AS SAMPLING_RUN_FIGURE_RPT_RUN_TY, t.Stat_Rpt_Period AS SAMPLING_RUN_FIGURE_RPT_PERIOD
+SELECT
+    CAST(run_figures.Stat_Smpl_Run_ID AS VARCHAR(250)) AS SAMPLING_RUN_FIGURE_SMPL_RUN_ID,
+    run_figures.Stat_Run_Key AS SAMPLING_RUN_FIGURE_RUN_KEY,
+    run_figures.Stat_Nm AS SAMPLING_RUN_FIGURE_NM,
+    CAST(run_figures.Stat_Rule_ID AS INTEGER) AS SAMPLING_RUN_FIGURE_RULE_ID,
+    run_figures.Stat_Candidate_Cnt AS SAMPLING_RUN_FIGURE_CANDIDATE_CNT,
+    run_figures.Stat_Target_Cnt AS SAMPLING_RUN_FIGURE_TARGET_CNT,
+    run_figures.Stat_Selected_Cnt AS SAMPLING_RUN_FIGURE_SELECTED_CNT,
+    run_figures.Limit_Cnt AS SAMPLING_RUN_FIGURE_LIMIT_CNT,
+    run_figures.Over_Cnt AS SAMPLING_RUN_FIGURE_OVER_CNT,
+    run_figures.Replaced_Cnt AS SAMPLING_RUN_FIGURE_REPLACED_CNT,
+    run_figures.Stat_Case_Cnt AS SAMPLING_RUN_FIGURE_CASE_CNT,
+    run_figures.Stat_Txt AS SAMPLING_RUN_FIGURE_TXT,
+    run_figures.Run_Curr_Ind AS SAMPLING_RUN_FIGURE_RUN_CURR_IND,
+    run_figures.Stat_Sampling_Fraction AS SAMPLING_RUN_FIGURE_SAMPLING_FRACTION,
+    run_figures.Stat_Kind AS SAMPLING_RUN_FIGURE_KIND,
+    run_figures.Stat_Rpt_Start_Dt AS SAMPLING_RUN_FIGURE_RPT_START_DT,
+    run_figures.Stat_Rpt_End_Dt AS SAMPLING_RUN_FIGURE_RPT_END_DT,
+    run_figures.Stat_Rpt_Run_Ty AS SAMPLING_RUN_FIGURE_RPT_RUN_TY,
+    run_figures.Stat_Rpt_Period AS SAMPLING_RUN_FIGURE_RPT_PERIOD
 FROM (
-SELECT v.Smpl_Run_ID AS Stat_Smpl_Run_ID, v.Run_Key AS Stat_Run_Key, v.Stat_Ty, v.Stat_Nm, v.Rule_ID AS Stat_Rule_ID, v.Leaf_Ind, v.Candidate_Cnt AS Stat_Candidate_Cnt, v.Target_Cnt AS Stat_Target_Cnt, v.Selected_Cnt AS Stat_Selected_Cnt, v.Limit_Cnt, v.Over_Cnt, v.Replaced_Cnt, v.Case_Cnt AS Stat_Case_Cnt, v.Stat_Txt, v.Run_Curr_Ind, v.Sampling_Fraction AS Stat_Sampling_Fraction, v.Stat_Kind, v.Rpt_Start_Dt AS Stat_Rpt_Start_Dt, v.Rpt_End_Dt AS Stat_Rpt_End_Dt, v.Rpt_Run_Ty AS Stat_Rpt_Run_Ty, v.Rpt_Period AS Stat_Rpt_Period
-FROM (
-SELECT t.Smpl_Run_ID, t.Project_Cd, t.Table_Nm, t.Run_Ty, t.Run_Key, t.Stat_Ty, t.Stat_Nm, t.Rule_ID, t.Leaf_Ind, t.Candidate_Cnt, t.Target_Cnt, t.Selected_Cnt, t.Limit_Cnt, t.Over_Cnt, t.Replaced_Cnt, t.Case_Cnt, t.Stat_Txt, r.Curr_Ind AS Run_Curr_Ind, r.Run_Stat AS Run_Stat, CASE WHEN UPPER(REGEXP_REPLACE(t.Stat_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'BUCKET' AND SIGN(t.Candidate_Cnt) = 1 THEN CAST(t.Selected_Cnt AS DECIMAL(18,4)) / t.Candidate_Cnt END AS Sampling_Fraction, CASE WHEN UPPER(REGEXP_REPLACE(t.Stat_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'BUCKET' AND t.Leaf_Ind = 1 THEN 'Leaf bucket' WHEN UPPER(REGEXP_REPLACE(t.Stat_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'BUCKET' THEN 'Parent bucket' ELSE t.Stat_Ty END AS Stat_Kind, rp.Rc_Start_Dt AS Rpt_Start_Dt, rp.Rc_End_Dt AS Rpt_End_Dt, rp.Rc_Run_Ty AS Rpt_Run_Ty, CAST(rp.Rc_Run_Ty || ' ' || CAST(CAST(rp.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(rp.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS Rpt_Period FROM HSLABBOSS.GOVT_RGLTRY_SamplingRunStat t JOIN HSLABBOSS.GOVT_RGLTRY_SamplingRun r ON r.Smpl_Run_ID = t.Smpl_Run_ID AND r.Curr_Ind = 1 LEFT JOIN (SELECT TRIM(Btch_ID) AS Rc_Btch_ID, UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Rc_Run_Ty, MIN(Rpt_Start_Dt_Key) AS Rc_Start_Dt, MAX(Rpt_End_Dt_Key) AS Rc_End_Dt FROM HSLABBOSS.GOVT_RGLTRY_RequestControl WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM' AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1' GROUP BY 1, 2) rp ON rp.Rc_Btch_ID = TRIM(t.Run_Key) AND rp.Rc_Run_Ty = UPPER(REGEXP_REPLACE(t.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c'))
-) v
-) t
+    SELECT
+        figure_with_period.Smpl_Run_ID AS Stat_Smpl_Run_ID,
+        figure_with_period.Run_Key AS Stat_Run_Key,
+        figure_with_period.Stat_Ty,
+        figure_with_period.Stat_Nm,
+        figure_with_period.Rule_ID AS Stat_Rule_ID,
+        figure_with_period.Leaf_Ind,
+        figure_with_period.Candidate_Cnt AS Stat_Candidate_Cnt,
+        figure_with_period.Target_Cnt AS Stat_Target_Cnt,
+        figure_with_period.Selected_Cnt AS Stat_Selected_Cnt,
+        figure_with_period.Limit_Cnt,
+        figure_with_period.Over_Cnt,
+        figure_with_period.Replaced_Cnt,
+        figure_with_period.Case_Cnt AS Stat_Case_Cnt,
+        figure_with_period.Stat_Txt,
+        figure_with_period.Run_Curr_Ind,
+        figure_with_period.Sampling_Fraction AS Stat_Sampling_Fraction,
+        figure_with_period.Stat_Kind,
+        figure_with_period.Rpt_Start_Dt AS Stat_Rpt_Start_Dt,
+        figure_with_period.Rpt_End_Dt AS Stat_Rpt_End_Dt,
+        figure_with_period.Rpt_Run_Ty AS Stat_Rpt_Run_Ty,
+        figure_with_period.Rpt_Period AS Stat_Rpt_Period
+    FROM (
+        SELECT
+            run_stat.Smpl_Run_ID,
+            run_stat.Project_Cd,
+            run_stat.Table_Nm,
+            run_stat.Run_Ty,
+            run_stat.Run_Key,
+            run_stat.Stat_Ty,
+            run_stat.Stat_Nm,
+            run_stat.Rule_ID,
+            run_stat.Leaf_Ind,
+            run_stat.Candidate_Cnt,
+            run_stat.Target_Cnt,
+            run_stat.Selected_Cnt,
+            run_stat.Limit_Cnt,
+            run_stat.Over_Cnt,
+            run_stat.Replaced_Cnt,
+            run_stat.Case_Cnt,
+            run_stat.Stat_Txt,
+            sampling_run.Curr_Ind AS Run_Curr_Ind,
+            sampling_run.Run_Stat AS Run_Stat,
+            CASE
+                WHEN UPPER(REGEXP_REPLACE(run_stat.Stat_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'BUCKET' AND SIGN(run_stat.Candidate_Cnt) = 1 THEN CAST(run_stat.Selected_Cnt AS DECIMAL(18,4)) / run_stat.Candidate_Cnt
+            END AS Sampling_Fraction,
+            CASE
+                WHEN UPPER(REGEXP_REPLACE(run_stat.Stat_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'BUCKET' AND run_stat.Leaf_Ind = 1 THEN 'Leaf bucket'
+                WHEN UPPER(REGEXP_REPLACE(run_stat.Stat_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'BUCKET' THEN 'Parent bucket'
+                ELSE run_stat.Stat_Ty
+            END AS Stat_Kind,
+            report_period.Rc_Start_Dt AS Rpt_Start_Dt,
+            report_period.Rc_End_Dt AS Rpt_End_Dt,
+            report_period.Rc_Run_Ty AS Rpt_Run_Ty,
+            CAST(report_period.Rc_Run_Ty || ' ' || CAST(CAST(report_period.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(report_period.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS Rpt_Period
+        FROM HSLABBOSS.GOVT_RGLTRY_SamplingRunStat run_stat
+        JOIN HSLABBOSS.GOVT_RGLTRY_SamplingRun sampling_run
+            ON sampling_run.Smpl_Run_ID = run_stat.Smpl_Run_ID
+            AND sampling_run.Curr_Ind = 1
+        LEFT JOIN (
+            SELECT
+                TRIM(Btch_ID) AS Rc_Btch_ID,
+                UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Rc_Run_Ty,
+                MIN(Rpt_Start_Dt_Key) AS Rc_Start_Dt,
+                MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
+            FROM HSLABBOSS.GOVT_RGLTRY_RequestControl
+            WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
+                AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+            GROUP BY 1, 2
+        ) report_period
+            ON report_period.Rc_Btch_ID = TRIM(run_stat.Run_Key)
+            AND report_period.Rc_Run_Ty = UPPER(REGEXP_REPLACE(run_stat.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c'))
+    ) figure_with_period
+) run_figures
