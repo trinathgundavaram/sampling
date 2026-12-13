@@ -113,7 +113,7 @@ def test_the_workbook_has_every_sheet_dashboard_parameter_and_calculation():
     calcs = [c for c in ds.findall("column") if c.find("calculation") is not None]
     sheets = [w.get("name") for w in root.find("worksheets")]
     assert len(params.findall("column")) == 9
-    assert len(calcs) == 47
+    assert len(calcs) == 44
     assert len(sheets) == 33
     assert [d.get("name") for d in root.find("dashboards")] == [
         "0 Start here", "1 Overview", "2 Universe data", "3 Universe risks and errors", "4 Weekly sample",
@@ -732,3 +732,15 @@ def test_the_guides_show_every_calculation_and_dashboard_item_as_built():
         assert not [c for c in calcs if "[Parameters]" not in c and "[Calculation_" not in c and c not in text], g
         for gone in ("Report from", "Report to**", "In GRE run", "ODAG1 Report periods"):
             assert gone not in text, (g, gone)
+
+
+def test_a_batch_with_no_report_period_keeps_its_run_type():
+    for f in ("02_Runs.sql", "04_Sample.sql", "05_Run_figures.sql", "09_Batches.sql"):
+        assert re.search(r"COALESCE\(report_period\.Rc_Run_Ty, .*Run_Ty.*\) AS Rpt_Run_Ty", _flat(_sql(f))), f
+
+
+def test_no_calculation_takes_a_date_across_run_types():
+    _, ds = _tables()
+    for c in ds.findall("column"):
+        f = c.find("calculation")
+        assert f is None or not re.search(r"\{ *(FIXED *:|MAX)", f.get("formula")), c.get("caption")
