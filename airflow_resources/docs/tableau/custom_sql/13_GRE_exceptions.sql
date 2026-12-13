@@ -11,7 +11,7 @@ SELECT
     gre_exception.etl_load_dt AS GRE_EXCEPTION_LOAD_DT,
     gre_exception.load_datetime AS GRE_EXCEPTION_LOAD_DTTS,
     CAST(1 AS INTEGER) AS GRE_EXCEPTION_CNT,
-    report_period.Rc_Run_Ty AS GRE_EXCEPTION_RPT_RUN_TY,
+    COALESCE(report_period.Rc_Run_Ty, 'No run type') AS GRE_EXCEPTION_RPT_RUN_TY,
     report_period.Rc_Start_Dt AS GRE_EXCEPTION_RPT_START_DT,
     report_period.Rc_End_Dt AS GRE_EXCEPTION_RPT_END_DT,
     CAST(report_period.Rc_Run_Ty || ' ' || CAST(CAST(report_period.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(report_period.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS GRE_EXCEPTION_RPT_PERIOD
