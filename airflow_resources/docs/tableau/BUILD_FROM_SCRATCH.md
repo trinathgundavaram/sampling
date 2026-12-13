@@ -88,7 +88,7 @@ Which table holds what:
 | Table | Holds |
 |---|---|
 | Universe sample | the ODAG1 universe of every sampled batch, one row per case, with derived area, determination, timeliness and the data checks |
-| Sample selection | the sampling outcome of each case: status, exclusion and reason, bucket, priority and run |
+| Selection | the sampling outcome of each case: status, exclusion and reason, bucket, priority and run |
 | Sampling runs | one row per sampling run: status, counts, timings, reasons, delivery |
 | Sample | the selected cases with their bucket, weight and reason |
 | Sampling run figures | targets, caps, candidates and selections per bucket and cap |
@@ -106,7 +106,7 @@ After step 17 the canvas looks like this (Tableau may draw it from a different c
 ```
 Universe ODAG1 (all ODAG1 data) ─┬─ GRE exceptions ─┬─ GRE results ── GRE rule audit
                                  │                  └─ GRE rules ── GRE rule errors
-                                 └─ Universe sample (sampled batches) ─┬─ Sample selection ── Sampling runs ─┬─ Sampling run figures ── Sampling rules ── Sampling refinement
+                                 └─ Universe sample (sampled batches) ─┬─ Selection ───────── Sampling runs ─┬─ Sampling run figures ── Sampling rules ── Sampling refinement
                                                                    │                                     ├─ Request batches
                                                                    │                                     └─ Sampling revalidation
                                                                    ├─ Sample
@@ -183,7 +183,7 @@ Each step adds one table to the data source, then the calculated fields and shee
 | 7 | Universe sample | Universe trends |  |
 | 8 | Sample | Sample KPIs, Sample mix, Case list, Exceptions on sampled cases, Sample trends | 1 Overview |
 | 9 | Universe sample issues | (its sheet, Engine checks, comes in step 10) |  |
-| 10 | Sample selection | Engine checks, Universe funnel, Universe by area, Sample vs universe, Top CPT codes, CPT trends |  |
+| 10 | Selection | Engine checks, Universe funnel, Universe by area, Sample vs universe, Top CPT codes, CPT trends |  |
 | 11 | Sampling runs | Run trends, Run log | 5 Sample metrics and CPT trends |
 | 12 | Sampling run figures | Targets and caps | 4 Weekly sample |
 | 13 | Request batches | Request batches |  |
@@ -1170,11 +1170,11 @@ Add `06_Universe_risks_and_errors.sql` as in 2.2: drop it next to **Universe sam
 
 **Check step 9:** the relationship line between **Universe sample** and **Universe sample issues** is not red. Save (**Ctrl+S**).
 
-### Step 10: Sample selection
+### Step 10: Selection
 
-Add `17_Selection.sql` as in 2.2: drop it next to **Universe sample** and rename it **Sample selection**. Relationship (Universe sample field = Sample selection field): `UNIVERSE_SAMPLE_BTCH_ID` = `SAMPLE_SELECTION_RUN_KEY` and `UNIVERSE_SAMPLE_CASE_KEY` = `SAMPLE_SELECTION_CASE_KEY`. In **Edit Relationship** click **Add more fields** until all the pairs are there.
+Add `17_Selection.sql` as in 2.2: drop it next to **Universe sample** and rename it **Selection**. Relationship (Universe sample field = Selection field): `UNIVERSE_SAMPLE_BTCH_ID` = `SAMPLE_SELECTION_RUN_KEY` and `UNIVERSE_SAMPLE_CASE_KEY` = `SAMPLE_SELECTION_CASE_KEY`. In **Edit Relationship** click **Add more fields** until all the pairs are there.
 
-**Sample selection** is the sampling engine's result for each case: status, reason, bucket and run. Tableau links it to Universe by batch and case key, so Teradata never has to join the two big tables. In **Edit Relationship** click **Add more fields** to add the second pair. A universe case the engine did not look at has no Selection row; its `SAMPLE_SELECTION_SAMPLE_STATUS` shows as **Null**. To show it as *Not sampled*, right-click `SAMPLE_SELECTION_SAMPLE_STATUS` in the Data pane, **Aliases...**, set the alias of **Null** to `Not sampled`, OK. If Null is not listed there, right-click **Null** in any sheet's color legend instead, **Edit Alias...**, and type `Not sampled`.
+**Selection** is the sampling engine's result for each case: status, reason, bucket and run. Tableau links it to Universe by batch and case key, so Teradata never has to join the two big tables. In **Edit Relationship** click **Add more fields** to add the second pair. A universe case the engine did not look at has no Selection row; its `SAMPLE_SELECTION_SAMPLE_STATUS` shows as **Null**. To show it as *Not sampled*, right-click `SAMPLE_SELECTION_SAMPLE_STATUS` in the Data pane, **Aliases...**, set the alias of **Null** to `Not sampled`, OK. If Null is not listed there, right-click **Null** in any sheet's color legend instead, **Edit Alias...**, and type `Not sampled`.
 
 #### Calculated field: Candidates
 
@@ -1220,7 +1220,7 @@ Above zero: the sample holds more of this group than the universe does. Below ze
 
 #### Sheet: Engine checks
 
-Tables: Universe sample issues, Sample selection.
+Tables: Universe sample issues, Selection.
 
 1. Create a new worksheet and rename its tab **Engine checks**.
 1. **Rows:** drag, in this order, `UNIVERSE_SAMPLE_ISSUE_SEVERITY_TXT`, `UNIVERSE_SAMPLE_ISSUE_TXT`, `Record key (Issues)`, `UNIVERSE_SAMPLE_ISSUE_AUTHZN_ID`, `UNIVERSE_SAMPLE_ISSUE_COLUMN_NM`, `UNIVERSE_SAMPLE_ISSUE_VALUE_TXT`, `UNIVERSE_SAMPLE_ISSUE_FUNCTIONAL_AREA`, `UNIVERSE_SAMPLE_ISSUE_DETERMINATION`, `SAMPLE_SELECTION_SAMPLE_STATUS`.
@@ -1232,7 +1232,7 @@ Tables: Universe sample issues, Sample selection.
 
 #### Sheet: Universe funnel
 
-Tables: Universe sample, Sample selection.
+Tables: Universe sample, Selection.
 
 1. Create a new worksheet and rename its tab **Universe funnel**.
 1. **Columns:** `SUM(UNIVERSE_SAMPLE_CASE_CNT)`.
@@ -1246,7 +1246,7 @@ Tables: Universe sample, Sample selection.
 
 #### Sheet: Universe by area
 
-Tables: Universe sample, Sample selection.
+Tables: Universe sample, Selection.
 
 1. Create a new worksheet and rename its tab **Universe by area**.
 1. **Columns:** `UNIVERSE_SAMPLE_DETERMINATION`.
@@ -1265,7 +1265,7 @@ Tables: Universe sample, Sample selection.
 
 #### Sheet: Sample vs universe
 
-Tables: Universe sample and Sample selection.
+Tables: Universe sample and Selection.
 
 1. Create a new worksheet and rename its tab **Sample vs universe**.
 1. **Columns:** drag, in this order, `UNIVERSE_SAMPLE_FUNCTIONAL_AREA`, `UNIVERSE_SAMPLE_DETERMINATION`.
@@ -1279,7 +1279,7 @@ Tables: Universe sample and Sample selection.
 
 #### Sheet: Top CPT codes
 
-Tables: Universe sample, Sample selection.
+Tables: Universe sample, Selection.
 
 1. Create a new worksheet and rename its tab **Top CPT codes**.
 1. **Columns:** `SUM(UNIVERSE_SAMPLE_CASE_CNT)`.
@@ -1317,7 +1317,7 @@ Tables: Universe sample.
 
 ### Step 11: Sampling runs
 
-Add `02_Runs.sql` as in 2.2: drop it next to **Sample selection** and rename it **Sampling runs**. Relationship (Sample selection field = Sampling runs field): `SAMPLE_SELECTION_SMPL_RUN_ID` = `SAMPLING_RUN_SMPL_RUN_ID`.
+Add `02_Runs.sql` as in 2.2: drop it next to **Selection** and rename it **Sampling runs**. Relationship (Selection field = Sampling runs field): `SAMPLE_SELECTION_SMPL_RUN_ID` = `SAMPLING_RUN_SMPL_RUN_ID`.
 
 #### Calculated field: Report start (Runs)
 
