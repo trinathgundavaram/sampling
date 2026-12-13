@@ -56,5 +56,37 @@ FROM (
             CASE WHEN revalidation.Signoff_By IS NULL THEN 'Waiting' ELSE 'Signed off' END AS Signed_Off,
             CAST(revalidation.Signoff_Dtts AS DATE) - CAST(revalidation.Reval_Dtts AS DATE) AS Days_To_Signoff
         FROM HSLABBOSS.GOVT_RGLTRY_SamplingRevalidation revalidation
+        UNION ALL
+        SELECT
+            CAST(NULL AS VARCHAR(250)) AS Reval_ID,
+            CAST(NULL AS VARCHAR(250)) AS Smpl_Run_ID,
+            CAST(NULL AS VARCHAR(250)) AS Run_Key,
+            sampled_type.Run_Ty,
+            CAST(NULL AS TIMESTAMP(6)) AS Reval_Dtts,
+            'No records' AS Reval_Stat,
+            CAST(NULL AS INTEGER) AS Orig_Selected_Cnt,
+            CAST(NULL AS INTEGER) AS Replay_Selected_Cnt,
+            CAST(NULL AS INTEGER) AS Same_Cnt,
+            CAST(NULL AS INTEGER) AS Only_Orig_Cnt,
+            CAST(NULL AS INTEGER) AS Only_Replay_Cnt,
+            CAST(NULL AS INTEGER) AS Missing_Cnt,
+            CAST(NULL AS VARCHAR(4000)) AS Diff_Txt,
+            CAST(NULL AS VARCHAR(4000)) AS Error_Txt,
+            CAST(NULL AS VARCHAR(100)) AS Signoff_By,
+            CAST(NULL AS TIMESTAMP(6)) AS Signoff_Dtts,
+            '-' AS Signed_Off,
+            CAST(NULL AS INTEGER) AS Days_To_Signoff
+        FROM (
+            SELECT Run_Ty
+            FROM HSLABBOSS.GOVT_RGLTRY_SamplingRun
+            GROUP BY 1
+        ) sampled_type
+        LEFT JOIN (
+            SELECT Run_Ty AS Checked_Run_Ty
+            FROM HSLABBOSS.GOVT_RGLTRY_SamplingRevalidation
+            GROUP BY 1
+        ) checked_type
+            ON checked_type.Checked_Run_Ty = sampled_type.Run_Ty
+        WHERE checked_type.Checked_Run_Ty IS NULL
     ) revalidation_rows
 ) revalidations

@@ -1,6 +1,6 @@
 # ODAG1 Sampling dashboard: build it from scratch in Tableau
 
-The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: two data sources (**ODAG1 Sampling** with 16 tables and **ODAG1 Retention** with the Retention table), 9 parameters, 75 calculated fields, 40 worksheets and **9 dashboards**: **0 Start here** plus the 8 dashboards below. Every worksheet is hidden, so only the dashboards show as tabs. The workbook opens on **0 Start here**, which holds only text and runs no queries. This guide is what is inside it, step by step, so you can check it or build the same thing by hand.
+The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: two data sources (**ODAG1 Sampling** with 16 tables and **ODAG1 Retention** with the Retention table), 9 parameters, 75 calculated fields, 41 worksheets and **10 dashboards**: **0 Start here** plus the 9 dashboards below. Every worksheet is hidden, so only the dashboards show as tabs. The workbook opens on **0 Start here**, which holds only text and runs no queries. This guide is what is inside it, step by step, so you can check it or build the same thing by hand.
 
 **Quick start: use the ready workbook**
 
@@ -49,7 +49,8 @@ The dashboards:
 | 5 Sample metrics and CPT trends | Universe to sample, CPT codes and CPT trends, sample, universe and run trends with aberration flags | Requirements 4 and 7 (4.01, 4.02, 7.02 to 7.04): universe to sample, CPT codes and their trends, aberrations over the alert threshold. |
 | 6 Operations and configuration | Sampling runs, batches, revalidation, refinement, retention and the sampling configuration | Requirements 3, 6, 8, 9 and 10: runs on schedule, batches, revalidation and sign-off, refinement, 10-year retention and the sampling configuration. |
 | 7 Rule exceptions | Every exception of one GRE rule, with every column of its record from ODAG1 data | Opened from a rule on 3 Universe risks and errors |
-| 8 Authorization records | Every ODAG1 record behind a number you click, with every column | Opened from dashboards 1 to 5 |
+| 8 Authorization records | Every ODAG1 record of the run type and report picked, with every column | Never empty while the run type has data |
+| 9 Records behind a number | Every ODAG1 record behind a number you click, with every column | Opened from dashboards 1 to 5 |
 
 ## Part 1: Before you start
 
@@ -178,7 +179,7 @@ Each step adds one table to the data source, then the calculated fields and shee
 
 | Step | Adds table | Then build | Dashboard finished |
 |---|---|---|---|
-| 1 | Universe ODAG1 | Universe KPIs, Authorization KPIs, Determination by request type, Universe pulls, Every universe row, ODAG1 record, Authorization records | 8 Authorization records |
+| 1 | Universe ODAG1 | Universe KPIs, Authorization KPIs, Determination by request type, Universe pulls, Every universe row, ODAG1 record, Authorization records | 8 Authorization records, 9 Records behind a number |
 | 2 | GRE exceptions | Risk KPIs, Results by type, Risk and error list, Risk trends, Severity trends by run type, Exceptions by service type, Top failing rules by period, Days to decision | 2 Universe data |
 | 3 | GRE rules | GRE rules |  |
 | 4 | GRE results | GRE results by rule |  |
@@ -208,7 +209,7 @@ Each step adds one table to the data source, then the calculated fields and shee
 - A filter on a calculated True/False field: tick **True** only.
 - In lists, **Rows** take many fields; that is intended. If a heading or value is cut, drag the right edge of its heading on the sheet to widen it.
 
-**Dashboards.** Each dashboard is **1600** wide and scrolls: **0 Start here** (**830** high), **1 Overview** (**1540** high), **2 Universe data** (**2050** high), **3 Universe risks and errors** (**5054** high), **4 Weekly sample** (**3626** high), **5 Sample metrics and CPT trends** (**2446** high), **6 Operations and configuration** (**2944** high), **7 Rule exceptions** (**1076** high), **8 Authorization records** (**1076** high). For each one:
+**Dashboards.** Each dashboard is **1600** wide and scrolls: **0 Start here** (**830** high), **1 Overview** (**1540** high), **2 Universe data** (**2050** high), **3 Universe risks and errors** (**5054** high), **4 Weekly sample** (**3626** high), **5 Sample metrics and CPT trends** (**2446** high), **6 Operations and configuration** (**3504** high), **7 Rule exceptions** (**1076** high), **8 Authorization records** (**1076** high), **9 Records behind a number** (**1076** high). For each one:
 
 1. Click **New Dashboard** at the bottom and rename the tab.
 2. In the **Dashboard** pane, **Size**: **Fixed size**, **1600** x the height.
@@ -440,7 +441,21 @@ Tables: Universe ODAG1. Opened from the numbers on dashboards 1 to 5.
 
 #### Dashboard: 8 Authorization records
 
-Size **1600 x 1076**. Header text: **Authorization records** *(size 18, bold, white)*, then on the same line *Click a number on another page to fill this one* *(size 10, `#b9c9ea`)*
+Size **1600 x 1076**. Header text: **Authorization records** *(size 18, bold, white)*, then on the same line *Every record of the run type and report you pick* *(size 10, `#b9c9ea`)*
+
+| Item | x | y | w | h |
+|---|---|---|---|---|
+| Filter card `Run type (ODAG1)` (Single value (dropdown)) on **Every universe row**, titled **Run type** | 24 | 76 | 240 | 56 |
+| Filter card `Report start (ODAG1)` (Single value (dropdown)) on **Every universe row**, titled **Report start** | 284 | 76 | 240 | 56 |
+| Filter card `Report end (ODAG1)` (Single value (dropdown)) on **Every universe row**, titled **Report end** | 544 | 76 | 240 | 56 |
+| Text object: *Report start (All) lists every report of the run type.* | 804 | 76 | 772 | 56 |
+| Sheet **Every universe row** (Standard) | 24 | 152 | 1552 | 900 |
+
+It opens on the newest report of the default run type (daily first), so it is never empty while that run type has data. Pick another **Run type** to see its records; pick **(All)** in **Report start** to list every report of that run type (a long list, so it takes longer). The cards are the same as on **2 Universe data**: a pick there shows here too.
+
+#### Dashboard: 9 Records behind a number
+
+Size **1600 x 1076**. Header text: **Records behind a number** *(size 18, bold, white)*, then on the same line *Opens when you click a number on pages 1 to 5* *(size 10, `#b9c9ea`)*
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
@@ -664,6 +679,7 @@ Tables: GRE exceptions. Also used on **1 Overview**.
 1. Drag `Run type (Exceptions)` onto **Filters**, tick only **1 Default (daily first)**, OK.
 1. Drag `Scheduled run type (Exceptions)` onto **Filters**, tick only **True**, OK (ad hoc runs are left off the trends).
 1. Drag `Scheduled run type (Exceptions)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
+1. On each Marks tab that draws a line: **Color > Effects > Markers**, pick the one with dots (All), so a single report period still shows as a point.
 1. Double-click the title and type: **Exception trend** *(bold, 12)*, then on the same line *red = change over the alert threshold* *(size 9, grey)*
 
 #### Sheet: Severity trends by run type
@@ -680,6 +696,7 @@ Tables: GRE exceptions.
 1. Drag `Scheduled run type (Exceptions)` onto **Filters**, tick only **True**, OK (ad hoc runs have no regular period to compare, so they are left off the trends).
 1. Right-click the number axis of `SUM(GRE_EXCEPTION_CNT)`, **Edit Axis...**, choose **Independent axis ranges for each row or column**, close. Without this a small group is drawn flat next to a big one.
 1. Drag `Scheduled run type (Exceptions)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
+1. On each Marks tab that draws a line: **Color > Effects > Markers**, pick the one with dots (All), so a single report period still shows as a point.
 1. Double-click the title and type: **Severity by run type** *(bold, 12)*, then on the same line *daily, weekly and monthly* *(size 9, grey)*
 
 #### Sheet: Exceptions by service type
@@ -1052,6 +1069,7 @@ Tables: Universe sample. Also used on **1 Overview**.
 1. Drag `UNIVERSE_SAMPLE_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
 1. Drag `Scheduled run type (Universe sample)` onto **Filters**, tick only **True**, OK (ad hoc runs are left off the trends).
 1. Drag `Scheduled run type (Universe sample)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
+1. On each Marks tab that draws a line: **Color > Effects > Markers**, pick the one with dots (All), so a single report period still shows as a point.
 1. Double-click the title and type: **Universe trend** *(bold, 12)*, then on the same line *volume, change, denial and late rates* *(size 9, grey)*
 
 **Check step 7:** open **Universe trends**: it shows data. Save (**Ctrl+S**).
@@ -1236,6 +1254,7 @@ Tables: Sample. Also used on **1 Overview**.
 1. Drag `SAMPLE_RPT_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
 1. Drag `Scheduled run type (Sample)` onto **Filters**, tick only **True**, OK (ad hoc runs are left off the trends).
 1. Drag `Scheduled run type (Sample)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
+1. On each Marks tab that draws a line: **Color > Effects > Markers**, pick the one with dots (All), so a single report period still shows as a point.
 1. Double-click the title and type: **Sample trend** *(bold, 12)*, then on the same line *size by area, OON denials, clinical auditor* *(size 9, grey)*
 
 #### Dashboard: 1 Overview
@@ -1417,12 +1436,11 @@ Tables: Universe sample, Selection.
 Tables: Universe sample.
 
 1. Create a new worksheet and rename its tab **CPT trends**.
-1. **Columns:** `DAY(Trend date (Universe sample))` (right-click the pill and choose the second **Day** (May 8, 2015)), so the axis shows each report period, month, quarter or year, as picked in **Trend by**.
-1. **Rows:** drag, in this order, `UNIVERSE_SAMPLE_CPT_FIRST`.
+1. **Columns:** `Trend date (Universe sample)` (right-click the pill: **Exact Date**, then **Discrete**), so each report period, month, quarter or year picked in **Trend by** is a column of its own, even when there is only one.
+1. **Rows:** `UNIVERSE_SAMPLE_CPT_FIRST` (named **CPT code** in the ready workbook).
 1. On the Marks card choose **Square**.
 1. Drag `SUM(UNIVERSE_SAMPLE_CASE_CNT)` onto **Color** on the Marks card.
 1. Drag `SUM(UNIVERSE_SAMPLE_CASE_CNT)` onto **Label** on the Marks card.
-1. Drag `Sample share` onto **Tooltip** on the Marks card.
 1. Drag `Denial rate` onto **Tooltip** on the Marks card.
 1. Drag `UNIVERSE_SAMPLE_CPT_FIRST` onto **Filters**, open the **Top** tab, **By field**: Top **15** by **Case_Cnt**, **Sum**, OK.
 1. Sort `UNIVERSE_SAMPLE_CPT_FIRST`: click the pill's arrow, **Sort**, Sort By **Field**, **Descending**, `SUM(UNIVERSE_SAMPLE_CASE_CNT)`, close.
@@ -1509,6 +1527,7 @@ Tables: Sampling runs.
 1. Drag `SAMPLING_RUN_RPT_RUN_TY` onto **Detail** on the Marks card (the **All** tab), so each run type is its own line and a change compares a period with the one before of the same run type.
 1. Drag `SAMPLING_RUN_RPT_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
 1. Drag `Scheduled run type (Runs)` onto **Filters**, tick only **True**, OK (ad hoc runs are left off the trends).
+1. On each Marks tab that draws a line: **Color > Effects > Markers**, pick the one with dots (All), so a single report period still shows as a point.
 1. Double-click the title and type: **Run trend** *(bold, 12)*, then on the same line *volume change and shortfall against target* *(size 9, grey)*
 
 #### Sheet: Run log
@@ -1518,7 +1537,7 @@ Tables: Sampling runs.
 1. Create a new worksheet and rename its tab **Run log**.
 1. **Rows:** drag, in this order, `SAMPLING_RUN_RPT_PERIOD`, `SAMPLING_RUN_KEY`, `SAMPLING_RUN_TY`, `SAMPLING_RUN_KIND`, `SAMPLING_RUN_STAT`, `Delivery`, `SAMPLING_RUN_START_DTTS` (right-click the pill: **Exact Date**, then **Discrete**), `SAMPLING_RUN_TRIGGERED_BY`, `SAMPLING_RUN_WEEKDAY`, `SAMPLING_RUN_ERROR_TXT`, `SAMPLING_RUN_RERUN_RSN_TXT`, `SAMPLING_RUN_OVERRIDE_RSN_TXT`, `SAMPLING_RUN_FINALIZED_BY`.
 1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text**. On the **Measure Values** card drag every pill off, then drag in, in this order: `SUM(SAMPLING_RUN_SELECTED_CNT)`, `SUM(SAMPLING_RUN_TARGET_CNT)`, `SUM(SAMPLING_RUN_SHORTFALL_CNT)`, `SUM(SAMPLING_RUN_DURATION_MIN)`, `SUM(SAMPLING_RUN_CONFIG_CHANGED_IND)`.
-1. Right-click each column header, **Edit Alias...**: **Selected**, **Target**, **Shortfall**, **Minutes**, **Config changed**.
+1. Right-click each column header, **Edit Alias...**: **Run selected**, **Run target**, **Shortfall**, **Minutes**, **Config changed**.
 1. Sort `SAMPLING_RUN_KEY`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Descending**, close.
 1. Drag `SAMPLING_RUN_RPT_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
 1. Drag `Report start (Runs)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Runs)` onto **Filters**, **All**, OK.
@@ -1591,7 +1610,7 @@ Tables: Sampling run figures.
 1. Create a new worksheet and rename its tab **Targets and caps**.
 1. **Rows:** drag, in this order, `SAMPLING_RUN_FIGURE_RPT_RUN_TY`, `SAMPLING_RUN_FIGURE_KIND`, `SAMPLING_RUN_FIGURE_NM`.
 1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text**. On the **Measure Values** card drag every pill off, then drag in, in this order: `SUM(SAMPLING_RUN_FIGURE_TARGET_CNT)`, `SUM(SAMPLING_RUN_FIGURE_SELECTED_CNT)`, `SUM(SAMPLING_RUN_FIGURE_CANDIDATE_CNT)`, `SUM(SAMPLING_RUN_FIGURE_LIMIT_CNT)`, `SUM(SAMPLING_RUN_FIGURE_OVER_CNT)`, `SUM(SAMPLING_RUN_FIGURE_REPLACED_CNT)`, `SUM(SAMPLING_RUN_FIGURE_CASE_CNT)`, `AVG(SAMPLING_RUN_FIGURE_SAMPLING_FRACTION)` (right-click the pill: **Measure > Average**).
-1. Right-click each column header, **Edit Alias...**: **Target**, **Selected**, **Candidates**, **Cap limit**, **Over cap**, **Replaced**, **Cases**, **Sampling fraction**.
+1. Right-click each column header, **Edit Alias...**: **Bucket target**, **Bucket selected**, **Candidates**, **Cap limit**, **Over cap**, **Replaced**, **Cases**, **Sampling fraction**.
 1. Drag `ATTR(SAMPLING_RUN_FIGURE_TXT)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
 1. Drag `SAMPLING_RUN_FIGURE_RULE_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**) onto **Detail** on the Marks card.
 1. Drag `SAMPLING_RUN_FIGURE_RUN_CURR_IND` onto **Filters**, tick only **1**, OK.
@@ -1663,7 +1682,7 @@ Tables: Request batches.
 1. Create a new worksheet and rename its tab **Batches**.
 1. **Rows:** drag, in this order, `REQUEST_BATCH_RPT_PERIOD`, `REQUEST_BATCH_BTCH_ID`, `REQUEST_BATCH_RUN_TY`, `REQUEST_BATCH_STATUS`, `REQUEST_BATCH_SAMPLED_STATUS`, `REQUEST_BATCH_RUN_STAT`.
 1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text**. On the **Measure Values** card drag every pill off, then drag in, in this order: `SUM(REQUEST_BATCH_SOURCE_CNT)`, `SUM(REQUEST_BATCH_CLOSED_SOURCE_CNT)`, `SUM(REQUEST_BATCH_SELECTED_CNT)`.
-1. Right-click each column header, **Edit Alias...**: **Sources**, **Sources closed**, **Selected**.
+1. Right-click each column header, **Edit Alias...**: **Sources**, **Sources closed**, **Batch selected**.
 1. Sort `REQUEST_BATCH_BTCH_ID`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Descending**, close.
 1. Drag `REQUEST_BATCH_RPT_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
 1. Drag `Report start (Batches)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Batches)` onto **Filters**, **All**, OK.
@@ -1745,11 +1764,42 @@ Tables: Retention.
 
 One row is one batch; the years group the batches. The year is the year of the batch's report start (the date of its rows when RequestControl has no report period for it). Refinement reports are not counted here: each one covers several runs, so it belongs to no single batch.
 
+#### Sheet: Data check
+
+Tables: all 16 of ODAG1 Sampling. It shows at a glance which table has no rows.
+
+1. Create a new worksheet and rename its tab **Data check**.
+1. Drag `Measure Names` onto **Rows** and `Measure Values` onto **Text** on the Marks card.
+1. On the **Measure Values** card drag every pill off, then drag in these fields one by one (each: right-click the pill, **Measure > Count**) and give each the alias shown (right-click its row label, **Edit Alias...**).
+
+| Table | Field to count | Alias |
+|---|---|---|
+| Universe ODAG1 | `UNIVERSE_ODAG1_RECORD_KEY` | ODAG1 rows |
+| GRE exceptions | `GRE_EXCEPTION_RUN_KEY` | GRE exception rows |
+| GRE results | `GRE_RESULT_RUN_KEY` | GRE result rows |
+| GRE rule audit | `GRE_RUN_KEY` | GRE run rows |
+| GRE rules | `GRE_RULE_ID` | GRE rule rows |
+| GRE rule errors | `GRE_RULE_ERROR_RULE_ID` | GRE rule error rows |
+| Universe sample | `UNIVERSE_SAMPLE_BTCH_ID` | Universe sample rows |
+| Universe sample | `UNIVERSE_SAMPLE_CPT_FIRST` | Universe sample rows with a CPT code |
+| Sample | `SAMPLE_SMPL_RUN_KEY` | Sample rows |
+| Selection | `SAMPLE_SELECTION_RUN_KEY` | Selection rows |
+| Universe sample issues | `UNIVERSE_SAMPLE_ISSUE_BTCH_ID` | Universe check rows |
+| Sampling runs | `SAMPLING_RUN_KEY` | Sampling run rows |
+| Sampling run figures | `SAMPLING_RUN_FIGURE_RUN_KEY` | Run figure rows |
+| Sampling rules | `SAMPLING_RULE_ID` | Sampling rule rows |
+| Request batches | `REQUEST_BATCH_BTCH_ID` | Request batch rows |
+| Sampling revalidation | `SAMPLING_REVALIDATION_RUN_KEY` | Revalidation rows |
+| Sampling refinement | `SAMPLING_REFINEMENT_FINDING_NM` | Refinement rows |
+
+1. Add no filter: the sheet counts every row loaded.
+1. Double-click the title and type: **Data check** *(bold, 12)*, then on the same line *rows loaded from each table; 0 = nothing to show* *(size 9, grey)*
+
 #### Dashboard: 6 Operations and configuration
 
 Every sheet it needs now exists. Build it with the dashboard rules (4.1).
 
-Size **1600 x 2944**. Header text: **Operations and configuration** *(size 18, bold, white)*, then on the same line *Runs, sign-off, retention and rules* *(size 10, `#b9c9ea`)*
+Size **1600 x 3504**. Header text: **Operations and configuration** *(size 18, bold, white)*, then on the same line *Runs, sign-off, retention and rules* *(size 10, `#b9c9ea`)*
 
 
 | Item | x | y | w | h |
@@ -1770,6 +1820,7 @@ Size **1600 x 2944**. Header text: **Operations and configuration** *(size 18, b
 | Filter card `RETENTION_RUN_TY` (Single value (dropdown)) on **Retention**, titled **Run type** | 24 | 1864 | 240 | 56 |
 | Sheet **Retention** (Standard) | 24 | 1940 | 1552 | 400 |
 | Sheet **Sampling rules** (Standard) | 24 | 2360 | 1552 | 560 |
+| Sheet **Data check** (Standard) | 24 | 2940 | 1552 | 540 |
 
 Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown.
 
@@ -1803,7 +1854,7 @@ Size **1600 x 830**. Header text: **Start here** *(size 18, bold, white)*, then 
 | Text: **5 Sample metrics and CPT trends** / *From universe to sample, top CPT codes and their trends, and changes over the alert threshold.* | 24 | 426 | 373 | 120 |
 | Text: **6 Operations and configuration** / *Runs on schedule, batches, six-monthly revalidation and sign-off, rule refinement, 10-year retention and the sampling rules.* | 417 | 426 | 373 | 120 |
 | Text: **7 Rule exceptions** / *Every exception of the GRE rule you clicked on page 3, with all columns of its record.* | 810 | 426 | 373 | 120 |
-| Text: **8 Authorization records** / *The original records behind a number you clicked on pages 1 to 5. Empty until Show records is Yes and a number is clicked.* | 1203 | 426 | 373 | 120 |
+| Text: **8 Authorization records** / *Every ODAG1 record of the run type and report you pick. Page 9 opens the records behind a number you click.* | 1203 | 426 | 373 | 120 |
 | Text: **How to read the pages** | 24 | 570 | 1552 | 28 |
 | Text: **Which report you see** / *Universe and exceptions open on the newest daily report, then weekly, monthly, ad hoc. Sampling opens on weekly. Latest is the newest report of the run type; pick an older report start to open another. Every count is for one report; trends cover the scheduled runs of the run type picked.* | 24 | 604 | 373 | 200 |
 | Text: **What you can click** / *Click a bar, rule or bucket to filter the list beside it. Click a record or case to show its full ODAG1 record. Choose Show these records on any number to list the records behind it. Change is against the prior period of the same run type.* | 417 | 604 | 373 | 200 |
@@ -1851,12 +1902,12 @@ In the ready workbook the fields have short names: Part 10 lists them next to th
 | 22 | 6 Operations and configuration | Filter | Sampling rules | Menu | Targets and caps (on 4 Weekly sample) | Selected fields: SAMPLING_RULE_ID = SAMPLING_RUN_FIGURE_RULE_ID | Show run figures for this rule |
 | 23 | 3 Universe risks and errors | Filter | GRE results by rule | Menu | Rule exceptions (on 7 Rule exceptions) | Selected fields: GRE_RESULT_RULE_ID = GRE_EXCEPTION_RULE_ID | Show this rule's exceptions |
 | 24 | 3 Universe risks and errors | Filter | GRE rules | Menu | Rule exceptions (on 7 Rule exceptions) | Selected fields: GRE_RULE_ID = GRE_EXCEPTION_RULE_ID | Show this rule's exceptions |
-| 25 | 1 Overview | Filter | Universe KPIs, Risk KPIs, Sample KPIs, Universe trends, Risk trends, Sample trends | Menu | Authorization records (on 8 Authorization records) | All fields; clearing: **Exclude all values** | Show these records |
-| 26 | 2 Universe data | Filter | Universe KPIs, Authorization KPIs, Determination by request type, Days to decision, Universe pulls | Menu | Authorization records (on 8 Authorization records) | All fields; clearing: **Exclude all values** | Show these records |
-| 27 | 3 Universe risks and errors | Filter | Risk KPIs, Results by type, GRE results by rule, Risk and error list, Risk trends, Severity trends by run type, Exceptions by service type, Top failing rules by period | Menu | Authorization records (on 8 Authorization records) | All fields; clearing: **Exclude all values** | Show these records |
-| 28 | 4 Weekly sample | Filter | Sample KPIs, Sample mix, Case list, Exceptions on sampled cases, Engine checks, Sample vs universe | Menu | Authorization records (on 8 Authorization records) | All fields; clearing: **Exclude all values** | Show these records |
-| 29 | 5 Sample metrics and CPT trends | Filter | Universe funnel, Universe by area, Top CPT codes, Universe trends, Sample trends | Menu | Authorization records (on 8 Authorization records) | All fields; clearing: **Exclude all values** | Show these records |
-| 30 | 5 Sample metrics and CPT trends | Filter | CPT trends | Select | Authorization records (on 8 Authorization records) | All fields; clearing: **Exclude all values** | Open the records of this CPT count |
+| 25 | 1 Overview | Filter | Universe KPIs, Risk KPIs, Sample KPIs, Universe trends, Risk trends, Sample trends | Menu | Authorization records (on 9 Records behind a number) | All fields; clearing: **Exclude all values** | Show these records |
+| 26 | 2 Universe data | Filter | Universe KPIs, Authorization KPIs, Determination by request type, Days to decision, Universe pulls | Menu | Authorization records (on 9 Records behind a number) | All fields; clearing: **Exclude all values** | Show these records |
+| 27 | 3 Universe risks and errors | Filter | Risk KPIs, Results by type, GRE results by rule, Risk and error list, Risk trends, Severity trends by run type, Exceptions by service type, Top failing rules by period | Menu | Authorization records (on 9 Records behind a number) | All fields; clearing: **Exclude all values** | Show these records |
+| 28 | 4 Weekly sample | Filter | Sample KPIs, Sample mix, Case list, Exceptions on sampled cases, Engine checks, Sample vs universe | Menu | Authorization records (on 9 Records behind a number) | All fields; clearing: **Exclude all values** | Show these records |
+| 29 | 5 Sample metrics and CPT trends | Filter | Universe funnel, Universe by area, Top CPT codes, Universe trends, Sample trends | Menu | Authorization records (on 9 Records behind a number) | All fields; clearing: **Exclude all values** | Show these records |
+| 30 | 5 Sample metrics and CPT trends | Filter | CPT trends | Select | Authorization records (on 9 Records behind a number) | All fields; clearing: **Exclude all values** | Open the records of this CPT count |
 | 31 | 3 Universe risks and errors | Change Parameter | ODAG1 record | Select | Selected record | UNIVERSE_ODAG1_RECORD_KEY | Show only this record (risks) |
 | 32 | 4 Weekly sample | Change Parameter | ODAG1 record | Select | Selected record | UNIVERSE_ODAG1_RECORD_KEY | Show only this record (sample) |
 
@@ -1868,7 +1919,7 @@ How you use them:
 - **Universe data.** On **2 Universe data**, set the run type, report start and report end; click a cell of *Determination by request type* to list just those rows. *Universe pulls* lists every batch of the run type: to open an older one, pick its report start on the card.
 - **One batch at a time.** Pick the run type, report start and report end of a section: every sheet of that section follows, on every dashboard.
 - **Rule to its exceptions.** On **3 Universe risks and errors**, right-click (or hover) a rule in *GRE results by rule* or *GRE rules* and choose **Show this rule's exceptions**: **7 Rule exceptions** opens with every exception of that rule and every column of each record from ODAG1 data.
-- **Any number to its records.** On dashboards 1 to 5, click a number, bar or trend point and choose **Show these records** in its tooltip (or right-click it): **8 Authorization records** opens with the ODAG1 records behind it, with every column. On *CPT trends* a plain click opens them.
+- **Any number to its records.** On dashboards 1 to 5, click a number, bar or trend point and choose **Show these records** in its tooltip (or right-click it): **9 Records behind a number** opens with the ODAG1 records behind it, with every column. On *CPT trends* a plain click opens them.
     - The records follow the run type, report period and groups of the mark: a cell of *Determination by request type* opens that request type and determination, a rule opens the records that failed it, a bar of *Sample mix* opens the sampled cases of that area.
     - A KPI opens every record of its batch (*Risk KPIs*: every record with an exception; *Sample KPIs*: every sampled case), not only the part a percentage measures. For the denied records, click **Denied** in *Determination by request type*.
     - Exception sheets count exceptions and the page lists records, so a record with three exceptions is three there and one here. An exception with no record key has no record to show.
@@ -1894,13 +1945,13 @@ Why this does not run out of spool:
 
 Then hide the sheets and check:
 
-1. Right-click each dashboard tab, **Hide All Sheets** (already done in the ready workbook). Only the 9 dashboards remain as tabs; the sheets are still in the workbook (right-click a dashboard item, **Go to Sheet** to edit one).
+1. Right-click each dashboard tab, **Hide All Sheets** (already done in the ready workbook). Only the 10 dashboards remain as tabs; the sheets are still in the workbook (right-click a dashboard item, **Go to Sheet** to edit one).
 2. Drag the dashboard tabs into the order 0 to 8 and save.
 3. Open **1 Overview**: the three KPI rows and trends show data. Click a KPI row: its dashboard opens (once the Part 6 actions are added).
 4. Open **2 Universe data**: the KPIs show the newest daily batch (or weekly, monthly, then ad hoc when there is no daily one). Change the **Run type**, **Report start** and **Report end** cards: every sheet changes (**Universe pulls** follows only the run type and lists all its batches). Click a cell of *Determination by request type*: the rows below filter.
 5. Open **3 Universe risks and errors**, pick a run type and report dates, click a risk: the ODAG1 record changes. Click a rule in *GRE results by rule*: the list filters to it. Right-click it and choose **Show this rule's exceptions**: **7 Rule exceptions** opens with its exceptions and their ODAG1 records.
 6. Open **4 Weekly sample**: the KPIs show the latest batch of the run type picked. Click a case: its ODAG1 rows show at the bottom.
-7. Open **5 Sample metrics and CPT trends**, move **Alert threshold (% change)**: the aberration colours change. Click a CPT code: CPT trends filters. Click a count in CPT trends: **8 Authorization records** opens with that many records.
+7. Open **5 Sample metrics and CPT trends**, move **Alert threshold (% change)**: the aberration colours change. Click a CPT code: CPT trends filters. Click a count in CPT trends: **9 Records behind a number** opens with that many records.
 8. Open **6 Operations and configuration**, pick a run type: the run log and the batches show its latest batch.
 9. If a sheet shows a red error, open it (**Go to Sheet**) and check its pills against its step in Part 4. If the GRE sheets are empty, check that HSABC_V has rows whose rule_group starts with UMCM1, and that the Run type card lists the run type you picked. If the universe tab is empty, check that RequestControl has rows for project UMCM, table ODAG1, for that run type.
 10. **File > Save**, close Tableau, and open the file again to make sure it opens cleanly.
@@ -1962,7 +2013,8 @@ Crosstab download works only after you publish the workbook to Tableau Server or
 | Only some of them (for example denied, expedited) | 2 Universe data | click a cell of Determination by request type, then Every universe row |
 | Records with exceptions | 3 Universe risks and errors | Risk and error list |
 | Every exception of one rule, with the full record | 7 Rule exceptions | Rule exceptions |
-| The records behind any number | 8 Authorization records | Authorization records |
+| Every record of a run type | 8 Authorization records | Every universe row |
+| The records behind any number | 9 Records behind a number | Authorization records |
 | The sampled cases | 4 Weekly sample | Case list |
 | Exceptions on the sampled cases | 4 Weekly sample | Exceptions on sampled cases |
 
