@@ -1,6 +1,6 @@
 # ODAG1 Sampling dashboard: build it from scratch in Tableau
 
-The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: two data sources (**ODAG1 Sampling** with 16 tables and **ODAG1 Retention** with the Retention table), 8 parameters, 70 calculated fields, 39 worksheets and **8 dashboards**: **0 Start here** plus the 7 dashboards below. Every worksheet is hidden, so only the dashboards show as tabs. The workbook opens on **0 Start here**, which holds only text and runs no queries. This guide is what is inside it, step by step, so you can check it or build the same thing by hand.
+The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: two data sources (**ODAG1 Sampling** with 16 tables and **ODAG1 Retention** with the Retention table), 7 parameters, 70 calculated fields, 39 worksheets and **8 dashboards**: **0 Start here** plus the 7 dashboards below. Every worksheet is hidden, so only the dashboards show as tabs. The workbook opens on **0 Start here**, which holds only text and runs no queries. This guide is what is inside it, step by step, so you can check it or build the same thing by hand.
 
 **Quick start: use the ready workbook**
 
@@ -151,7 +151,7 @@ If you change the run type while a date is picked, set **Report start** back to 
 
 ### 3.1 Create the parameters
 
-Create all 8 parameters now, before Part 4. Go to **Sheet 1**. In the Data pane click the arrow at the top, **Create Parameter...**, and create these.
+Create all 7 parameters now, before Part 4. Go to **Sheet 1**. In the Data pane click the arrow at the top, **Create Parameter...**, and create these.
 
 | Name | Data type | Current value | Allowable values | Settings |
 |---|---|---|---|---|
@@ -159,7 +159,6 @@ Create all 8 parameters now, before Part 4. Go to **Sheet 1**. In the Data pane 
 | Standard decision days | Integer | 7 | Range | Minimum 1, Maximum 60, Step size 1 |
 | Expedited decision days | Integer | 3 | Range | Minimum 1, Maximum 14, Step size 1 |
 | Delivery deadline hour (Friday, CT) | Integer | 15 | Range | Minimum 0, Maximum 23, Step size 1 |
-| Weekly target | Integer | 150 | Range | Minimum 1, Maximum 1000, Step size 1 |
 | Selected record | String | (leave empty) | All |  |
 | High-risk compliance flags | Integer | 3 | Range | Minimum 1, Maximum 20, Step size 1 |
 | Trend by | String | Report period | List | Type these values, one per row: Report period, Month, Quarter, Year |
@@ -978,8 +977,10 @@ SUM(IF [SAMPLE_PROCESSING] = 'Expedited' THEN 1 ELSE 0 END)
 
 #### Calculated field: Selected vs target
 
+Uses Sample. Selected cases minus the target the sampling run really had (`Target_Cnt` in `GOVT_RGLTRY_SamplingRun`). Above zero: more cases than the target. Below zero: short.
+
 ```
-IF MIN([SAMPLE_RPT_RUN_TY]) = 'WKLY' THEN SUM([SAMPLE_CASE_CNT]) - [Weekly target] END
+SUM([SAMPLE_CASE_CNT]) - MAX([SAMPLE_TARGET_CNT])
 ```
 
 #### Calculated field: Out-of-network denials
@@ -1058,8 +1059,8 @@ Tables: Sample. Also used on **1 Overview**.
 
 1. Create a new worksheet and rename its tab **Sample KPIs**.
 1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text** on the Marks card.
-1. On the **Measure Values** card (below Marks), drag every pill off, then drag in, in this order: `SUM(SAMPLE_CASE_CNT)`, `Selected vs target`, `Clinical auditor cases`, `Expedited cases`, `Out-of-network denials`, `SUM(SAMPLE_OON_IND)`.
-1. Right-click each column header, **Edit Alias...**, and rename them: **Selected**, **Vs weekly target**, **Need clinical auditor**, **Expedited**, **OON denials**, **Out of network**.
+1. On the **Measure Values** card (below Marks), drag every pill off, then drag in, in this order: `SUM(SAMPLE_CASE_CNT)`, `MAX(SAMPLE_TARGET_CNT)` (right-click the pill: **Measure > Maximum**), `Selected vs target`, `Clinical auditor cases`, `Expedited cases`, `Out-of-network denials`, `SUM(SAMPLE_OON_IND)`.
+1. Right-click each column header, **Edit Alias...**, and rename them: **Selected**, **Target**, **Over or short of target**, **Need clinical auditor**, **Expedited**, **OON denials**, **Out of network**.
 1. Click **Text** on the Marks card, **...**, select all, font size **20**, **bold**, OK. Set **Fit** (toolbar) to **Entire View**.
 1. Drag `SAMPLE_RPT_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
 1. Drag `Report start (Sample)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Sample)` onto **Filters**, **All**, OK.
@@ -1483,16 +1484,15 @@ Size **1600 x 1290**. Text object (two lines, w **1100**): **4 Weekly sample** *
 | Item | x | y | w | h |
 |---|---|---|---|---|
 | Text object: *Click a bar or bucket to filter the cases; click a case or check to show its ODAG1 record.* | 1120 | 0 | 470 | 50 |
-| Parameter control **Weekly target** (Slider) | 10 | 55 | 158 | 50 |
-| Filter card `UNIVERSE_SAMPLE_RUN_TY` (Single value (dropdown)) on **Engine checks** | 168 | 55 | 158 | 50 |
-| Filter card `Report start (Universe sample)` (Single value (dropdown)) on **Engine checks** | 326 | 55 | 158 | 50 |
-| Filter card `Report end (Universe sample)` (Single value (dropdown)) on **Engine checks** | 484 | 55 | 158 | 50 |
-| Filter card `SAMPLE_RPT_RUN_TY` (Single value (dropdown)) on **Sample KPIs** | 642 | 55 | 158 | 50 |
-| Filter card `Report start (Sample)` (Single value (dropdown)) on **Sample KPIs** | 800 | 55 | 158 | 50 |
-| Filter card `Report end (Sample)` (Single value (dropdown)) on **Sample KPIs** | 958 | 55 | 158 | 50 |
-| Filter card `SAMPLING_RUN_FIGURE_RPT_RUN_TY` (Single value (dropdown)) on **Targets and caps** | 1116 | 55 | 158 | 50 |
-| Filter card `Report start (Run figures)` (Single value (dropdown)) on **Targets and caps** | 1274 | 55 | 158 | 50 |
-| Filter card `Report end (Run figures)` (Single value (dropdown)) on **Targets and caps** | 1432 | 55 | 158 | 50 |
+| Filter card `UNIVERSE_SAMPLE_RUN_TY` (Single value (dropdown)) on **Engine checks** | 10 | 55 | 175 | 50 |
+| Filter card `Report start (Universe sample)` (Single value (dropdown)) on **Engine checks** | 185 | 55 | 175 | 50 |
+| Filter card `Report end (Universe sample)` (Single value (dropdown)) on **Engine checks** | 360 | 55 | 175 | 50 |
+| Filter card `SAMPLE_RPT_RUN_TY` (Single value (dropdown)) on **Sample KPIs** | 535 | 55 | 175 | 50 |
+| Filter card `Report start (Sample)` (Single value (dropdown)) on **Sample KPIs** | 710 | 55 | 175 | 50 |
+| Filter card `Report end (Sample)` (Single value (dropdown)) on **Sample KPIs** | 885 | 55 | 175 | 50 |
+| Filter card `SAMPLING_RUN_FIGURE_RPT_RUN_TY` (Single value (dropdown)) on **Targets and caps** | 1060 | 55 | 175 | 50 |
+| Filter card `Report start (Run figures)` (Single value (dropdown)) on **Targets and caps** | 1235 | 55 | 175 | 50 |
+| Filter card `Report end (Run figures)` (Single value (dropdown)) on **Targets and caps** | 1410 | 55 | 175 | 50 |
 | Sheet **Sample KPIs** | 10 | 110 | 1580 | 90 |
 | Sheet **Sample mix** | 10 | 205 | 520 | 300 |
 | Sheet **Targets and caps** | 540 | 205 | 1050 | 300 |
@@ -1502,7 +1502,6 @@ Size **1600 x 1290**. Text object (two lines, w **1100**): **4 Weekly sample** *
 | Sheet **Sample vs universe** | 800 | 765 | 790 | 285 |
 | Sheet **ODAG1 record** | 10 | 1055 | 1580 | 230 |
 
-Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown.
 
 Filter cards: select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field. On the card's arrow choose **Single Value (dropdown)** and **Only Relevant Values**. On the **Run type** cards also untick **Customize > Show "All" Value**, so one run type is always picked. Rename the cards **Run type**, **Report start** and **Report end**, and **Apply to Worksheets > Selected Worksheets**: every sheet that reads the same table (the same **Run type** field). Each section lists only the run types and report dates its own table holds.
 

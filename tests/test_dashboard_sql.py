@@ -153,7 +153,7 @@ def test_the_workbook_has_every_sheet_dashboard_parameter_and_calculation():
     _, ds = _tables()
     calcs = [c for c in ds.findall("column") if c.find("calculation") is not None]
     sheets = [w.get("name") for w in root.find("worksheets")]
-    assert len(params.findall("column")) == 8
+    assert len(params.findall("column")) == 7
     assert len(calcs) == 70
     assert len(sheets) == 39
     assert [d.get("name") for d in root.find("dashboards")] == [
@@ -877,7 +877,8 @@ def test_a_rerun_period_counts_once_in_the_trends():
 
 def test_weekly_measures_apply_to_weekly_runs_only():
     calcs = _calcs()
-    assert calcs["Selected vs target"].startswith("IF MIN([SAMPLE_RPT_RUN_TY]) = 'WKLY'")
+    assert calcs["Selected vs target"] == "SUM([SAMPLE_CASE_CNT]) - MAX([SAMPLE_TARGET_CNT])"
+    assert "sampling_run.Target_Cnt" in (SQL / "04_Sample.sql").read_text()
     assert calcs["Delivery"].startswith("IF [SAMPLING_RUN_RPT_RUN_TY] <> 'WKLY' THEN 'No deadline'")
 
 
