@@ -20,7 +20,8 @@ SELECT
     sample_rows.Smp_Rpt_Start_Dt AS SAMPLE_RPT_START_DT,
     sample_rows.Smp_Rpt_End_Dt AS SAMPLE_RPT_END_DT,
     sample_rows.Smp_Rpt_Run_Ty AS SAMPLE_RPT_RUN_TY,
-    sample_rows.Smp_Rpt_Period AS SAMPLE_RPT_PERIOD
+    sample_rows.Smp_Rpt_Period AS SAMPLE_RPT_PERIOD,
+    sample_rows.Smp_Target_Cnt AS SAMPLE_TARGET_CNT
 FROM (
     SELECT
         sample_with_run.BTCH_ID AS Smp_BTCH_ID,
@@ -45,7 +46,8 @@ FROM (
         sample_with_run.Rpt_Start_Dt AS Smp_Rpt_Start_Dt,
         sample_with_run.Rpt_End_Dt AS Smp_Rpt_End_Dt,
         sample_with_run.Rpt_Run_Ty AS Smp_Rpt_Run_Ty,
-        sample_with_run.Rpt_Period AS Smp_Rpt_Period
+        sample_with_run.Rpt_Period AS Smp_Rpt_Period,
+        sample_with_run.Target_Cnt AS Smp_Target_Cnt
     FROM (
         SELECT
             sample_flags.BTCH_ID,
@@ -88,7 +90,8 @@ FROM (
             report_period.Rc_Start_Dt AS Rpt_Start_Dt,
             report_period.Rc_End_Dt AS Rpt_End_Dt,
             COALESCE(report_period.Rc_Run_Ty, UPPER(REGEXP_REPLACE(sampling_run.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c'))) AS Rpt_Run_Ty,
-            CAST(report_period.Rc_Run_Ty || ' ' || CAST(CAST(report_period.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(report_period.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS Rpt_Period
+            CAST(report_period.Rc_Run_Ty || ' ' || CAST(CAST(report_period.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(report_period.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS Rpt_Period,
+            sampling_run.Target_Cnt
         FROM (
             SELECT
                 sample_case.*,
