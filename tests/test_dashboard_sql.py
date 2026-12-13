@@ -13,7 +13,6 @@ TABLE_NAMES = {"01": "Universe sample", "02": "Sampling runs", "03": "Sampling r
                "18": "Report periods"}
 
 
-
 def _flat(text):
     text = re.sub(r"\s+", " ", text)
     return text.replace("( ", "(").replace(" )", ")")
@@ -28,10 +27,6 @@ def _root():
 
 def _retention():
     return next(d for d in _root().iter("datasource") if d.get("name") == "federated.odag1_retention")
-
-
-def _report_periods():
-    return next(d for d in _root().iter("datasource") if d.get("name") == "federated.odag1_report_periods")
 
 
 def _tables():
@@ -57,10 +52,8 @@ def test_each_table_file_is_a_named_table_in_the_workbook():
     tables, _ = _tables()
     retention = _retention()
     files = sorted(SQL.glob("*.sql"))
-    assert len(files) == 18 and len(tables) == 16 and "Retention" not in tables and "Report periods" not in tables
+    assert len(files) == 17 and len(tables) == 16 and "Retention" not in tables
     tables["Retention"] = retention.find("connection").find("_.fcp.ObjectModelEncapsulateLegacy.true...relation").text
-    tables["Report periods"] = _report_periods().find("connection").find(
-        "_.fcp.ObjectModelEncapsulateLegacy.true...relation").text
     for f in files:
         assert f.read_text().strip() == tables[TABLE_NAMES[f.name[:2]]].strip(), f.name
 
@@ -90,6 +83,10 @@ def test_the_model_starts_from_all_odag1_data_and_ties_gre_to_it_by_record_key()
              for r in graph.find("relationships")}
     assert edges[("Universe ODAG1", "GRE exceptions")] == [("[UNIVERSE_ODAG1_RECORD_KEY]", "[GRE_EXCEPTION_RECORD_KEY]"),
                                                           ("[UNIVERSE_ODAG1_BTCH_ID]", "[GRE_EXCEPTION_RUN_KEY]")]
+    assert edges[("GRE exceptions", "GRE results")] == [("[GRE_EXCEPTION_RULE_ID]", "[GRE_RESULT_RULE_ID]"),
+                                                       ("[GRE_EXCEPTION_RUN_KEY]", "[GRE_RESULT_RUN_KEY]")]
+    assert edges[("GRE results", "GRE rule audit")] == [("[GRE_RESULT_RUN_ID]", "[GRE_RUN_ID]")]
+    assert ("GRE rules", "GRE results") not in edges
     assert edges[("GRE exceptions", "GRE rules")] == [("[GRE_EXCEPTION_RULE_ID]", "[GRE_RULE_ID]")]
     assert ("Universe ODAG1", "Universe sample") in edges
     weekly = {"Sample selection", "Sampling runs", "Sample", "Universe sample issues", "Sampling run figures",
@@ -115,8 +112,8 @@ def test_the_workbook_has_every_sheet_dashboard_parameter_and_calculation():
     _, ds = _tables()
     calcs = [c for c in ds.findall("column") if c.find("calculation") is not None]
     sheets = [w.get("name") for w in root.find("worksheets")]
-    assert len(params.findall("column")) == 12
-    assert len(calcs) == 50
+    assert len(params.findall("column")) == 9
+    assert len(calcs) == 47
     assert len(sheets) == 33
     assert [d.get("name") for d in root.find("dashboards")] == [
         "0 Start here", "1 Overview", "2 Universe data", "3 Universe risks and errors", "4 Weekly sample",
@@ -180,7 +177,7 @@ def test_gre_files_have_unique_columns():
     names = []
     for f in sorted(SQL.glob("*_GRE_*.sql")):
         names += re.findall(r" AS (GRE_\w+)\b", f.read_text().split("\nFROM ")[0])
-    assert len(names) == 53
+    assert len(names) == 60
     assert len(names) == len(set(n.upper() for n in names))
 
 
@@ -199,7 +196,7 @@ def test_odag1_data_file_takes_report_dates_from_request_control():
 
 def test_gre_files_read_hsabc_v():
     for f in sorted(SQL.glob("*_GRE_*.sql")):
-        text = f.read_text().replace("HSLABBOSS.GOVT_RGLTRY_RequestControl", "") if f.name.startswith("13_") else f.read_text()
+        text = f.read_text().replace("HSLABBOSS.GOVT_RGLTRY_RequestControl", "") if f.name[:2] in ("12", "13") else f.read_text()
         assert set(re.findall(r"\b(HS\w+)\.", text)) == {"HSABC_V"}, f.name
 
 
@@ -334,29 +331,25 @@ def test_gre_exceptions_read_the_record_key_from_the_key_values_by_name():
     assert " AS UNIVERSE_ODAG1_RECORD_KEY" in odag1 and "odag1.AUTHZN_ID" in odag1 and "odag1.AUTHZN_REVSN_NUM" in odag1
 
 
-def test_report_periods_come_from_request_control_and_drive_every_period_filter():
-    text = _sql("18_Report_periods.sql")
-    assert "FROM HSLABBOSS.GOVT_RGLTRY_RequestControl" in text
-    assert "'All report periods'" in text and "'Latest report period'" in text
+def test_report_periods_come_from_request_control():
     for name, prefix in (("02_Runs.sql", "Runs_"), ("04_Sample.sql", "Smp_"), ("05_Run_figures.sql", "Stat_"),
                          ("09_Batches.sql", "Batch_")):
         t = _sql(name)
         assert "LEFT JOIN (SELECT TRIM(Btch_ID) AS Rc_Btch_ID" in t, name
         for c in ("Rpt_Start_Dt", "Rpt_End_Dt", "Rpt_Run_Ty", "Rpt_Period"):
             assert re.search(rf"\b\w+\.{prefix}{c}\b", t), (name, c)
+    assert "report_period.Rc_Btch_ID = TRIM(gre_result.run_key)" in _flat(_sql("12_GRE_results.sql"))
+
+
+def test_no_calendar_or_run_parameter_drives_the_dates():
     root = _root()
-    params = {c.get("caption"): c for c in next(d for d in root.iter("datasource") if d.get("name") == "Parameters")}
-    assert "Batch" not in params and "Report period" not in params and "Run type" not in params
-    _, ds = _tables()
-    calcs = {c.get("caption"): c.find("calculation").get("formula") for c in ds.findall("column")
-             if c.find("calculation") is not None}
-    assert not [k for k in calcs if k.startswith("In batch")]
-    for k in ("In report period (ODAG1)", "In report period (Sample)", "In report period (Run figures)",
-              "In report period (Issues)", "In report period (Runs)", "In report period (Batches)"):
-        assert "[Parameters].[Parameter 10]" in calcs[k] and "[Parameters].[Parameter 11]" in calcs[k], k
-    rps = _report_periods()
-    assert [o.get("caption") for o in next(e for e in rps if e.tag.endswith("object-graph")).iter("object")] == [
-        "Report periods"]
+    params = {c.get("caption") for c in next(d for d in root.iter("datasource") if d.get("name") == "Parameters")}
+    assert not params & {"Report from", "Report to", "GRE run", "Batch", "Report period", "Run type"}
+    assert {d.get("name") for d in root.find("datasources")} == {
+        "Parameters", "federated.odag1_sampling", "federated.odag1_retention"}
+    text = TWB.read_text()
+    for gone in ("Parameter 7]", "Parameter 10]", "Parameter 11]", "odag1_report_periods"):
+        assert gone not in text, gone
 
 
 def test_src_data_key_drives_no_count_or_link():
@@ -412,7 +405,7 @@ def test_gre_sheets_filter_by_the_exceptions_batch_run_type_and_report_period():
         assert col not in gre, col
     root = _root()
     assert "report_period ON report_period.Rc_Btch_ID = TRIM(gre_exception.run_key)" in gre and " AS GRE_EXCEPTION_RPT_PERIOD" in gre
-    want = {"Risk KPIs": "Calculation_041", "Results by type": "Calculation_041", "Risk and error list": "Calculation_041",
+    want = {"Risk KPIs": "Calculation_043", "Results by type": "Calculation_043", "Risk and error list": "Calculation_043",
             "Risk trends": "Calculation_040"}
     for w in root.find("worksheets"):
         text = ET.tostring(w, encoding="unicode")
@@ -438,22 +431,6 @@ def test_gre_reads_active_rules_current_exceptions_and_types_by_severity():
 def test_no_query_derives_a_date_from_the_batch_id():
     for f in sorted(SQL.glob("*.sql")):
         assert "Batch_Dt" not in f.read_text() and "BATCH_DT" not in f.read_text(), f.name
-
-
-def test_report_periods_union_branches_have_the_same_columns():
-    text = _sql("18_Report_periods.sql")
-    inner = text[text.index("FROM (") + 6:text.rindex(") periods")]
-    widths = []
-    for branch in inner.split(" UNION ALL "):
-        branch = branch.strip()
-        head = branch[len("SELECT "):branch.index(" FROM ")]
-        depth, n = 0, 1
-        for c in head:
-            depth += c == "("
-            depth -= c == ")"
-            n += c == "," and depth == 0
-        widths.append(n)
-    assert widths == [4, 4, 4]
 
 
 def test_text_is_compared_with_case_spacing_and_punctuation_ignored():
@@ -485,7 +462,8 @@ def test_no_query_is_limited_to_one_run_type():
 SECTIONS = {
     "UNIVERSE_ODAG1_RUN_TY": ("Calculation_042", ["Universe KPIs", "Universe pulls", "Slice and dice", "Every universe row",
                                                   "Universe funnel", "Universe by area", "Top CPT codes", "Engine checks"]),
-    "GRE_EXCEPTION_RPT_RUN_TY": ("Calculation_043", ["Risk KPIs", "Results by type", "Risk and error list"]),
+    "GRE_EXCEPTION_RPT_RUN_TY": ("Calculation_043", ["Risk KPIs", "Results by type", "Risk and error list", "Rule exceptions"]),
+    "GRE_RESULT_RPT_RUN_TY": ("Calculation_057", ["GRE results by rule"]),
     "SAMPLE_RPT_RUN_TY": ("Calculation_044", ["Sample KPIs", "Sample mix", "Case list"]),
     "SAMPLING_RUN_FIGURE_RPT_RUN_TY": ("Calculation_045", ["Targets and caps"]),
     "SAMPLING_RUN_RPT_RUN_TY": ("Calculation_046", ["Run log"]),
@@ -508,7 +486,7 @@ def test_each_section_filters_on_its_own_run_type_and_report_period():
     calcs = {c.get("name")[1:-1]: c.find("calculation").get("formula") for c in ds.findall("column")
              if c.find("calculation") is not None}
     for rt, (period, _) in SECTIONS.items():
-        assert f"FIXED [{rt}]" in calcs[period] and "'Latest report period'" in calcs[period], period
+        assert f"FIXED [{rt}]" in calcs[period] and "THEN 'Latest'" in calcs[period], period
     for w in root.find("worksheets"):
         text = ET.tostring(w, encoding="unicode")
         assert "Parameter 6]" not in text and "Parameter 14]" not in text, w.get("name")
@@ -581,10 +559,8 @@ def test_rows_without_a_report_period_are_not_filtered_out():
     calcs = {c.get("caption"): c.find("calculation").get("formula") for c in ds.findall("column")
              if c.find("calculation") is not None}
     for k, f in calcs.items():
-        if k == "In report window" or k.startswith("In report period"):
-            assert f.count("ISNULL(") == 2, k
-        if k.startswith("Report period ("):
-            assert f.startswith("IF ISNULL(") and "'No report period'" in f, k
+        if k.startswith(("Report start (", "Report end (")):
+            assert "ISNULL(" in f and "'No report period" in f, k
 
 
 def test_every_sheet_view_lists_its_parts_in_the_order_tableau_requires():
@@ -653,8 +629,10 @@ def test_functional_areas_stay_apart_under_their_parent_group():
     assert "AS UNIVERSE_SAMPLE_AREA_GROUP" in _sql("01_Universe.sql")
     assert "AS SAMPLE_AREA_GROUP" in _sql("04_Sample.sql")
     sheets = {w.get("name"): w.find("table/rows").text for w in _root().find("worksheets")}
-    for sheet, pre in (("Universe by area", "UNIVERSE_SAMPLE"), ("Sample mix", "SAMPLE")):
-        assert sheets[sheet] == (f"([federated.odag1_sampling].[none:{pre}_AREA_GROUP:nk] / "
+    for sheet, rt, pre in (("Universe by area", "UNIVERSE_ODAG1_RUN_TY", "UNIVERSE_SAMPLE"),
+                           ("Sample mix", "SAMPLE_RPT_RUN_TY", "SAMPLE")):
+        assert sheets[sheet] == (f"([federated.odag1_sampling].[none:{rt}:nk] / "
+                                 f"[federated.odag1_sampling].[none:{pre}_AREA_GROUP:nk] / "
                                  f"[federated.odag1_sampling].[none:{pre}_FUNCTIONAL_AREA:nk])"), sheet
 
 
@@ -669,3 +647,88 @@ def test_both_relation_variants_list_every_table_of_the_model():
             rel = conn.find(f"_.fcp.ObjectModelEncapsulateLegacy.{variant}...relation")
             names = sorted(r.get("name") for r in rel.iter("relation")) if rel.get("type") == "collection" else [rel.get("name")]
             assert names == tables, (d.get("name"), variant)
+
+
+BATCHES = {"UNIVERSE_ODAG1_RUN_TY": ("UNIVERSE_ODAG1_BTCH_ID", "Calculation_051"),
+           "GRE_EXCEPTION_RPT_RUN_TY": ("GRE_EXCEPTION_RUN_KEY", "Calculation_052"),
+           "SAMPLE_RPT_RUN_TY": ("SAMPLE_SMPL_RUN_KEY", "Calculation_053"),
+           "SAMPLING_RUN_FIGURE_RPT_RUN_TY": ("SAMPLING_RUN_FIGURE_RUN_KEY", "Calculation_054"),
+           "SAMPLING_RUN_RPT_RUN_TY": ("SAMPLING_RUN_KEY", "Calculation_055"),
+           "REQUEST_BATCH_RPT_RUN_TY": ("REQUEST_BATCH_BTCH_ID", "Calculation_056"),
+           "GRE_RESULT_RPT_RUN_TY": ("GRE_RESULT_RUN_KEY", "Calculation_058")}
+
+
+def _filters(sheet):
+    return {f.get("column").split(":")[1]: f for f in sheet.iter("filter")}
+
+
+def test_every_count_and_trend_opens_on_one_run_type():
+    sheets = {w.get("name"): w for w in _root().find("worksheets")}
+    for rt, (start, names) in SECTIONS.items():
+        for n in names:
+            f = _filters(sheets[n])
+            assert f[rt][0].get("function") == "member" and f[rt][0].get("member") == '"WKLY"', n
+            assert f[start][0].get("member") == '"Latest"', n
+            assert BATCHES[rt][1] in f, n
+    for n, (rt, _) in TRENDS.items():
+        assert _filters(sheets[n])[rt][0].get("member") == '"WKLY"', n
+
+
+def test_latest_is_one_batch_of_each_run_type():
+    _, ds = _tables()
+    calcs = {c.get("name")[1:-1]: c.find("calculation").get("formula") for c in ds.findall("column")
+             if c.find("calculation") is not None}
+    for rt, (start, _) in SECTIONS.items():
+        batch, end = BATCHES[rt]
+        assert calcs[start].startswith(f"IF [{batch}] = {{ FIXED [{rt}] : MAX("), start
+        assert f"COUNTD([{batch}])" in calcs[end] and f"FIXED [{rt}], " in calcs[end], end
+        assert not re.search(r"\{ *FIXED *:|\{ *MAX", calcs[start] + calcs[end]), start
+
+
+def test_run_type_and_report_dates_are_single_value_drop_downs():
+    root = _root()
+    fields = set(SECTIONS) | {v[0] for v in SECTIONS.values()} | {v[1] for v in BATCHES.values()}
+    seen = set()
+    for d in root.find("dashboards"):
+        for z in d.iter("zone"):
+            if z.get("type") == "filter" and z.get("param").split(":")[1] in fields:
+                seen.add(z.get("param").split(":")[1])
+                assert z.get("mode") == "dropdown" and z.get("values") == "relevant", (d.get("name"), z.get("param"))
+    assert seen == fields
+
+
+def test_numbers_are_split_by_the_run_they_belong_to():
+    rows = {w.get("name"): w.find("table/rows").text for w in _root().find("worksheets")}
+    for n, f in (("Universe KPIs", "UNIVERSE_ODAG1_BTCH_ID"), ("Risk KPIs", "GRE_EXCEPTION_RUN_KEY"),
+                 ("Sample KPIs", "SAMPLE_SMPL_RUN_KEY"), ("Slice and dice", "UNIVERSE_ODAG1_RUN_TY"),
+                 ("Universe funnel", "UNIVERSE_ODAG1_RUN_TY"), ("Top CPT codes", "UNIVERSE_ODAG1_RUN_TY"),
+                 ("Results by type", "GRE_EXCEPTION_RPT_RUN_TY"), ("GRE results by rule", "GRE_RESULT_RPT_RUN_TY"),
+                 ("Targets and caps", "SAMPLING_RUN_FIGURE_RPT_RUN_TY")):
+        assert rows[n].lstrip("(").startswith(f"[federated.odag1_sampling].[none:{f}:nk]"), n
+
+
+def test_top_cpt_codes_are_ranked_within_the_run_type():
+    sheets = {w.get("name"): w for w in _root().find("worksheets")}
+    for n in ("Top CPT codes", "CPT trends"):
+        assert _filters(sheets[n])["UNIVERSE_ODAG1_RUN_TY"].get("context") == "true", n
+
+
+def test_the_record_key_is_labelled_the_same_everywhere():
+    for f in ("13_GRE_exceptions.sql", "16_ODAG1_data.sql"):
+        t = _flat(_sql(f))
+        assert "'AUTHZN_ID=' ||" in t and "'|AUTHZN_REVSN_NUM=' ||" in t, f
+    _, ds = _tables()
+    calcs = {c.get("name"): c.find("calculation").get("formula") for c in ds.findall("column")
+             if c.find("calculation") is not None}
+    for c in ("[Calculation_027]", "[Calculation_028]"):
+        assert calcs[c].startswith("'AUTHZN_ID=' + ") and "'|AUTHZN_REVSN_NUM=' + " in calcs[c], c
+
+
+def test_the_guides_show_every_calculation_and_dashboard_item_as_built():
+    _, ds = _tables()
+    calcs = [c.find("calculation").get("formula") for c in ds.findall("column") if c.find("calculation") is not None]
+    for g in ("BUILD_COMPLETE_WORKBOOK.md", "BUILD_FROM_SCRATCH.md"):
+        text = (TWB.parent / g).read_text()
+        assert not [c for c in calcs if "[Parameters]" not in c and "[Calculation_" not in c and c not in text], g
+        for gone in ("Report from", "Report to**", "In GRE run", "ODAG1 Report periods"):
+            assert gone not in text, (g, gone)
