@@ -15,7 +15,8 @@ SELECT
     report_period.Rc_Start_Dt AS GRE_EXCEPTION_RPT_START_DT,
     report_period.Rc_End_Dt AS GRE_EXCEPTION_RPT_END_DT,
     CAST(report_period.Rc_Run_Ty || ' ' || CAST(CAST(report_period.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(report_period.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS GRE_EXCEPTION_RPT_PERIOD,
-    COALESCE(report_period.Rc_Run_Ty_Label, '4 No run type') AS GRE_EXCEPTION_RUN_TY_LABEL
+    COALESCE(report_period.Rc_Run_Ty_Label, '4 No run type') AS GRE_EXCEPTION_RUN_TY_LABEL,
+    CAST(batch_total.Batch_Records AS INTEGER) AS GRE_EXCEPTION_BATCH_RECORDS
 FROM HSABC_V.gre_exceptions gre_exception
 LEFT JOIN HSABC_V.gre_rules gre_rule
     ON gre_rule.rule_id = gre_exception.rule_id
@@ -44,5 +45,15 @@ LEFT JOIN (
     ) = 1
 ) report_period
     ON report_period.Rc_Btch_ID = TRIM(gre_exception.run_key)
+LEFT JOIN (
+    SELECT
+        TRIM(run_key) AS Batch_Run_Key,
+        MAX(total_records) AS Batch_Records
+    FROM HSABC_V.gre_results
+    WHERE active_ind = 'Y'
+        AND UPPER(REGEXP_REPLACE(rule_group, '[^A-Za-z0-9]', '', 1, 0, 'c')) LIKE 'UMCM1%'
+    GROUP BY 1
+) batch_total
+    ON batch_total.Batch_Run_Key = TRIM(gre_exception.run_key)
 WHERE gre_exception.etl_is_curr_ind = 'Y'
     AND UPPER(REGEXP_REPLACE(gre_exception.rule_group, '[^A-Za-z0-9]', '', 1, 0, 'c')) LIKE 'UMCM1%'
