@@ -155,11 +155,11 @@ def test_the_workbook_has_every_sheet_dashboard_parameter_and_calculation():
     sheets = [w.get("name") for w in root.find("worksheets")]
     assert len(params.findall("column")) == 9
     assert len(calcs) == 75
-    assert len(sheets) == 40
+    assert len(sheets) == 41
     assert [d.get("name") for d in root.find("dashboards")] == [
         "0 Start here", "1 Overview", "2 Universe data", "3 Universe risks and errors", "4 Weekly sample",
         "5 Sample metrics and CPT trends", "6 Operations and configuration", "7 Rule exceptions",
-        "8 Authorization records"]
+        "8 Authorization records", "9 Records behind a number"]
     on_dashboards = {z.get("name") for d in root.find("dashboards") for z in d.iter("zone")
                      if z.get("name") and z.get("type") is None}
     assert on_dashboards == set(sheets)
@@ -311,7 +311,7 @@ def test_every_sheet_dashboard_and_window_carries_the_id_tableau_tracks_it_by():
     ids = {}
     for e in list(root.find("worksheets")) + list(root.find("dashboards")):
         ids[e.get("name")] = e.find("simple-id").get("uuid")
-    assert len(set(ids.values())) == len(ids) == 49
+    assert len(set(ids.values())) == len(ids) == 51
     for w in root.find("windows"):
         assert w.find("simple-id").get("uuid") == ids[w.get("name")], w.get("name")
 
@@ -567,7 +567,7 @@ def test_trends_compare_scheduled_run_types_each_on_its_own_line():
         assert all(f"'{v}'" in calcs[sched] for v in ("DLY", "WKLY", "MNTH")), sched
         assert f'column="[federated.odag1_sampling].[none:{sched}:nk]"' in text, n
         assert f'<lod column="[federated.odag1_sampling].[none:{rt}:nk]"' in text, n
-        assert "[tdy:" in sheets[n].find("table/cols").text and "tmn:" not in text and "twk:" not in text, n
+        assert ("[none:Calculation_059:ok]" if n == "CPT trends" else "[tdy:") in sheets[n].find("table/cols").text and "tmn:" not in text and "twk:" not in text, n
 
 
 def test_overview_keeps_odag1_exceptions_and_sampling_apart():
@@ -628,9 +628,9 @@ def test_rows_without_a_report_period_are_not_filtered_out():
 
 
 def test_every_sheet_view_lists_its_parts_in_the_order_tableau_requires():
-    order = ["datasources", "mapsources", "datasource-dependencies", "filter", "sort", "perspectives", "slices", "aggregation"]
+    order = ["datasources", "mapsources", "datasource-dependencies", "filter", "computed-sort", "perspectives", "slices", "aggregation"]
     for w in _root().find("worksheets"):
-        tags = [c.tag for c in w.find("table/view")]
+        tags = ["computed-sort" if c.tag in ("natural-sort", "manual-sort") else c.tag for c in w.find("table/view")]
         assert all(t in order for t in tags), (w.get("name"), tags)
         idx = [order.index(t) for t in tags]
         assert idx == sorted(idx), (w.get("name"), tags)
@@ -647,7 +647,8 @@ def test_the_workbook_declares_every_format_feature_it_uses():
     text = TWB.read_text()
     manifest = _root().find("document-format-change-manifest")
     have = {c.tag for c in manifest}
-    needs = {"<simple-id ": {"SheetIdentifierTracking", "WindowsPersistSimpleIdentifiers"},
+    needs = {"-sort column=": {"SortTagCleanup"},
+             "<simple-id ": {"SheetIdentifierTracking", "WindowsPersistSimpleIdentifiers"},
              "object-graph>": {"_.fcp.ObjectModelEncapsulateLegacy.true...ObjectModelEncapsulateLegacy"},
              "ObjectModelTableType.true...column": {"_.fcp.ObjectModelTableType.true...ObjectModelTableType"}}
     for used, tags in needs.items():
@@ -657,8 +658,8 @@ def test_the_workbook_declares_every_format_feature_it_uses():
 
 def test_the_workbook_has_no_markup_tableau_rejected_before():
     text = TWB.read_text()
-    for bad in ("fontstyle=", "<computed-sort", "visual-id-pres-model", "dim-percentage", "measure-percentage"):
-        assert bad not in text, bad
+    for bad in ("fontstyle=", "<sort ", "visual-id-pres-model", "dim-percentage", "measure-percentage"):
+        assert (bad in text) is False, bad
 
 
 def test_every_sheet_reads_a_data_source_the_workbook_has():
@@ -696,8 +697,8 @@ def test_functional_areas_stay_apart_under_their_parent_group():
     for sheet, rt, pre in (("Universe by area", "UNIVERSE_SAMPLE_RUN_TY", "UNIVERSE_SAMPLE"),
                            ("Sample mix", "SAMPLE_RPT_RUN_TY", "SAMPLE")):
         assert sheets[sheet] == (f"([federated.odag1_sampling].[none:{rt}:nk] / "
-                                 f"[federated.odag1_sampling].[none:{pre}_AREA_GROUP:nk] / "
-                                 f"[federated.odag1_sampling].[none:{pre}_FUNCTIONAL_AREA:nk])"), sheet
+                                 f"([federated.odag1_sampling].[none:{pre}_AREA_GROUP:nk] / "
+                                 f"[federated.odag1_sampling].[none:{pre}_FUNCTIONAL_AREA:nk]))"), sheet
 
 
 def test_both_relation_variants_list_every_table_of_the_model():
@@ -860,7 +861,7 @@ def test_trends_can_be_read_by_period_month_quarter_or_year():
         assert all(f"DATETRUNC('{p}'" in calcs[f"Trend date ({k})"] for p in ("month", "quarter", "year")), k
     sheets = {w.get("name"): w.find("table/cols").text for w in root.find("worksheets")}
     for n in TRENDS:
-        assert re.search(r"tdy:Calculation_0(59|60|61|62):qk", sheets[n]), n
+        assert re.search(r"tdy:Calculation_0(59|60|61|62):qk|none:Calculation_059:ok", sheets[n]), n
     for d in root.find("dashboards"):
         zones = list(d.iter("zone"))
         if {z.get("name") for z in zones} & set(TRENDS):
@@ -1009,7 +1010,7 @@ def test_the_case_list_shows_risk_and_keeps_cases_without_exceptions():
     assert "DESIGN_WEIGHT" not in text
     shown = {e.get("column").split("].", 1)[1] for e in w.find("table/panes/pane/encodings")}
     assert {"[usr:Calculation_082:qk]", "[sum:SAMPLE_CASE_CNT:qk]", "[none:Calculation_027:nk]"} <= shown
-    assert w.find("table/view/sort").get("column").endswith("[none:SAMPLE_SMPL_ORDER_NBR:ok]")
+    assert w.find("table/view/natural-sort").get("column").endswith("[none:SAMPLE_SMPL_ORDER_NBR:ok]")
 
 
 def test_sample_and_issue_rows_join_within_their_own_batch():
@@ -1073,7 +1074,7 @@ def test_every_metric_can_open_the_records_behind_it():
             ("UNIVERSE_SAMPLE_RUN_TY", "Calculation_059", "Calculation_048"),
             ("SAMPLE_RPT_RUN_TY", "Calculation_061", "Calculation_049")]
     for g in ("BUILD_COMPLETE_WORKBOOK.md", "BUILD_FROM_SCRATCH.md"):
-        rows = re.findall(r"(?m)^\| \d+ \| ([^|]+) \| Filter \| ([^|]+) \| \w+ \| Authorization records \(on 8 ", (DOCS / g).read_text())
+        rows = re.findall(r"(?m)^\| \d+ \| ([^|]+) \| Filter \| ([^|]+) \| \w+ \| Authorization records \(on 9 ", (DOCS / g).read_text())
         assert len(rows) == 6 and {d for d, _ in rows} == set(list(boards)[1:6]), g
         for board, names in rows:
             for n in names.split(", "):
@@ -1266,3 +1267,72 @@ def test_rule_syntax_is_not_shown():
         assert "GRE_RULE_SYNTAX" not in ET.tostring(w, encoding="unicode"), w.get("name")
     for g in ("BUILD_COMPLETE_WORKBOOK.md", "BUILD_FROM_SCRATCH.md"):
         assert "ATTR(GRE_RULE_SYNTAX)" not in (DOCS / g).read_text(), g
+
+
+def _aggregated():
+    formulas = {c.get("name")[1:-1]: re.sub(r"\{[^{}]*\}", "", re.sub(r"\{[^{}]*\}", "", c.find("calculation").get("formula") or ""))
+                for d in _root().find("datasources") if d.get("name") != "Parameters"
+                for c in d.findall("column") if c.find("calculation") is not None}
+
+    def total(n):
+        f = formulas.get(n, "")
+        return bool(re.search(r"\b(SUM|COUNTD?|MIN|MAX|AVG|ATTR|TOTAL|LOOKUP)\s*\(", f)) or any(
+            total(x) for x in re.findall(r"\[(\w+)\]", f) if x != n and x in formulas)
+
+    return {n for n in formulas if total(n)}
+
+
+def test_total_level_calculations_are_never_used_as_plain_fields():
+    aggregated = _aggregated()
+    for w in _root().find("worksheets"):
+        for i in w.iter("column-instance"):
+            assert (i.get("derivation") == "User") == (i.get("column")[1:-1] in aggregated), (w.get("name"), i.get("column"))
+
+
+def test_every_table_calculation_says_how_it_is_computed():
+    for c in list(_root().iter("column")) + list(_root().iter("column-instance")):
+        calc = c.find("calculation")
+        if calc is not None and re.search(r"\b(TOTAL|LOOKUP)\(", calc.get("formula") or ""):
+            assert calc.find("table-calc") is not None, c.get("name")
+    for i in _root().iter("column-instance"):
+        if i.get("column")[13:-1] in ("006", "007", "011", "012", "015", "016", "063", "079", "083", "084"):
+            assert i.find("table-calc") is not None, i.get("name")
+
+
+def test_measure_names_have_no_alias_twice():
+    for c in _root().iter("column"):
+        if c.get("name") == "[:Measure Names]":
+            values = [a.get("value") for a in c.iter("alias")]
+            assert len(values) == len(set(values))
+
+
+def test_data_check_counts_every_table_with_no_filter():
+    w = _sheet("Data check")
+    assert set(_filters(w)) == {"Measure Names]"}
+    _, ds = _tables()
+    parent = {m.get("key"): m.get("value").split("].")[0][1:] for m in ds.find("connection").find("cols")}
+    counted = {parent[i.get("column")] for i in w.iter("column-instance")}
+    assert counted == set(parent.values()) and len(counted) == 16
+
+
+def test_the_records_page_opens_with_data_and_the_click_page_is_its_own():
+    boards = {d.get("name"): d for d in _root().find("dashboards")}
+    records = boards["8 Authorization records"]
+    assert {z.get("name") for z in records.iter("zone") if z.get("name")} == {"Every universe row"}
+    cards = {z.get("param").split("[")[-1].split(":")[1] for z in records.iter("zone") if z.get("type") == "filter"}
+    assert cards == {"Calculation_065", "Calculation_042", "Calculation_051"}
+    assert "Authorization records" in {z.get("name") for z in boards["9 Records behind a number"].iter("zone")}
+
+
+def test_revalidation_and_refinement_say_no_records_when_empty():
+    assert "'No records' AS Reval_Stat" in _sql("07_Revalidation.sql") and "checked_type.Checked_Run_Ty IS NULL" in _sql("07_Revalidation.sql")
+    assert "'No records' AS Finding_Ty" in _sql("08_Refinement.sql") and "refinement_total.Row_Cnt = 0" in _sql("08_Refinement.sql")
+
+
+def test_shelves_nest_their_fields_in_pairs_the_way_tableau_saves_them():
+    for w in _root().find("worksheets"):
+        for tag in ("rows", "cols"):
+            text = re.sub(r"\[[^\]]*\]\.\[[^\]]*\]", "F", w.findtext(f"table/{tag}") or "")
+            while re.search(r"\(F [/+] F\)", text):
+                text = re.sub(r"\(F [/+] F\)", "F", text)
+            assert text in ("", "F"), (w.get("name"), tag)

@@ -38,5 +38,23 @@ FROM (
             END AS Row_Kind,
             CASE WHEN refinement.Review_By IS NULL THEN 'Open' ELSE 'Reviewed' END AS Review_Status
         FROM HSLABBOSS.GOVT_RGLTRY_SamplingRefinement refinement
+        UNION ALL
+        SELECT
+            CAST(NULL AS VARCHAR(250)) AS Refine_ID,
+            'No records' AS Finding_Ty,
+            CAST(NULL AS VARCHAR(200)) AS Finding_Nm,
+            CAST(NULL AS INTEGER) AS Rule_ID,
+            CAST(0 AS INTEGER) AS Case_Cnt,
+            'No refinement findings yet' AS Finding_Txt,
+            CAST(NULL AS VARCHAR(200)) AS Threshold_Txt,
+            CAST(NULL AS VARCHAR(100)) AS Review_By,
+            CAST(NULL AS VARCHAR(1000)) AS Review_Txt,
+            '-' AS Row_Kind,
+            '-' AS Review_Status
+        FROM (
+            SELECT COUNT(*) AS Row_Cnt
+            FROM HSLABBOSS.GOVT_RGLTRY_SamplingRefinement
+        ) refinement_total
+        WHERE refinement_total.Row_Cnt = 0
     ) refinement_rows
 ) refinements
