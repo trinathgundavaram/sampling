@@ -112,9 +112,9 @@ def test_the_workbook_has_every_sheet_dashboard_parameter_and_calculation():
     _, ds = _tables()
     calcs = [c for c in ds.findall("column") if c.find("calculation") is not None]
     sheets = [w.get("name") for w in root.find("worksheets")]
-    assert len(params.findall("column")) == 10
-    assert len(calcs) == 50
-    assert len(sheets) == 33
+    assert len(params.findall("column")) == 11
+    assert len(calcs) == 59
+    assert len(sheets) == 36
     assert [d.get("name") for d in root.find("dashboards")] == [
         "0 Start here", "1 Overview", "2 Universe data", "3 Universe risks and errors", "4 Weekly sample",
         "5 Sample metrics and CPT trends", "6 Operations and configuration", "7 Rule exceptions"]
@@ -177,7 +177,7 @@ def test_gre_files_have_unique_columns():
     names = []
     for f in sorted(SQL.glob("*_GRE_*.sql")):
         names += re.findall(r" AS (GRE_\w+)\b", f.read_text().split("\nFROM ")[0])
-    assert len(names) == 60
+    assert len(names) == 64
     assert len(names) == len(set(n.upper() for n in names))
 
 
@@ -257,7 +257,7 @@ def test_every_sheet_dashboard_and_window_carries_the_id_tableau_tracks_it_by():
     ids = {}
     for e in list(root.find("worksheets")) + list(root.find("dashboards")):
         ids[e.get("name")] = e.find("simple-id").get("uuid")
-    assert len(set(ids.values())) == len(ids) == 41
+    assert len(set(ids.values())) == len(ids) == 44
     for w in root.find("windows"):
         assert w.find("simple-id").get("uuid") == ids[w.get("name")], w.get("name")
 
@@ -424,7 +424,7 @@ def test_gre_reads_active_rules_current_exceptions_and_types_by_severity():
     gre = _sql("13_GRE_exceptions.sql")
     assert "WHERE gre_rule.act_ind = 1 AND" in rules
     assert "ON gre_rule.rule_id = gre_exception.rule_id AND gre_rule.act_ind = 1" in gre and "gre_exception.etl_is_curr_ind = 'Y'" in gre
-    assert "issue_category" not in rules and "issue_category" not in gre
+    assert "NULLIF(TRIM(gre_rule.issue_category_name), '') AS GRE_EXCEPTION_ISSUE_CATEGORY" in gre
     assert "UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(gre_rule.severity, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS GRE_EXCEPTION_SEVERITY" in gre
 
 
@@ -766,7 +766,7 @@ def test_every_measure_names_sheet_says_which_measures_it_shows():
 def test_record_sheets_show_every_odag1_column():
     cols = re.findall(r" AS (UNIVERSE_ODAG1_\w+)", _sql("16_ODAG1_data.sql"))
     cols = cols[:cols.index("UNIVERSE_ODAG1_SRC_DATA_KEY_TXT")]
-    assert len(cols) == 29
+    assert len(cols) == 42
     rows = {w.get("name"): w.find("table/rows").text for w in _root().find("worksheets")}
     for n in ("Every universe row", "ODAG1 record", "Rule exceptions"):
         assert not [c for c in cols if f"[none:{c}:" not in rows[n]], n
@@ -803,5 +803,35 @@ def test_weekly_measures_apply_to_weekly_runs_only():
 
 def test_results_about_the_decision_make_a_record_high_risk():
     calcs = _calcs()
-    assert "'DECISION'" in calcs["Decision results (record)"] and "'DETERMINATION'" in calcs["Decision results (record)"]
+    assert "DECISION|DETERMINATION|DETRMTN" in calcs["Decision results (record)"]
     assert "[Calculation_064] >= 1" in calcs["Record risk"]
+
+
+def test_late_decisions_allow_fourteen_more_days_for_an_extension_except_part_b():
+    f = _calcs()["Late decision"]
+    part_b, rest = f.split("ELSEIF [UNIVERSE_SAMPLE_PROCESSING] = 'Expedited' AND", 1)
+    assert "TIMEFRAME_EXT_IND" not in part_b
+    assert rest.count("(IF [UNIVERSE_SAMPLE_TIMEFRAME_EXT_IND] = 'Y' THEN 14 ELSE 0 END)") == 2
+
+
+def test_a_corrected_exception_is_one_whose_rule_ran_on_the_batch_again():
+    gre = _sql("13_GRE_exceptions.sql")
+    assert "WHERE (gre_exception.etl_is_curr_ind = 'Y' OR checked_again.Cg_Rule_ID IS NOT NULL)" in gre
+    assert "IN ('PASS', 'WARN', 'FAIL')" in gre and "gre_result.active_ind = 'Y'" in gre
+
+
+def test_only_found_and_corrected_shows_corrected_exceptions():
+    for w in _root().find("worksheets"):
+        uses = any(c.get("name").startswith("[GRE_EXCEPTION_") for c in w.iter("column") if c.get("name"))
+        opens = [f for f in w.iter("filter") if f.get("column").endswith("[none:GRE_EXCEPTION_STATUS:nk]")]
+        if uses and w.get("name") != "Found and corrected":
+            assert len(opens) == 1 and opens[0][0].get("member") == '"Open"', w.get("name")
+        else:
+            assert not opens, w.get("name")
+
+
+def test_a_rule_that_blocks_the_cms_submission_makes_the_record_high_risk():
+    calcs = _calcs()
+    assert calcs["Record risk"].startswith("IF [Calculation_068] >= 1 OR")
+    assert "[Parameters].[Parameter 16]" in calcs["Blocks CMS submission"]
+    assert calcs["Result category"].startswith("IF NOT ISNULL([GRE_EXCEPTION_ISSUE_CATEGORY])")
