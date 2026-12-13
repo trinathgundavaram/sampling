@@ -9,7 +9,7 @@ TABLE_NAMES = {"01": "Universe sample", "02": "Sampling runs", "03": "Sampling r
                "05": "Sampling run figures", "06": "Universe sample issues", "07": "Sampling revalidation",
                "08": "Sampling refinement", "09": "Request batches",
                "10": "Retention", "11": "GRE rules", "12": "GRE results", "13": "GRE exceptions",
-               "14": "GRE rule audit", "15": "GRE rule errors", "16": "Universe ODAG1", "17": "Sample selection"}
+               "14": "GRE rule audit", "15": "GRE rule errors", "16": "Universe ODAG1", "17": "Selection"}
 
 
 def _flat(text):
@@ -130,7 +130,7 @@ def test_the_model_starts_from_all_odag1_data_and_ties_gre_to_it_by_record_key()
     assert ("GRE rules", "GRE results") not in edges
     assert edges[("GRE exceptions", "GRE rules")] == [("[GRE_EXCEPTION_RULE_ID]", "[GRE_RULE_ID]")]
     assert ("Universe ODAG1", "Universe sample") in edges
-    weekly = {"Sample selection", "Sampling runs", "Sample", "Universe sample issues", "Sampling run figures",
+    weekly = {"Selection", "Sampling runs", "Sample", "Universe sample issues", "Sampling run figures",
               "Request batches", "Sampling revalidation", "Sampling rules", "Sampling refinement"}
     gre = {"GRE rules", "GRE results", "GRE exceptions", "GRE rule audit", "GRE rule errors"}
     for a, b in edges:
@@ -290,6 +290,16 @@ def test_tables_are_listed_in_the_order_tableau_walks_the_relationships():
     walk(objects[0])
     assert objects == walked
     assert [r.get("name") for r in collection] == walked
+    by_id = []
+
+    def walk_ids(n):
+        by_id.append(ids[n])
+        for r in sorted(r.find("second-end-point").get("object-id") for r in graph.find("relationships")
+                        if r.find("first-end-point").get("object-id") == n):
+            walk_ids(r)
+
+    walk_ids(next(i for i in ids if ids[i] == objects[0]))
+    assert by_id == walked
 
 
 def test_every_sheet_dashboard_and_window_carries_the_id_tableau_tracks_it_by():

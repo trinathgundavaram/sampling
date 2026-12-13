@@ -98,8 +98,8 @@ For each row of the table below:
 | 7 | `01_Universe.sql` | Universe sample | Universe ODAG1 | 4 pairs: `UNIVERSE_ODAG1_BTCH_ID` = `UNIVERSE_SAMPLE_BTCH_ID` and `UNIVERSE_ODAG1_AUTHZN_ID` = `UNIVERSE_SAMPLE_AUTHZN_ID` and `UNIVERSE_ODAG1_SRC_DATA_KEY` = `UNIVERSE_SAMPLE_SRC_DATA_KEY` and `UNIVERSE_ODAG1_AUTHZN_REVSN_NUM` = `UNIVERSE_SAMPLE_AUTHZN_REVSN_NUM` |
 | 8 | `04_Sample.sql` | Sample | Universe sample | 2 pairs: `UNIVERSE_SAMPLE_BTCH_ID` = `SAMPLE_SMPL_RUN_KEY` and `UNIVERSE_SAMPLE_CASE_KEY` = `SAMPLE_CASE_KEY` |
 | 9 | `06_Universe_risks_and_errors.sql` | Universe sample issues | Universe sample | 2 pairs: `UNIVERSE_SAMPLE_BTCH_ID` = `UNIVERSE_SAMPLE_ISSUE_BTCH_ID` and `UNIVERSE_SAMPLE_CASE_KEY` = `UNIVERSE_SAMPLE_ISSUE_CASE_KEY` |
-| 10 | `17_Selection.sql` | Sample selection | Universe sample | 2 pairs: `UNIVERSE_SAMPLE_BTCH_ID` = `SAMPLE_SELECTION_RUN_KEY` and `UNIVERSE_SAMPLE_CASE_KEY` = `SAMPLE_SELECTION_CASE_KEY` |
-| 11 | `02_Runs.sql` | Sampling runs | Sample selection | `SAMPLE_SELECTION_SMPL_RUN_ID` = `SAMPLING_RUN_SMPL_RUN_ID` |
+| 10 | `17_Selection.sql` | Selection | Universe sample | 2 pairs: `UNIVERSE_SAMPLE_BTCH_ID` = `SAMPLE_SELECTION_RUN_KEY` and `UNIVERSE_SAMPLE_CASE_KEY` = `SAMPLE_SELECTION_CASE_KEY` |
+| 11 | `02_Runs.sql` | Sampling runs | Selection | `SAMPLE_SELECTION_SMPL_RUN_ID` = `SAMPLING_RUN_SMPL_RUN_ID` |
 | 12 | `05_Run_figures.sql` | Sampling run figures | Sampling runs | `SAMPLING_RUN_SMPL_RUN_ID` = `SAMPLING_RUN_FIGURE_SMPL_RUN_ID` |
 | 13 | `09_Batches.sql` | Request batches | Sampling runs | `SAMPLING_RUN_SMPL_RUN_ID` = `REQUEST_BATCH_SMPL_RUN_ID` |
 | 14 | `07_Revalidation.sql` | Sampling revalidation | Sampling runs | `SAMPLING_RUN_SMPL_RUN_ID` = `SAMPLING_REVALIDATION_SMPL_RUN_ID` |
@@ -112,7 +112,7 @@ For each row of the table below:
 
 **Universe sample** (step 7) is the current ODAG1 rows of every batch the sampling engine ran on, of any run type: the engine's input. Every table after it is about sampling.
 
-**Sample selection** (step 10) is the sampling engine's result for each case: status, reason, bucket and run. Tableau links it to Universe by batch and case key, so Teradata never has to join the two big tables. In **Edit Relationship** click **Add more fields** to add the second pair. A universe case the engine did not look at has no Selection row; its `SAMPLE_SELECTION_SAMPLE_STATUS` shows as **Null**. To show it as *Not sampled*, right-click `SAMPLE_SELECTION_SAMPLE_STATUS` in the Data pane, **Aliases...**, set the alias of **Null** to `Not sampled`, OK. If Null is not listed there, right-click **Null** in any sheet's color legend instead, **Edit Alias...**, and type `Not sampled`.
+**Selection** (step 10) is the sampling engine's result for each case: status, reason, bucket and run. Tableau links it to Universe by batch and case key, so Teradata never has to join the two big tables. In **Edit Relationship** click **Add more fields** to add the second pair. A universe case the engine did not look at has no Selection row; its `SAMPLE_SELECTION_SAMPLE_STATUS` shows as **Null**. To show it as *Not sampled*, right-click `SAMPLE_SELECTION_SAMPLE_STATUS` in the Data pane, **Aliases...**, set the alias of **Null** to `Not sampled`, OK. If Null is not listed there, right-click **Null** in any sheet's color legend instead, **Edit Alias...**, and type `Not sampled`.
 
 Check after each table: its name on the canvas is the *Rename to* name, not *Custom SQL Query*. Click it and look at the grid at the bottom. No field name may end in brackets (for example `SAMPLING_RUN_FIGURE_RUN_KEY (Runs)`). If one does, that table got the wrong query: its drop-down, **Edit Custom SQL Query**, paste the right file.
 
@@ -132,8 +132,8 @@ These are all the logical joins (relationships) of **ODAG1 Sampling**, in the or
 | 6 | Universe ODAG1 | Universe sample | Universe ODAG1.`UNIVERSE_ODAG1_BTCH_ID` = Universe sample.`UNIVERSE_SAMPLE_BTCH_ID`<br>AND Universe ODAG1.`UNIVERSE_ODAG1_AUTHZN_ID` = Universe sample.`UNIVERSE_SAMPLE_AUTHZN_ID`<br>AND Universe ODAG1.`UNIVERSE_ODAG1_SRC_DATA_KEY` = Universe sample.`UNIVERSE_SAMPLE_SRC_DATA_KEY`<br>AND Universe ODAG1.`UNIVERSE_ODAG1_AUTHZN_REVSN_NUM` = Universe sample.`UNIVERSE_SAMPLE_AUTHZN_REVSN_NUM` | the exact ODAG1 row the universe took: batch, authorization, record key and revision. Only current rows of sampled batches have a Universe row |
 | 7 | Universe sample | Sample | Universe sample.`UNIVERSE_SAMPLE_BTCH_ID` = Sample.`SAMPLE_SMPL_RUN_KEY`<br>AND Universe sample.`UNIVERSE_SAMPLE_CASE_KEY` = Sample.`SAMPLE_CASE_KEY` | the case the engine selected, in the same batch |
 | 8 | Universe sample | Universe sample issues | Universe sample.`UNIVERSE_SAMPLE_BTCH_ID` = Universe sample issues.`UNIVERSE_SAMPLE_ISSUE_BTCH_ID`<br>AND Universe sample.`UNIVERSE_SAMPLE_CASE_KEY` = Universe sample issues.`UNIVERSE_SAMPLE_ISSUE_CASE_KEY` | a case with a data issue; one row per issue |
-| 9 | Universe sample | Sample selection | Universe sample.`UNIVERSE_SAMPLE_BTCH_ID` = Sample selection.`SAMPLE_SELECTION_RUN_KEY`<br>AND Universe sample.`UNIVERSE_SAMPLE_CASE_KEY` = Sample selection.`SAMPLE_SELECTION_CASE_KEY` | the engine's outcome for a case: same batch (run key) and same case key |
-| 10 | Sample selection | Sampling runs | Sample selection.`SAMPLE_SELECTION_SMPL_RUN_ID` = Sampling runs.`SAMPLING_RUN_SMPL_RUN_ID` | the sampling run that produced the outcome |
+| 9 | Universe sample | Selection | Universe sample.`UNIVERSE_SAMPLE_BTCH_ID` = Selection.`SAMPLE_SELECTION_RUN_KEY`<br>AND Universe sample.`UNIVERSE_SAMPLE_CASE_KEY` = Selection.`SAMPLE_SELECTION_CASE_KEY` | the engine's outcome for a case: same batch (run key) and same case key |
+| 10 | Selection | Sampling runs | Selection.`SAMPLE_SELECTION_SMPL_RUN_ID` = Sampling runs.`SAMPLING_RUN_SMPL_RUN_ID` | the sampling run that produced the outcome |
 | 11 | Sampling runs | Sampling run figures | Sampling runs.`SAMPLING_RUN_SMPL_RUN_ID` = Sampling run figures.`SAMPLING_RUN_FIGURE_SMPL_RUN_ID` | a run's targets, caps and counts per bucket |
 | 12 | Sampling runs | Request batches | Sampling runs.`SAMPLING_RUN_SMPL_RUN_ID` = Request batches.`REQUEST_BATCH_SMPL_RUN_ID` | the framework batch of a run |
 | 13 | Sampling runs | Sampling revalidation | Sampling runs.`SAMPLING_RUN_SMPL_RUN_ID` = Sampling revalidation.`SAMPLING_REVALIDATION_SMPL_RUN_ID` | a run's revalidation checks |
@@ -147,7 +147,7 @@ The finished canvas:
 ```
 Universe ODAG1 (all ODAG1 data) ─┬─ GRE exceptions ─┬─ GRE results ── GRE rule audit
                                  │                  └─ GRE rules ── GRE rule errors
-                                 └─ Universe sample (sampled batches) ─┬─ Sample selection ── Sampling runs ─┬─ Sampling run figures ── Sampling rules ── Sampling refinement
+                                 └─ Universe sample (sampled batches) ─┬─ Selection ───────── Sampling runs ─┬─ Sampling run figures ── Sampling rules ── Sampling refinement
                                                                    │                                     ├─ Request batches
                                                                    │                                     └─ Sampling revalidation
                                                                    ├─ Sample
@@ -159,7 +159,7 @@ Which table holds what:
 | Table | Holds |
 |---|---|
 | Universe sample | the ODAG1 universe of every sampled batch, one row per case, with derived area, determination, timeliness and the data checks |
-| Sample selection | the sampling outcome of each case: status, exclusion and reason, bucket, priority and run |
+| Selection | the sampling outcome of each case: status, exclusion and reason, bucket, priority and run |
 | Sampling runs | one row per sampling run: status, counts, timings, reasons, delivery |
 | Sample | the selected cases with their bucket, weight and reason |
 | Sampling run figures | targets, caps, candidates and selections per bucket and cap |
@@ -783,7 +783,7 @@ Above zero: the sample holds more of this group than the universe does. Below ze
 
 Notes:
 
-- **Report start (...)**, **Report end (...)** and the `..._RUN_TY` fields are the **Report start**, **Report end** and **Run type** cards of each section, and **Scheduled run type (...)** keeps ad hoc runs off the trends (2.7). Each table carries its run type and report period from RequestControl, matched on its batch. Universe sample, Sample selection and Universe sample issues use ODAG1 data's through their relationships.
+- **Report start (...)**, **Report end (...)** and the `..._RUN_TY` fields are the **Report start**, **Report end** and **Run type** cards of each section, and **Scheduled run type (...)** keeps ad hoc runs off the trends (2.7). Each table carries its run type and report period from RequestControl, matched on its batch. Universe sample, Selection and Universe sample issues use ODAG1 data's through their relationships.
 - **Record key (...)**, `GRE_EXCEPTION_RECORD_KEY` and `UNIVERSE_ODAG1_RECORD_KEY` are the same record key, `AUTHZN_ID=...|AUTHZN_REVSN_NUM=...` (no trailing `.0`), so a click on a case, an engine check or a GRE risk finds that record in ODAG1 data. `SRC_DATA_KEY` is the same for every UMCM row today, so it is only a filter, never a key or a count.
 - **Record risk** follows requirement 2.04: **High** when a record has a Data Validation Error or a Timeliness result, a result about the decision (the rule name or element name contains *decision*, *determination* or *DETRMTN*), or at least *High-risk compliance flags* Compliance Flags; **Medium** when it has any Compliance Flag; **Low** otherwise. **Risk order** only sorts the list: records with errors or timeliness results first, then results about the decision, then by number of Compliance Flags.
 - **Text written different ways.** Source text such as request type can arrive as `DRUGS-BIOLOGICS PART B`, `DRUGS - Biologics Part B` or `Drugs -Biologics Part B`. Every query compares text with case, spaces and punctuation ignored (both sides reduced to letters and digits, for example `DRUGSBIOLOGICSPARTB`), so these all count as the same value. Run type is stored the same way (`WKLY`). Statuses and GRE severity are shown in one form: upper case, single spaces, ` - ` around a hyphen. Tableau, unlike Teradata, treats `Denied` and `DENIED` as different values, so the queries bring determination, request type, service type and network to one fixed wording.
@@ -1129,7 +1129,7 @@ Tables: Sample and GRE exceptions.
 
 #### 5.23 Engine checks
 
-Tables: Universe sample issues, Sample selection.
+Tables: Universe sample issues, Selection.
 
 1. Create a new worksheet and rename its tab **Engine checks**.
 1. **Rows:** drag, in this order, `UNIVERSE_SAMPLE_ISSUE_SEVERITY_TXT`, `UNIVERSE_SAMPLE_ISSUE_TXT`, `Record key (Issues)`, `UNIVERSE_SAMPLE_ISSUE_AUTHZN_ID`, `UNIVERSE_SAMPLE_ISSUE_COLUMN_NM`, `UNIVERSE_SAMPLE_ISSUE_VALUE_TXT`, `UNIVERSE_SAMPLE_ISSUE_FUNCTIONAL_AREA`, `UNIVERSE_SAMPLE_ISSUE_DETERMINATION`, `SAMPLE_SELECTION_SAMPLE_STATUS`.
@@ -1141,7 +1141,7 @@ Tables: Universe sample issues, Sample selection.
 
 #### 5.24 Sample vs universe
 
-Tables: Universe sample and Sample selection.
+Tables: Universe sample and Selection.
 
 1. Create a new worksheet and rename its tab **Sample vs universe**.
 1. **Columns:** drag, in this order, `UNIVERSE_SAMPLE_FUNCTIONAL_AREA`, `UNIVERSE_SAMPLE_DETERMINATION`.
@@ -1157,7 +1157,7 @@ Tables: Universe sample and Sample selection.
 
 #### 5.25 Universe funnel
 
-Tables: Universe sample, Sample selection.
+Tables: Universe sample, Selection.
 
 1. Create a new worksheet and rename its tab **Universe funnel**.
 1. **Columns:** `SUM(UNIVERSE_SAMPLE_CASE_CNT)`.
@@ -1171,7 +1171,7 @@ Tables: Universe sample, Sample selection.
 
 #### 5.26 Universe by area
 
-Tables: Universe sample, Sample selection.
+Tables: Universe sample, Selection.
 
 1. Create a new worksheet and rename its tab **Universe by area**.
 1. **Columns:** `UNIVERSE_SAMPLE_DETERMINATION`.
@@ -1190,7 +1190,7 @@ Tables: Universe sample, Sample selection.
 
 #### 5.27 Top CPT codes
 
-Tables: Universe sample, Sample selection.
+Tables: Universe sample, Selection.
 
 1. Create a new worksheet and rename its tab **Top CPT codes**.
 1. **Columns:** `SUM(UNIVERSE_SAMPLE_CASE_CNT)`.
