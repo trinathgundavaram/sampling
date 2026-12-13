@@ -153,12 +153,13 @@ def test_the_workbook_has_every_sheet_dashboard_parameter_and_calculation():
     _, ds = _tables()
     calcs = [c for c in ds.findall("column") if c.find("calculation") is not None]
     sheets = [w.get("name") for w in root.find("worksheets")]
-    assert len(params.findall("column")) == 7
-    assert len(calcs) == 70
-    assert len(sheets) == 39
+    assert len(params.findall("column")) == 8
+    assert len(calcs) == 73
+    assert len(sheets) == 40
     assert [d.get("name") for d in root.find("dashboards")] == [
         "0 Start here", "1 Overview", "2 Universe data", "3 Universe risks and errors", "4 Weekly sample",
-        "5 Sample metrics and CPT trends", "6 Operations and configuration", "7 Rule exceptions"]
+        "5 Sample metrics and CPT trends", "6 Operations and configuration", "7 Rule exceptions",
+        "8 Authorization records"]
     on_dashboards = {z.get("name") for d in root.find("dashboards") for z in d.iter("zone")
                      if z.get("name") and z.get("type") is None}
     assert on_dashboards == set(sheets)
@@ -310,7 +311,7 @@ def test_every_sheet_dashboard_and_window_carries_the_id_tableau_tracks_it_by():
     ids = {}
     for e in list(root.find("worksheets")) + list(root.find("dashboards")):
         ids[e.get("name")] = e.find("simple-id").get("uuid")
-    assert len(set(ids.values())) == len(ids) == 47
+    assert len(set(ids.values())) == len(ids) == 49
     for w in root.find("windows"):
         assert w.find("simple-id").get("uuid") == ids[w.get("name")], w.get("name")
 
@@ -478,7 +479,7 @@ def test_gre_reads_active_rules_current_exceptions_and_types_by_severity():
     assert "WHERE gre_rule.act_ind = 1 AND" in rules
     assert "ON gre_rule.rule_id = gre_exception.rule_id AND gre_rule.act_ind = 1" in gre and "gre_exception.etl_is_curr_ind = 'Y'" in gre
     assert "issue_category" not in rules and "issue_category" not in gre
-    assert "UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(gre_rule.severity, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS GRE_EXCEPTION_SEVERITY" in gre
+    assert "UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(gre_rule.severity, '[[:space:]]*-[[:space:]]*', ' - ', 1, 0, 'c'), '[[:space:]]*,[[:space:]]*', ', ', 1, 0, 'c'), '[[:space:]]+', ' ', 1, 0, 'c'))) AS GRE_EXCEPTION_SEVERITY" in gre
 
 
 def test_no_query_derives_a_date_from_the_batch_id():
@@ -844,7 +845,7 @@ def test_record_sheets_show_every_odag1_column():
     cols = cols[:cols.index("UNIVERSE_ODAG1_SRC_DATA_KEY_TXT")]
     assert len(cols) == 42
     rows = {w.get("name"): w.find("table/rows").text for w in _root().find("worksheets")}
-    for n in ("Every universe row", "ODAG1 record", "Rule exceptions"):
+    for n in ("Every universe row", "ODAG1 record", "Rule exceptions", "Authorization records"):
         assert not [c for c in cols if f"[none:{c}:" not in rows[n]], n
 
 
@@ -1044,7 +1045,7 @@ def test_the_guides_place_every_dashboard_item_where_the_workbook_does():
                 if z.get("name") and z.get("type") is None:
                     x, w = (int(z.get(k)) * 0.016 for k in "xw")
                     y, h = (int(z.get(k)) * height / 100000 for k in "yh")
-                    rows = re.findall(rf"\| Sheet \*\*{re.escape(z.get('name'))}\*\* \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|", text)
+                    rows = re.findall(rf"\| Sheet \*\*{re.escape(z.get('name'))}\*\* \([A-Z][A-Za-z ]+\) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|", text)
                     assert any(all(abs(int(v) - e) <= 1 for v, e in zip(r, (x, y, w, h))) for r in rows), (g, d.get("name"), z.get("name"))
 
 
@@ -1053,3 +1054,87 @@ def test_the_guides_have_a_section_for_every_sheet():
     complete = re.findall(r"(?m)^#### 5\.\d+ (.+)$", (DOCS / "BUILD_COMPLETE_WORKBOOK.md").read_text())
     scratch = re.findall(r"(?m)^#### Sheet: (.+)$", (DOCS / "BUILD_FROM_SCRATCH.md").read_text())
     assert sorted(complete) == sorted(scratch) == sorted(names)
+
+
+def test_every_metric_can_open_the_records_behind_it():
+    sheets = {w.get("name"): w for w in _root().find("worksheets")}
+    boards = {d.get("name"): {z.get("name") for z in d.iter("zone")} for d in _root().find("dashboards")}
+    assert set(_filters(sheets["Authorization records"])) == {"Calculation_087"}
+    params = next(d for d in _root().iter("datasource") if d.get("name") == "Parameters")
+    assert next(c for c in params if c.get("caption") == "Show records").get("value") == '"No"'
+    keys = [("UNIVERSE_ODAG1_BTCH_ID",), ("GRE_EXCEPTION_RUN_KEY",), ("SAMPLE_SMPL_RUN_KEY",),
+            ("UNIVERSE_ODAG1_RUN_TY", "Calculation_042"), ("GRE_EXCEPTION_RPT_RUN_TY", "Calculation_043"),
+            ("GRE_RESULT_RPT_RUN_TY", "Calculation_057"), ("SAMPLE_RPT_RUN_TY", "Calculation_044"),
+            ("UNIVERSE_SAMPLE_RUN_TY", "Calculation_070"),
+            ("GRE_EXCEPTION_RPT_RUN_TY", "Calculation_060", "Calculation_040"),
+            ("UNIVERSE_SAMPLE_RUN_TY", "Calculation_059", "Calculation_048"),
+            ("SAMPLE_RPT_RUN_TY", "Calculation_061", "Calculation_049")]
+    for g in ("BUILD_COMPLETE_WORKBOOK.md", "BUILD_FROM_SCRATCH.md"):
+        rows = re.findall(r"(?m)^\| \d+ \| ([^|]+) \| Filter \| ([^|]+) \| \w+ \| Authorization records \(on 8 ", (DOCS / g).read_text())
+        assert len(rows) == 6 and {d for d, _ in rows} == set(list(boards)[1:6]), g
+        for board, names in rows:
+            for n in names.split(", "):
+                assert n in boards[board], (g, board, n)
+                w = sheets[n]
+                shelves = (w.find("table/rows").text or "") + (w.find("table/cols").text or "")
+                for p in w.iter("pane"):
+                    seen = shelves + "".join(e.get("column") for e in p.iter("lod"))
+                    assert any(all(f":{f}:" in seen for f in k) for k in keys), (g, board, n)
+
+
+def test_filters_that_start_with_no_match_leave_out_false():
+    sheets = {w.get("name"): w for w in _root().find("worksheets")}
+    for n, c in (("ODAG1 record", "Calculation_029"), ("Authorization records", "Calculation_087")):
+        picked = _filters(sheets[n])[c][0]
+        assert picked.get("function") == "except" and picked.findall("groupfilter")[1].get("member") == "false", n
+    assert _calcs()["Selected record row"].startswith("IF IFNULL([Parameters].[Parameter 8], '') = '' THEN ")
+
+
+def test_only_kpis_and_charts_are_squeezed_into_their_box():
+    squeezed = {"Universe KPIs", "Authorization KPIs", "Risk KPIs", "Sample KPIs", "Universe trends", "Risk trends",
+                "Sample trends", "Run trends", "Severity trends by run type", "Determination by request type",
+                "Days to decision", "Results by type", "Sample vs universe"}
+    names = {"entire-view": "Entire View", "fit-width": "Fit Width", None: "Standard"}
+    guides = [(DOCS / g).read_text() for g in ("BUILD_COMPLETE_WORKBOOK.md", "BUILD_FROM_SCRATCH.md")]
+    sheets = {w.get("name"): w for w in _root().find("worksheets")}
+    for d in _root().find("windows"):
+        for v in d.iter("viewpoint") if d.get("class") == "dashboard" else ():
+            n, zoom = v.get("name"), v.find("zoom")
+            fit = zoom.get("type") if zoom is not None else None
+            assert (fit == "entire-view") == (n in squeezed), (d.get("name"), n)
+            if len(re.findall(r"\[none:", sheets[n].find("table/rows").text or "")) > 16:
+                assert fit is None, n
+            for t in guides:
+                assert f"| Sheet **{n}** ({names[fit]}) |" in t, n
+
+
+def test_two_severities_on_one_rule_get_one_spelling():
+    def clean(v):
+        for a, b in ((r"\s*-\s*", " - "), (r"\s*,\s*", ", "), (r"\s+", " ")):
+            v = re.sub(a, b, v)
+        return v.strip().upper()
+    for v in ("compliance flag , Timeliness", "compliance flag ,Timeliness", "compliance flag,Timeliness"):
+        assert clean(v) == "COMPLIANCE FLAG, TIMELINESS"
+    for q in ("11_GRE_rules.sql", "12_GRE_results.sql", "13_GRE_exceptions.sql"):
+        text = (DOCS / "custom_sql" / q).read_text()
+        for part in ("'[[:space:]]*-[[:space:]]*', ' - '", "'[[:space:]]*,[[:space:]]*', ', '", "'[[:space:]]+', ' '"):
+            assert part in text, (q, part)
+
+
+def test_odag1_record_lists_100_records_until_one_is_clicked():
+    w = {w.get("name"): w for w in _root().find("worksheets")}["ODAG1 record"]
+    filters = {f.get("column").split(":")[-2]: f for f in w.iter("filter")}
+    assert filters["Calculation_029"].get("context") == "true"
+    top = filters["UNIVERSE_ODAG1_RECORD_KEY"].find("groupfilter")
+    assert (top.get("function"), top.get("count"), top.get("end")) == ("end", "100", "top")
+    assert top.find("groupfilter").get("expression") == _calcs()["Record rank"]
+    assert "Calculation_089" in "".join(w.find("layout-options/title").itertext())
+    assert "Calculation_089" in "".join(e.get("column") for e in w.iter("lod"))
+    heading = _calcs()["Record heading"]
+    assert "Top 100" in heading and "[Parameters].[Parameter 8] + ': every pull'" in heading
+    params = next(d for d in _root().iter("datasource") if d.get("name") == "Parameters")
+    assert next(c for c in params if c.get("caption") == "Selected record").get("value") in ('""', "")
+    for g, h in (("BUILD_COMPLETE_WORKBOOK.md", "\n### "), ("BUILD_FROM_SCRATCH.md", "\n#### Calculated field: ")):
+        text = (DOCS / g).read_text()
+        at = [text.index(f"{h}{n}\n") for n in ("Run type (ODAG1)", "Report start (ODAG1)", "Selected record row")]
+        assert at == sorted(at), g

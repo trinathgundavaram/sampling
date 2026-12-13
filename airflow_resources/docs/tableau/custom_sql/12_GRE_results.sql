@@ -3,7 +3,7 @@ SELECT
     CAST(gre_result.rule_id AS INTEGER) AS GRE_RESULT_RULE_ID,
     gre_rule.rule_nm AS GRE_RESULT_RULE_NM,
     gre_rule.dgr_nbr AS GRE_RESULT_DGR_NBR,
-    UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(gre_rule.severity, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS GRE_RESULT_SEVERITY,
+    UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(gre_rule.severity, '[[:space:]]*-[[:space:]]*', ' - ', 1, 0, 'c'), '[[:space:]]*,[[:space:]]*', ', ', 1, 0, 'c'), '[[:space:]]+', ' ', 1, 0, 'c'))) AS GRE_RESULT_SEVERITY,
     gre_rule.business_rule AS GRE_RESULT_BUSINESS_RULE,
     gre_result.run_key AS GRE_RESULT_RUN_KEY,
     gre_result.total_records AS GRE_RESULT_TOTAL_RECORDS,
