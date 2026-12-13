@@ -8,6 +8,7 @@ SELECT
     universe.Area_Group AS UNIVERSE_SAMPLE_AREA_GROUP,
     universe.Determination AS UNIVERSE_SAMPLE_DETERMINATION,
     universe.Processing AS UNIVERSE_SAMPLE_PROCESSING,
+    UPPER(TRIM(universe.TIMEFRAME_EXT_IND)) AS UNIVERSE_SAMPLE_TIMEFRAME_EXT_IND,
     universe.CPT_First AS UNIVERSE_SAMPLE_CPT_FIRST,
     universe.Decision_Days AS UNIVERSE_SAMPLE_DECISION_DAYS,
     universe.Case_Cnt AS UNIVERSE_SAMPLE_CASE_CNT
@@ -90,6 +91,7 @@ FROM (
                     odag1.DETRMTN_NOTFTN_DT,
                     odag1.AUTHZN_REQ_DETRMTN_TY,
                     odag1.AUTHZN_REQ_STD_OR_EXPDT_IND,
+                    odag1.TIMEFRAME_EXT_IND,
                     odag1.ISS_DESC,
                     odag1.REQ_DENY_FOR_LACK_OF_MED_NECTY_IND,
                     odag1.AUTHZN_STAT_RSN,
