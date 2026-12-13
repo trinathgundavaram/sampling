@@ -89,7 +89,7 @@ FROM (
             FROM (
                 SELECT
                     odag1.BTCH_ID,
-                    UPPER(REGEXP_REPLACE(odag1.RUN_TY, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Run_Ty,
+                    CAST(UPPER(REGEXP_REPLACE(odag1.RUN_TY, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS Run_Ty,
                     odag1.AUTHZN_ID,
                     odag1.SRC_DATA_KEY,
                     odag1.AUTHZN_REQ_DT,
@@ -123,7 +123,7 @@ FROM (
 LEFT JOIN (
     SELECT
         TRIM(Btch_ID) AS Rc_Btch_ID,
-        UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Rc_Run_Ty,
+        CAST(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS Rc_Run_Ty,
         MIN(Rpt_Start_Dt_Key) AS Rc_Start_Dt,
         MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
     FROM HSLABBOSS.GOVT_RGLTRY_RequestControl

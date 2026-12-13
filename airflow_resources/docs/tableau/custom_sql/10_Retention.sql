@@ -18,7 +18,7 @@ FROM (
     FROM (
         SELECT
             CAST('Universe' AS VARCHAR(60)) AS Object_Nm,
-            UPPER(REGEXP_REPLACE(RUN_TY, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Run_Ty,
+            CAST(UPPER(REGEXP_REPLACE(RUN_TY, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS Run_Ty,
             TRIM(BTCH_ID) AS Btch_ID,
             CAST(MIN(ETL_LOAD_DT_TM) AS DATE) AS Row_Dt,
             CAST(COUNT(*) AS BIGINT) AS Row_Cnt
@@ -29,7 +29,7 @@ FROM (
         UNION ALL
         SELECT
             CAST('Sample' AS VARCHAR(60)) AS Object_Nm,
-            UPPER(REGEXP_REPLACE(SMPL_RUN_TY, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Run_Ty,
+            CAST(UPPER(REGEXP_REPLACE(SMPL_RUN_TY, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS Run_Ty,
             TRIM(SMPL_RUN_KEY) AS Btch_ID,
             CAST(MIN(SMPL_CYCLE_DT) AS DATE) AS Row_Dt,
             CAST(COUNT(*) AS BIGINT) AS Row_Cnt
@@ -40,7 +40,7 @@ FROM (
         UNION ALL
         SELECT
             CAST('Sample runs' AS VARCHAR(60)) AS Object_Nm,
-            UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Run_Ty,
+            CAST(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS Run_Ty,
             TRIM(Run_Key) AS Btch_ID,
             CAST(MIN(As_Of_Dt_Key) AS DATE) AS Row_Dt,
             CAST(COUNT(*) AS BIGINT) AS Row_Cnt
@@ -51,7 +51,7 @@ FROM (
         UNION ALL
         SELECT
             CAST('Candidates' AS VARCHAR(60)) AS Object_Nm,
-            UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Run_Ty,
+            CAST(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS Run_Ty,
             TRIM(Run_Key) AS Btch_ID,
             CAST(MIN(Smpl_Cycle_Dt_Key) AS DATE) AS Row_Dt,
             CAST(COUNT(*) AS BIGINT) AS Row_Cnt
@@ -62,7 +62,7 @@ FROM (
         UNION ALL
         SELECT
             CAST('Run figures' AS VARCHAR(60)) AS Object_Nm,
-            UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Run_Ty,
+            CAST(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS Run_Ty,
             TRIM(Run_Key) AS Btch_ID,
             CAST(MIN(As_Of_Dt_Key) AS DATE) AS Row_Dt,
             CAST(COUNT(*) AS BIGINT) AS Row_Cnt
@@ -73,7 +73,7 @@ FROM (
         UNION ALL
         SELECT
             CAST('Revalidations' AS VARCHAR(60)) AS Object_Nm,
-            UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Run_Ty,
+            CAST(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS Run_Ty,
             TRIM(Run_Key) AS Btch_ID,
             CAST(MIN(As_Of_Dt_Key) AS DATE) AS Row_Dt,
             CAST(COUNT(*) AS BIGINT) AS Row_Cnt
@@ -85,7 +85,7 @@ FROM (
     LEFT JOIN (
         SELECT
             TRIM(Btch_ID) AS Rc_Btch_ID,
-            UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Rc_Run_Ty,
+            CAST(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS Rc_Run_Ty,
             MIN(Rpt_Start_Dt_Key) AS Rc_Start_Dt,
             MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
         FROM HSLABBOSS.GOVT_RGLTRY_RequestControl

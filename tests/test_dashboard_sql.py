@@ -479,7 +479,7 @@ def test_gre_reads_active_rules_current_exceptions_and_types_by_severity():
     assert "WHERE gre_rule.act_ind = 1 AND" in rules
     assert "ON gre_rule.rule_id = gre_exception.rule_id AND gre_rule.act_ind = 1" in gre and "gre_exception.etl_is_curr_ind = 'Y'" in gre
     assert "issue_category" not in rules and "issue_category" not in gre
-    assert "UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(gre_rule.severity, '[[:space:]]*-[[:space:]]*', ' - ', 1, 0, 'c'), '[[:space:]]*,[[:space:]]*', ', ', 1, 0, 'c'), '[[:space:]]+', ' ', 1, 0, 'c'))) AS GRE_EXCEPTION_SEVERITY" in gre
+    assert "UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(gre_rule.severity, '[[:space:]]*-[[:space:]]*', ' - ', 1, 0, 'c'), '[[:space:]]*,[[:space:]]*', ', ', 1, 0, 'c'), '[[:space:]]+', ' ', 1, 0, 'c'))) AS VARCHAR(500)) AS GRE_EXCEPTION_SEVERITY" in gre
 
 
 def test_no_query_derives_a_date_from_the_batch_id():
@@ -1336,3 +1336,34 @@ def test_shelves_nest_their_fields_in_pairs_the_way_tableau_saves_them():
             while re.search(r"\(F [/+] F\)", text):
                 text = re.sub(r"\(F [/+] F\)", "F", text)
             assert text in ("", "F"), (w.get("name"), tag)
+
+
+def test_every_cleaned_text_column_has_a_set_width():
+    for f in sorted(SQL.glob("*.sql")):
+        for line in f.read_text().splitlines():
+            item = re.match(r"\s+(.+) AS \w+,?$", line)
+            if item and "REGEXP_" in item.group(1):
+                assert re.match(r"CAST\(.* AS \w+(\(\d+\))?\)$|TRYCAST\(", item.group(1)), (f.name, line.strip()[:80])
+
+
+def test_parameters_come_last_among_a_sheets_data_sources_and_carry_no_value_list():
+    used = 0
+    for w in _root().find("worksheets"):
+        names = [d.get("name") for d in w.find("table/view/datasources")]
+        deps = [d.get("datasource") for d in w.findall("table/view/datasource-dependencies")]
+        assert names[0] != "Parameters" and set(names) == set(deps), w.get("name")
+        if "Parameters" in names:
+            used += 1
+            assert names[-1] == "Parameters" and deps[0] == "Parameters", w.get("name")
+            assert w.find("table/view/datasource-dependencies").find(".//members") is None, w.get("name")
+        for d in w.findall("table/view/datasource-dependencies"):
+            columns = [c.get("name") for c in d.findall("column")]
+            assert columns == sorted(set(columns)), (w.get("name"), d.get("datasource"))
+    assert used == 16
+
+
+def test_dashboards_declare_the_parameters_they_show():
+    for d in _root().find("dashboards"):
+        shown = {z.get("param").split("].")[1] for z in d.iter("zone") if z.get("type") == "paramctrl"}
+        declared = {c.get("name") for c in d.findall("datasource-dependencies/column")}
+        assert shown == declared, d.get("name")

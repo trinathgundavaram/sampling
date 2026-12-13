@@ -14,7 +14,7 @@ SELECT
     sample_rows.Smp_Needs_Clinical_Auditor AS SAMPLE_NEEDS_CLINICAL_AUDITOR,
     sample_rows.Smp_Auditor_Type AS SAMPLE_AUDITOR_TYPE,
     sample_rows.Smp_Case_Cnt AS SAMPLE_CASE_CNT,
-    UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(sample_rows.Selection_Stat, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS SAMPLE_CASE_SELECTION_STAT,
+    CAST(UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(sample_rows.Selection_Stat, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS VARCHAR(100)) AS SAMPLE_CASE_SELECTION_STAT,
     sample_rows.Stat_Rsn_Txt AS SAMPLE_RSN_TXT,
     sample_rows.Design_Weight AS SAMPLE_DESIGN_WEIGHT,
     sample_rows.Smp_Rpt_Start_Dt AS SAMPLE_RPT_START_DT,
@@ -97,7 +97,7 @@ FROM (
             END AS Design_Weight,
             report_period.Rc_Start_Dt AS Rpt_Start_Dt,
             report_period.Rc_End_Dt AS Rpt_End_Dt,
-            COALESCE(report_period.Rc_Run_Ty, UPPER(REGEXP_REPLACE(sampling_run.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c'))) AS Rpt_Run_Ty,
+            CAST(COALESCE(report_period.Rc_Run_Ty, UPPER(REGEXP_REPLACE(sampling_run.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c'))) AS VARCHAR(50)) AS Rpt_Run_Ty,
             CAST(report_period.Rc_Run_Ty || ' ' || CAST(CAST(report_period.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(report_period.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS Rpt_Period,
             sampling_run.Target_Cnt,
             CAST(COALESCE(case_exception.Exception_Cnt, 0) AS INTEGER) AS Exception_Cnt,
@@ -213,7 +213,7 @@ FROM (
         LEFT JOIN (
             SELECT
                 TRIM(Btch_ID) AS Rc_Btch_ID,
-                UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Rc_Run_Ty,
+                CAST(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS Rc_Run_Ty,
                 MIN(Rpt_Start_Dt_Key) AS Rc_Start_Dt,
                 MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
             FROM HSLABBOSS.GOVT_RGLTRY_RequestControl
@@ -234,7 +234,7 @@ FROM (
             FROM (
                 SELECT
                     TRIM(gre_exception.run_key) AS Exc_Run_Key,
-                    'AUTHZN_ID=' || REGEXP_REPLACE(TRIM(SUBSTR(REGEXP_SUBSTR(gre_exception.src_key_value, 'AUTHZN_ID *=[^|]*', 1, 1, 'i'), INDEX(REGEXP_SUBSTR(gre_exception.src_key_value, 'AUTHZN_ID *=[^|]*', 1, 1, 'i'), '=') + 1)), '[.]0*$', '', 1, 0, 'c') || '|AUTHZN_REVSN_NUM=' || REGEXP_REPLACE(TRIM(SUBSTR(REGEXP_SUBSTR(gre_exception.src_key_value, 'AUTHZN_REVSN_NUM *=[^|]*', 1, 1, 'i'), INDEX(REGEXP_SUBSTR(gre_exception.src_key_value, 'AUTHZN_REVSN_NUM *=[^|]*', 1, 1, 'i'), '=') + 1)), '[.]0*$', '', 1, 0, 'c') AS Exc_Record_Key,
+                    CAST('AUTHZN_ID=' || REGEXP_REPLACE(TRIM(SUBSTR(REGEXP_SUBSTR(gre_exception.src_key_value, 'AUTHZN_ID *=[^|]*', 1, 1, 'i'), INDEX(REGEXP_SUBSTR(gre_exception.src_key_value, 'AUTHZN_ID *=[^|]*', 1, 1, 'i'), '=') + 1)), '[.]0*$', '', 1, 0, 'c') || '|AUTHZN_REVSN_NUM=' || REGEXP_REPLACE(TRIM(SUBSTR(REGEXP_SUBSTR(gre_exception.src_key_value, 'AUTHZN_REVSN_NUM *=[^|]*', 1, 1, 'i'), INDEX(REGEXP_SUBSTR(gre_exception.src_key_value, 'AUTHZN_REVSN_NUM *=[^|]*', 1, 1, 'i'), '=') + 1)), '[.]0*$', '', 1, 0, 'c') AS VARCHAR(250)) AS Exc_Record_Key,
                     UPPER(gre_rule.severity) AS Exc_Severity,
                     UPPER(gre_exception.rule_nm) AS Exc_Rule_Nm,
                     UPPER(gre_exception.element_name) AS Exc_Element
