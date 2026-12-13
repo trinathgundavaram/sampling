@@ -11,7 +11,11 @@ SELECT
     UPPER(TRIM(universe.TIMEFRAME_EXT_IND)) AS UNIVERSE_SAMPLE_TIMEFRAME_EXT_IND,
     universe.CPT_First AS UNIVERSE_SAMPLE_CPT_FIRST,
     universe.Decision_Days AS UNIVERSE_SAMPLE_DECISION_DAYS,
-    universe.Case_Cnt AS UNIVERSE_SAMPLE_CASE_CNT
+    universe.Case_Cnt AS UNIVERSE_SAMPLE_CASE_CNT,
+    universe.Run_Ty AS UNIVERSE_SAMPLE_RUN_TY,
+    report_period.Rc_Start_Dt AS UNIVERSE_SAMPLE_RPT_START_DT,
+    report_period.Rc_End_Dt AS UNIVERSE_SAMPLE_RPT_END_DT,
+    CAST(report_period.Rc_Run_Ty || ' ' || CAST(CAST(report_period.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(report_period.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS UNIVERSE_SAMPLE_RPT_PERIOD
 FROM (
     SELECT
         universe_flags.*
@@ -85,6 +89,7 @@ FROM (
             FROM (
                 SELECT
                     odag1.BTCH_ID,
+                    UPPER(REGEXP_REPLACE(odag1.RUN_TY, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Run_Ty,
                     odag1.AUTHZN_ID,
                     odag1.SRC_DATA_KEY,
                     odag1.AUTHZN_REQ_DT,
@@ -115,3 +120,16 @@ FROM (
         ) universe_case
     ) universe_flags
 ) universe
+LEFT JOIN (
+    SELECT
+        TRIM(Btch_ID) AS Rc_Btch_ID,
+        UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Rc_Run_Ty,
+        MIN(Rpt_Start_Dt_Key) AS Rc_Start_Dt,
+        MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
+    FROM HSLABBOSS.GOVT_RGLTRY_RequestControl
+    WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
+        AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+    GROUP BY 1, 2
+) report_period
+    ON report_period.Rc_Btch_ID = TRIM(universe.BTCH_ID)
+    AND report_period.Rc_Run_Ty = universe.Run_Ty
