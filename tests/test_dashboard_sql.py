@@ -113,8 +113,8 @@ def test_the_workbook_has_every_sheet_dashboard_parameter_and_calculation():
     calcs = [c for c in ds.findall("column") if c.find("calculation") is not None]
     sheets = [w.get("name") for w in root.find("worksheets")]
     assert len(params.findall("column")) == 11
-    assert len(calcs) == 59
-    assert len(sheets) == 36
+    assert len(calcs) == 57
+    assert len(sheets) == 37
     assert [d.get("name") for d in root.find("dashboards")] == [
         "0 Start here", "1 Overview", "2 Universe data", "3 Universe risks and errors", "4 Weekly sample",
         "5 Sample metrics and CPT trends", "6 Operations and configuration", "7 Rule exceptions"]
@@ -177,7 +177,7 @@ def test_gre_files_have_unique_columns():
     names = []
     for f in sorted(SQL.glob("*_GRE_*.sql")):
         names += re.findall(r" AS (GRE_\w+)\b", f.read_text().split("\nFROM ")[0])
-    assert len(names) == 64
+    assert len(names) == 61
     assert len(names) == len(set(n.upper() for n in names))
 
 
@@ -257,7 +257,7 @@ def test_every_sheet_dashboard_and_window_carries_the_id_tableau_tracks_it_by():
     ids = {}
     for e in list(root.find("worksheets")) + list(root.find("dashboards")):
         ids[e.get("name")] = e.find("simple-id").get("uuid")
-    assert len(set(ids.values())) == len(ids) == 44
+    assert len(set(ids.values())) == len(ids) == 45
     for w in root.find("windows"):
         assert w.find("simple-id").get("uuid") == ids[w.get("name")], w.get("name")
 
@@ -662,16 +662,20 @@ def _filters(sheet):
     return {f.get("column").split(":")[1]: f for f in sheet.iter("filter")}
 
 
+def _opens_on(run_type_field):
+    return '"DLY"' if run_type_field.startswith("GRE_") else '"WKLY"'
+
+
 def test_every_count_and_trend_opens_on_one_run_type():
     sheets = {w.get("name"): w for w in _root().find("worksheets")}
     for rt, (start, names) in SECTIONS.items():
         for n in names:
             f = _filters(sheets[n])
-            assert f[rt][0].get("function") == "member" and f[rt][0].get("member") == '"WKLY"', n
+            assert f[rt][0].get("function") == "member" and f[rt][0].get("member") == _opens_on(rt), n
             assert f[start][0].get("member") == '"Latest"', n
             assert BATCHES[rt][1] in f, n
     for n, (rt, _) in TRENDS.items():
-        assert _filters(sheets[n])[rt][0].get("member") == '"WKLY"', n
+        assert _filters(sheets[n])[rt][0].get("member") == _opens_on(rt), n
 
 
 def test_latest_is_one_batch_of_each_run_type():
@@ -814,20 +818,24 @@ def test_late_decisions_allow_fourteen_more_days_for_an_extension_except_part_b(
     assert rest.count("(IF [UNIVERSE_SAMPLE_TIMEFRAME_EXT_IND] = 'Y' THEN 14 ELSE 0 END)") == 2
 
 
-def test_a_corrected_exception_is_one_whose_rule_ran_on_the_batch_again():
+def test_severity_trends_cover_daily_weekly_and_monthly_runs():
+    sheets = {w.get("name"): w for w in _root().find("worksheets")}
+    color = "[federated.odag1_sampling].[none:GRE_EXCEPTION_SEVERITY:nk]"
+    for n, lead in (("Severity trends", "GRE_EXCEPTION_SEVERITY"), ("Severity trends by run type", "GRE_EXCEPTION_RPT_RUN_TY")):
+        w = sheets[n]
+        rows = w.find("table/rows").text
+        assert rows.startswith(f"([federated.odag1_sampling].[none:{lead}:nk] / (")
+        assert "[sum:GRE_EXCEPTION_CNT:qk]" in rows and "[usr:Calculation_063:qk]" in rows
+        assert w.find("table/panes/pane/encodings/color").get("column") == color
+        assert _filters(w)["Calculation_040"][0].get("member") == "true"
+    assert _filters(sheets["Severity trends"])["GRE_EXCEPTION_RPT_RUN_TY"][0].get("member") == '"DLY"'
+    assert "GRE_EXCEPTION_RPT_RUN_TY" not in _filters(sheets["Severity trends by run type"])
+
+
+def test_the_dashboard_shows_current_exceptions_only():
     gre = _sql("13_GRE_exceptions.sql")
-    assert "WHERE (gre_exception.etl_is_curr_ind = 'Y' OR checked_again.Cg_Rule_ID IS NOT NULL)" in gre
-    assert "IN ('PASS', 'WARN', 'FAIL')" in gre and "gre_result.active_ind = 'Y'" in gre
-
-
-def test_only_found_and_corrected_shows_corrected_exceptions():
-    for w in _root().find("worksheets"):
-        uses = any(c.get("name").startswith("[GRE_EXCEPTION_") for c in w.iter("column") if c.get("name"))
-        opens = [f for f in w.iter("filter") if f.get("column").endswith("[none:GRE_EXCEPTION_STATUS:nk]")]
-        if uses and w.get("name") != "Found and corrected":
-            assert len(opens) == 1 and opens[0][0].get("member") == '"Open"', w.get("name")
-        else:
-            assert not opens, w.get("name")
+    assert "WHERE gre_exception.etl_is_curr_ind = 'Y' AND" in gre
+    assert "orrected" not in TWB.read_text() and "orrected" not in gre
 
 
 def test_a_rule_that_blocks_the_cms_submission_makes_the_record_high_risk():
