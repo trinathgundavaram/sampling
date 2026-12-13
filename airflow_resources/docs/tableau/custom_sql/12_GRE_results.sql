@@ -14,21 +14,43 @@ SELECT
     gre_result.error_message AS GRE_RESULT_ERROR_MESSAGE,
     COALESCE(report_period.Rc_Run_Ty, 'No run type') AS GRE_RESULT_RPT_RUN_TY,
     report_period.Rc_End_Dt AS GRE_RESULT_RPT_END_DT,
-    CAST(report_period.Rc_Run_Ty || ' ' || CAST(CAST(report_period.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(report_period.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS GRE_RESULT_RPT_PERIOD
+    CAST(report_period.Rc_Run_Ty || ' ' || CAST(CAST(report_period.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(report_period.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS GRE_RESULT_RPT_PERIOD,
+    COALESCE(report_period.Rc_Run_Ty_Label, '4 No run type') AS GRE_RESULT_RUN_TY_LABEL,
+    gre_run.Run_Started_Dtts AS GRE_RESULT_RUN_STARTED_DTTS
 FROM HSABC_V.gre_results gre_result
 LEFT JOIN HSABC_V.gre_rules gre_rule
     ON gre_rule.rule_id = gre_result.rule_id
     AND gre_rule.act_ind = 1
 LEFT JOIN (
     SELECT
-        TRIM(Btch_ID) AS Rc_Btch_ID,
-        MAX(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c'))) AS Rc_Run_Ty,
-        MIN(Rpt_Start_Dt_Key) AS Rc_Start_Dt,
-        MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
-    FROM HSLABBOSS.GOVT_RGLTRY_RequestControl
-    WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
-        AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+        run_id AS Run_ID,
+        MAX(started_at) AS Run_Started_Dtts
+    FROM HSABC_V.gre_rule_audit
     GROUP BY 1
+) gre_run
+    ON gre_run.Run_ID = gre_result.run_id
+LEFT JOIN (
+    SELECT
+        batch_run_type.Rc_Btch_ID,
+        batch_run_type.Rc_Run_Ty,
+        batch_run_type.Rc_Start_Dt,
+        batch_run_type.Rc_End_Dt,
+        CASE INDEX('DLY WKLY MNTH', batch_run_type.Rc_Run_Ty) WHEN 1 THEN '1 ' WHEN 5 THEN '2 ' WHEN 10 THEN '3 ' ELSE '4 ' END || batch_run_type.Rc_Run_Ty AS Rc_Run_Ty_Label
+    FROM (
+        SELECT
+            TRIM(Btch_ID) AS Rc_Btch_ID,
+            UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Rc_Run_Ty,
+            MIN(Rpt_Start_Dt_Key) AS Rc_Start_Dt,
+            MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
+        FROM HSLABBOSS.GOVT_RGLTRY_RequestControl
+        WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
+            AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+        GROUP BY 1, 2
+    ) batch_run_type
+    QUALIFY ROW_NUMBER() OVER (
+        PARTITION BY batch_run_type.Rc_Btch_ID
+        ORDER BY CASE INDEX('DLY WKLY MNTH', batch_run_type.Rc_Run_Ty) WHEN 1 THEN 1 WHEN 5 THEN 2 WHEN 10 THEN 3 ELSE 4 END, batch_run_type.Rc_Run_Ty
+    ) = 1
 ) report_period
     ON report_period.Rc_Btch_ID = TRIM(gre_result.run_key)
 WHERE gre_result.active_ind = 'Y'
