@@ -153,9 +153,9 @@ def test_the_workbook_has_every_sheet_dashboard_parameter_and_calculation():
     _, ds = _tables()
     calcs = [c for c in ds.findall("column") if c.find("calculation") is not None]
     sheets = [w.get("name") for w in root.find("worksheets")]
-    assert len(params.findall("column")) == 10
-    assert len(calcs) == 57
-    assert len(sheets) == 35
+    assert len(params.findall("column")) == 8
+    assert len(calcs) == 70
+    assert len(sheets) == 39
     assert [d.get("name") for d in root.find("dashboards")] == [
         "0 Start here", "1 Overview", "2 Universe data", "3 Universe risks and errors", "4 Weekly sample",
         "5 Sample metrics and CPT trends", "6 Operations and configuration", "7 Rule exceptions"]
@@ -300,7 +300,7 @@ def test_every_sheet_dashboard_and_window_carries_the_id_tableau_tracks_it_by():
     ids = {}
     for e in list(root.find("worksheets")) + list(root.find("dashboards")):
         ids[e.get("name")] = e.find("simple-id").get("uuid")
-    assert len(set(ids.values())) == len(ids) == 43
+    assert len(set(ids.values())) == len(ids) == 47
     for w in root.find("windows"):
         assert w.find("simple-id").get("uuid") == ids[w.get("name")], w.get("name")
 
@@ -455,7 +455,7 @@ def test_gre_sheets_filter_by_the_exceptions_batch_run_type_and_report_period():
         assert "GRE_EXCEPTION_BATCH" not in text and "GRE_EXCEPTION_FLAG" not in text, w.get("name")
         if w.get("name") in want:
             assert f"[none:{want[w.get('name')]}:nk]" in text, w.get("name")
-            assert "UNIVERSE_ODAG1_" not in text, w.get("name")
+            assert w.get("name") == "Risk KPIs" or "UNIVERSE_ODAG1_" not in text, w.get("name")
     dash = next(d for d in root.find("dashboards") if d.get("name") == "3 Universe risks and errors")
     params = {z.get("param") for z in dash.iter("zone")}
     assert "[federated.odag1_sampling].[none:Calculation_066:nk]" in params
@@ -487,12 +487,17 @@ def test_text_is_compared_with_case_spacing_and_punctuation_ignored():
     assert "'DRUGSBIOLOGICSPARTB'" in _sql("01_Universe.sql")
 
 
-def test_slices_group_text_values_written_different_ways_together():
-    root = _root()
-    for c in root.iter("column"):
-        if c.get("caption") in ("Slice 1", "Slice 2"):
-            f = c.find("calculation").get("formula")
-            assert "STR([UNIVERSE_ODAG1_FDR_NM]), ' *- *', ' - ')" in f
+def test_odag1_rows_are_classified_the_same_way_as_the_sampling_universe():
+    flat = lambda t: re.sub(r"\s+", " ", t)
+    universe, odag1 = flat(_sql("01_Universe.sql")), flat(_sql("16_ODAG1_data.sql"))
+    for name, column in (("Determination", "DETERMINATION"), ("Processing", "PROCESSING"),
+                         ("Functional_Area", "SERVICE_AREA"), ("Network", "NETWORK")):
+        rule = universe[:universe.index(f" END AS {name}")]
+        starts = [m.start() for m in re.finditer(r"CASE (?:WHEN|UPPER\(TRIM)", rule)]
+        rule = next(rule[i:] for i in reversed(starts) if " END AS " not in rule[i:] and rule[i - 2:i] == ", ")
+        rule = rule.replace("odag1_request_type.Request_Type", "odag1.Issue_Request_Type")
+        rule = rule.replace("odag1_request_type.Type_Detail", "odag1.Issue_Type_Detail").replace("odag1_request_type.", "odag1.")
+        assert f"{rule} END AS UNIVERSE_ODAG1_{column}" in odag1, name
 
 
 def test_no_query_is_limited_to_one_run_type():
@@ -503,17 +508,19 @@ def test_no_query_is_limited_to_one_run_type():
 
 
 SECTIONS = {
-    "Calculation_065": ("Calculation_042", ["Universe KPIs", "Universe pulls", "Slice and dice", "Every universe row"]),
-    "UNIVERSE_SAMPLE_RUN_TY": ("Calculation_070", ["Universe funnel", "Universe by area", "Top CPT codes", "Engine checks"]),
-    "Calculation_066": ("Calculation_043", ["Risk KPIs", "Results by type", "Risk and error list", "Rule exceptions"]),
+    "Calculation_065": ("Calculation_042", ["Universe KPIs", "Authorization KPIs", "Determination by request type", "Days to decision",
+                                              "Every universe row"]),
+    "UNIVERSE_SAMPLE_RUN_TY": ("Calculation_070", ["Universe funnel", "Universe by area", "Top CPT codes", "Engine checks",
+                                                     "Sample vs universe"]),
+    "Calculation_066": ("Calculation_043", ["Risk KPIs", "Results by type", "Risk and error list", "Rule exceptions",
+                                              "Exceptions by service type"]),
     "Calculation_067": ("Calculation_057", ["GRE results by rule"]),
-    "SAMPLE_RPT_RUN_TY": ("Calculation_044", ["Sample KPIs", "Sample mix", "Case list"]),
+    "SAMPLE_RPT_RUN_TY": ("Calculation_044", ["Sample KPIs", "Sample mix", "Case list", "Exceptions on sampled cases"]),
     "SAMPLING_RUN_FIGURE_RPT_RUN_TY": ("Calculation_045", ["Targets and caps"]),
     "SAMPLING_RUN_RPT_RUN_TY": ("Calculation_046", ["Run log"]),
     "REQUEST_BATCH_RPT_RUN_TY": ("Calculation_047", ["Batches"]),
 }
 TRENDS = {"Universe trends": ("UNIVERSE_SAMPLE_RUN_TY", "Calculation_048"), "CPT trends": ("UNIVERSE_SAMPLE_RUN_TY", "Calculation_048"),
-          "Engine check trends": ("UNIVERSE_SAMPLE_RUN_TY", "Calculation_048"),
           "Risk trends": ("Calculation_066", "Calculation_040"),
           "Sample trends": ("SAMPLE_RPT_RUN_TY", "Calculation_049"), "Run trends": ("SAMPLING_RUN_RPT_RUN_TY", "Calculation_050")}
 
@@ -757,7 +764,9 @@ def test_run_type_and_report_dates_are_single_value_drop_downs():
 def test_numbers_are_split_by_the_run_they_belong_to():
     rows = {w.get("name"): w.find("table/rows").text for w in _root().find("worksheets")}
     for n, f in (("Universe KPIs", "UNIVERSE_ODAG1_BTCH_ID"), ("Risk KPIs", "GRE_EXCEPTION_RUN_KEY"),
-                 ("Sample KPIs", "SAMPLE_SMPL_RUN_KEY"), ("Slice and dice", "UNIVERSE_ODAG1_RUN_TY"),
+                 ("Sample KPIs", "SAMPLE_SMPL_RUN_KEY"), ("Authorization KPIs", "UNIVERSE_ODAG1_BTCH_ID"),
+                 ("Determination by request type", "UNIVERSE_ODAG1_RUN_TY"), ("Days to decision", "UNIVERSE_ODAG1_RUN_TY"),
+                 ("Exceptions by service type", "GRE_EXCEPTION_RPT_RUN_TY"),
                  ("Universe funnel", "UNIVERSE_SAMPLE_RUN_TY"), ("Top CPT codes", "UNIVERSE_SAMPLE_RUN_TY"),
                  ("Results by type", "GRE_EXCEPTION_RPT_RUN_TY"), ("GRE results by rule", "GRE_RESULT_RPT_RUN_TY"),
                  ("Targets and caps", "SAMPLING_RUN_FIGURE_RPT_RUN_TY")):
@@ -876,17 +885,13 @@ def test_late_decisions_allow_fourteen_more_days_for_an_extension_except_part_b(
 
 
 def test_severity_trends_cover_daily_weekly_and_monthly_runs():
-    sheets = {w.get("name"): w for w in _root().find("worksheets")}
-    color = "[federated.odag1_sampling].[none:GRE_EXCEPTION_SEVERITY:nk]"
-    for n, lead in (("Severity trends", "GRE_EXCEPTION_SEVERITY"), ("Severity trends by run type", "GRE_EXCEPTION_RPT_RUN_TY")):
-        w = sheets[n]
-        rows = w.find("table/rows").text
-        assert rows.startswith(f"([federated.odag1_sampling].[none:{lead}:nk] / (")
-        assert "[sum:GRE_EXCEPTION_CNT:qk]" in rows and "[usr:Calculation_063:qk]" in rows
-        assert w.find("table/panes/pane/encodings/color").get("column") == color
-        assert _filters(w)["Calculation_040"][0].get("member") == "true"
-    assert _filters(sheets["Severity trends"])["Calculation_066"][0].get("member") == f'"{DEFAULT_PICK}"'
-    assert not {"GRE_EXCEPTION_RPT_RUN_TY", "Calculation_066"} & set(_filters(sheets["Severity trends by run type"]))
+    w = {w.get("name"): w for w in _root().find("worksheets")}["Severity trends by run type"]
+    rows = w.find("table/rows").text
+    assert rows.startswith("([federated.odag1_sampling].[none:GRE_EXCEPTION_RPT_RUN_TY:nk] / (")
+    assert "[sum:GRE_EXCEPTION_CNT:qk]" in rows and "[usr:Calculation_063:qk]" in rows
+    assert w.find("table/panes/pane/encodings/color").get("column") == "[federated.odag1_sampling].[none:GRE_EXCEPTION_SEVERITY:nk]"
+    assert _filters(w)["Calculation_040"][0].get("member") == "true"
+    assert not {"GRE_EXCEPTION_RPT_RUN_TY", "Calculation_066"} & set(_filters(w))
 
 
 def test_the_dashboard_shows_current_exceptions_only():
@@ -934,3 +939,106 @@ def test_shared_filters_hold_the_same_field_and_pick_everywhere():
                 groups.setdefault(f.get("filter-group"), set()).add((f.get("column"), picked))
     for g, uses in groups.items():
         assert len(uses) == 1, (g, uses)
+
+
+def _sheet(name):
+    return next(w for w in _root().find("worksheets") if w.get("name") == name)
+
+
+def _on_dashboard(name):
+    dash = next(d for d in _root().find("dashboards") if d.get("name") == name)
+    return {z.get("name") for z in dash.iter("zone")}, {z.get("param") for z in dash.iter("zone")}
+
+
+def test_exceptions_over_the_alert_threshold_are_flagged_on_the_exception_trends():
+    assert _calcs()["Aberration (Exceptions)"] == (
+        "IF ABS([Calculation_063]) > [Parameters].[Parameter 1] THEN 'Over threshold' ELSE 'Within threshold' END")
+    for n in ("Risk trends", "Severity trends by run type"):
+        pane = next(p for p in _sheet(n).iter("pane") if (p.get("y-axis-name") or "").endswith("[usr:Calculation_063:qk]"))
+        assert pane.find("encodings/color").get("column").endswith("[usr:Calculation_079:nk]"), n
+    assert "[Parameters].[Parameter 1]" in _on_dashboard("3 Universe risks and errors")[1]
+
+
+def test_panes_with_their_own_marks_point_at_the_right_axis():
+    for w in _root().find("worksheets"):
+        axes = re.findall(r"\.\[((?:sum|usr|avg|cnt|ctd|min|max):\w+:qk)\]", w.find("table/rows").text or "")
+        for p in w.iter("pane"):
+            if p.get("y-axis-name"):
+                assert axes[int(p.get("id")) - 1] in p.get("y-axis-name"), (w.get("name"), p.get("id"))
+
+
+def test_the_exception_rate_counts_every_record_of_the_batch():
+    f = _calcs()["Exception rate"]
+    assert f == ("COUNTD([GRE_EXCEPTION_RECORD_KEY]) / "
+                 "MAX({ FIXED [UNIVERSE_ODAG1_BTCH_ID] : COUNTD([UNIVERSE_ODAG1_RECORD_KEY]) })")
+    assert "usr:Calculation_078:qk" in ET.tostring(_sheet("Risk KPIs"), encoding="unicode")
+
+
+def test_late_decisions_on_the_universe_page_come_from_the_gre_rules():
+    assert _calcs()["Late (GRE timeliness rules)"] == (
+        "COUNTD(IF CONTAINS(UPPER([GRE_EXCEPTION_SEVERITY]), 'TIMELI') THEN [GRE_EXCEPTION_RECORD_KEY] END)")
+    text = ET.tostring(_sheet("Days to decision"), encoding="unicode")
+    assert "Calculation_085" in text and "Calculation_009" not in text
+
+
+def test_the_pulls_list_shows_every_batch_of_the_run_type():
+    fields = set(_filters(_sheet("Universe pulls"))) - {"Measure Names]"}
+    assert fields == {"Calculation_065"}
+
+
+def test_the_case_list_shows_risk_and_keeps_cases_without_exceptions():
+    w = _sheet("Case list")
+    rows = w.find("table/rows").text
+    assert "Calculation_081" in rows and "STRATUM_PATH" not in rows
+    text = ET.tostring(w, encoding="unicode")
+    assert "DESIGN_WEIGHT" not in text
+    shown = {e.get("column").split("].", 1)[1] for e in w.find("table/panes/pane/encodings")}
+    assert {"[usr:Calculation_082:qk]", "[sum:SAMPLE_CASE_CNT:qk]", "[none:Calculation_027:nk]"} <= shown
+    assert w.find("table/view/sort").get("column").endswith("[none:SAMPLE_SMPL_ORDER_NBR:ok]")
+
+
+def test_sample_and_issue_rows_join_within_their_own_batch():
+    _, ds = _tables()
+    graph = next(e for e in ds if e.tag.endswith("object-graph"))
+    pairs = {(e[0].get("op"), e[1].get("op")) for e in graph.iter("expression") if e.get("op") == "="}
+    assert ("[UNIVERSE_SAMPLE_BTCH_ID]", "[SAMPLE_SMPL_RUN_KEY]") in pairs
+    assert ("[UNIVERSE_SAMPLE_BTCH_ID]", "[UNIVERSE_SAMPLE_ISSUE_BTCH_ID]") in pairs
+
+
+def test_top_failing_rules_are_ranked_within_the_run_type():
+    w = _sheet("Top failing rules by period")
+    f = _filters(w)
+    assert f["Calculation_066"].get("context") == f["Calculation_040"].get("context") == "true"
+    assert f["GRE_EXCEPTION_RULE_NM"][0].get("count") == "15"
+
+
+def test_dashboard_items_do_not_overlap_or_leave_the_page():
+    for d in _root().find("dashboards"):
+        boxes = [(z.get("name") or z.get("param") or z.get("id"), *(int(z.get(k)) for k in "xywh"))
+                 for z in d.iter("zone") if z.get("type") != "layout-basic"]
+        for n, x, y, w, h in boxes:
+            assert x + w <= 100000 and y + h <= 100000, (d.get("name"), n)
+        for i, (n, x, y, w, h) in enumerate(boxes):
+            for m, a, b, c, e in boxes[i + 1:]:
+                inside = min(x + w, a + c) - max(x, a), min(y + h, b + e) - max(y, b)
+                assert min(inside) <= 100, (d.get("name"), n, m)
+
+
+def test_the_guides_place_every_dashboard_item_where_the_workbook_does():
+    for g in ("BUILD_COMPLETE_WORKBOOK.md", "BUILD_FROM_SCRATCH.md"):
+        text = (DOCS / g).read_text()
+        for d in _root().find("dashboards"):
+            height = int(d.find("size").get("maxheight"))
+            for z in d.iter("zone"):
+                if z.get("name") and z.get("type") is None:
+                    x, w = (int(z.get(k)) * 0.016 for k in "xw")
+                    y, h = (int(z.get(k)) * height / 100000 for k in "yh")
+                    rows = re.findall(rf"\| Sheet \*\*{re.escape(z.get('name'))}\*\* \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|", text)
+                    assert any(all(abs(int(v) - e) <= 1 for v, e in zip(r, (x, y, w, h))) for r in rows), (g, d.get("name"), z.get("name"))
+
+
+def test_the_guides_have_a_section_for_every_sheet():
+    names = [w.get("name") for w in _root().find("worksheets")]
+    complete = re.findall(r"(?m)^#### 5\.\d+ (.+)$", (DOCS / "BUILD_COMPLETE_WORKBOOK.md").read_text())
+    scratch = re.findall(r"(?m)^#### Sheet: (.+)$", (DOCS / "BUILD_FROM_SCRATCH.md").read_text())
+    assert sorted(complete) == sorted(scratch) == sorted(names)

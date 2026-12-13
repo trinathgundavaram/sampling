@@ -51,8 +51,49 @@ SELECT
     report_period.Rc_Req_Dt AS UNIVERSE_ODAG1_REQ_DT,
     CAST(report_period.Rc_Run_Ty || ' ' || CAST(CAST(report_period.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(report_period.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS UNIVERSE_ODAG1_RPT_PERIOD,
     'AUTHZN_ID=' || REGEXP_REPLACE(TRIM(CAST(odag1.AUTHZN_ID AS VARCHAR(100))), '[.]0*$', '', 1, 0, 'c') || '|AUTHZN_REVSN_NUM=' || REGEXP_REPLACE(TRIM(CAST(odag1.AUTHZN_REVSN_NUM AS VARCHAR(100))), '[.]0*$', '', 1, 0, 'c') AS UNIVERSE_ODAG1_RECORD_KEY,
-    CASE INDEX('DLY WKLY MNTH', UPPER(REGEXP_REPLACE(odag1.RUN_TY, '[^A-Za-z0-9]', '', 1, 0, 'c'))) WHEN 1 THEN '1 ' WHEN 5 THEN '2 ' WHEN 10 THEN '3 ' ELSE '4 ' END || UPPER(REGEXP_REPLACE(odag1.RUN_TY, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS UNIVERSE_ODAG1_RUN_TY_LABEL
-FROM HSLABBOSS.SDO_GOVT_RGLTRY_CLNCL_AUD_UM_AUTHZN_ODAG1 odag1
+    CASE INDEX('DLY WKLY MNTH', UPPER(REGEXP_REPLACE(odag1.RUN_TY, '[^A-Za-z0-9]', '', 1, 0, 'c'))) WHEN 1 THEN '1 ' WHEN 5 THEN '2 ' WHEN 10 THEN '3 ' ELSE '4 ' END || UPPER(REGEXP_REPLACE(odag1.RUN_TY, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS UNIVERSE_ODAG1_RUN_TY_LABEL,
+    CASE
+        WHEN UPPER(REGEXP_REPLACE(odag1.AUTHZN_REQ_DETRMTN_TY, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'APPROVED' THEN 'Approved'
+        WHEN UPPER(REGEXP_REPLACE(odag1.AUTHZN_REQ_DETRMTN_TY, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'DENIED' THEN 'Denied'
+        WHEN UPPER(REGEXP_REPLACE(odag1.AUTHZN_REQ_DETRMTN_TY, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'DISMISSED' THEN 'Dismissed'
+        WHEN COALESCE(TRIM(odag1.AUTHZN_REQ_DETRMTN_TY), '') = '' THEN 'Missing'
+        ELSE 'Other'
+    END AS UNIVERSE_ODAG1_DETERMINATION,
+    CASE UPPER(TRIM(odag1.AUTHZN_REQ_STD_OR_EXPDT_IND))
+        WHEN 'E' THEN 'Expedited'
+        WHEN 'S' THEN 'Standard'
+        ELSE 'Unknown'
+    END AS UNIVERSE_ODAG1_PROCESSING,
+    CASE
+        WHEN UPPER(REGEXP_REPLACE(odag1.Issue_Request_Type, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'DRUGSBIOLOGICSPARTB' THEN 'Part B'
+        ELSE CASE UPPER(TRIM(odag1.AUTHZN_REQ_STD_OR_EXPDT_IND)) WHEN 'E' THEN 'Expedited' WHEN 'S' THEN 'Standard' ELSE 'Unknown' END
+    END AS UNIVERSE_ODAG1_REQUEST_TYPE,
+    CASE
+        WHEN UPPER(REGEXP_REPLACE(odag1.AUTHZN_STAT_RSN, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'CONCURRENTREVIEW' THEN 'Concurrent Review'
+        WHEN UPPER(REGEXP_REPLACE(odag1.Issue_Request_Type, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'DRUGSBIOLOGICSPARTB' THEN 'Part B'
+        WHEN UPPER(REGEXP_REPLACE(odag1.Issue_Request_Type, '[^A-Za-z0-9]', '', 1, 0, 'c')) LIKE 'BEHAVIORALHEALTH%' OR (UPPER(REGEXP_REPLACE(odag1.Issue_Request_Type, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'OUTPATIENT' AND UPPER(REGEXP_REPLACE(odag1.Issue_Type_Detail, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'BEHAVIORALHEALTH') THEN 'BH'
+        WHEN UPPER(REGEXP_REPLACE(odag1.Issue_Request_Type, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'OUTPATIENT' AND UPPER(REGEXP_REPLACE(odag1.Issue_Type_Detail, '[^A-Za-z0-9]', '', 1, 0, 'c')) LIKE 'DURABLEMEDICALEQUIPMENT%' THEN 'DME'
+        WHEN UPPER(REGEXP_REPLACE(odag1.Issue_Request_Type, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'OUTPATIENT' AND UPPER(REGEXP_REPLACE(odag1.Issue_Type_Detail, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'HOMEHEALTHSERVICES' THEN 'HHC'
+        WHEN UPPER(REGEXP_REPLACE(odag1.Issue_Request_Type, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'INPATIENT' AND (UPPER(REGEXP_REPLACE(odag1.Issue_Type_Detail, '[^A-Za-z0-9]', '', 1, 0, 'c')) IN ('REHAB', 'LTAC') OR UPPER(REGEXP_REPLACE(odag1.Issue_Type_Detail, '[^A-Za-z0-9]', '', 1, 0, 'c')) LIKE 'SNF%') THEN 'IP PAC'
+        WHEN UPPER(REGEXP_REPLACE(odag1.Issue_Request_Type, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'OUTPATIENT' THEN 'OP Medical'
+        WHEN UPPER(REGEXP_REPLACE(odag1.Issue_Request_Type, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'INPATIENT' THEN 'IP Medical'
+        ELSE 'OTHER'
+    END AS UNIVERSE_ODAG1_SERVICE_AREA,
+    CASE
+        WHEN UPPER(REGEXP_REPLACE(odag1.SVC_PROV_TY, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'NONPAR' THEN 'Out of network'
+        WHEN UPPER(REGEXP_REPLACE(odag1.SVC_PROV_TY, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'PAR' THEN 'In network'
+        ELSE 'Unknown'
+    END AS UNIVERSE_ODAG1_NETWORK,
+    TRYCAST(OREPLACE(TRIM(odag1.DETRMTN_NOTFTN_DT), '/', '-') AS DATE) - TRYCAST(OREPLACE(TRIM(odag1.AUTHZN_REQ_DT), '/', '-') AS DATE) AS UNIVERSE_ODAG1_DECISION_DAYS
+FROM (
+    SELECT
+        odag1_source.*,
+        TRIM(STRTOK(NULLIF(TRIM(odag1_source.ISS_DESC), ''), ',', 1)) AS Issue_Request_Type,
+        TRIM(STRTOK(NULLIF(TRIM(odag1_source.ISS_DESC), ''), ',', 2)) AS Issue_Type_Detail
+    FROM HSLABBOSS.SDO_GOVT_RGLTRY_CLNCL_AUD_UM_AUTHZN_ODAG1 odag1_source
+    WHERE UPPER(TRIM(odag1_source.ETL_IS_CURR_IND)) = 'Y'
+        AND UPPER(TRIM(odag1_source.ETL_IS_DEL_IND)) = 'N'
+) odag1
 LEFT JOIN (
     SELECT
         TRIM(Btch_ID) AS Rc_Btch_ID,
@@ -68,5 +109,3 @@ LEFT JOIN (
 ) report_period
     ON report_period.Rc_Btch_ID = TRIM(odag1.BTCH_ID)
     AND report_period.Rc_Run_Ty = UPPER(REGEXP_REPLACE(odag1.RUN_TY, '[^A-Za-z0-9]', '', 1, 0, 'c'))
-WHERE UPPER(TRIM(odag1.ETL_IS_CURR_IND)) = 'Y'
-    AND UPPER(TRIM(odag1.ETL_IS_DEL_IND)) = 'N'
