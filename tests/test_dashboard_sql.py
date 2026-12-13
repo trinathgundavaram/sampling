@@ -112,8 +112,8 @@ def test_the_workbook_has_every_sheet_dashboard_parameter_and_calculation():
     _, ds = _tables()
     calcs = [c for c in ds.findall("column") if c.find("calculation") is not None]
     sheets = [w.get("name") for w in root.find("worksheets")]
-    assert len(params.findall("column")) == 9
-    assert len(calcs) == 44
+    assert len(params.findall("column")) == 10
+    assert len(calcs) == 50
     assert len(sheets) == 33
     assert [d.get("name") for d in root.find("dashboards")] == [
         "0 Start here", "1 Overview", "2 Universe data", "3 Universe risks and errors", "4 Weekly sample",
@@ -744,3 +744,64 @@ def test_no_calculation_takes_a_date_across_run_types():
     for c in ds.findall("column"):
         f = c.find("calculation")
         assert f is None or not re.search(r"\{ *(FIXED *:|MAX)", f.get("formula")), c.get("caption")
+
+
+def _calcs():
+    _, ds = _tables()
+    return {c.get("caption"): c.find("calculation").get("formula") for c in ds.findall("column")
+            if c.find("calculation") is not None}
+
+
+def test_every_measure_names_sheet_says_which_measures_it_shows():
+    for w in _root().find("worksheets"):
+        if ":Measure Names]" in (w.find("table/cols").text or ""):
+            f = [x for x in w.iter("filter") if x.get("column").endswith("[:Measure Names]")]
+            assert f, w.get("name")
+            names = {i.get("name") for i in w.iter("column-instance")}
+            for g in f[0].iter("groupfilter"):
+                if g.get("member"):
+                    assert g.get("member").split("].", 1)[1].strip('"') in names, (w.get("name"), g.get("member"))
+
+
+def test_record_sheets_show_every_odag1_column():
+    cols = re.findall(r" AS (UNIVERSE_ODAG1_\w+)", _sql("16_ODAG1_data.sql"))
+    cols = cols[:cols.index("UNIVERSE_ODAG1_SRC_DATA_KEY_TXT")]
+    assert len(cols) == 29
+    rows = {w.get("name"): w.find("table/rows").text for w in _root().find("worksheets")}
+    for n in ("Every universe row", "ODAG1 record", "Rule exceptions"):
+        assert not [c for c in cols if f"[none:{c}:" not in rows[n]], n
+
+
+def test_trends_can_be_read_by_period_month_quarter_or_year():
+    root = _root()
+    params = next(d for d in root.iter("datasource") if d.get("name") == "Parameters")
+    trend_by = next(c for c in params if c.get("caption") == "Trend by")
+    assert [m.get("value").strip('"') for m in trend_by.iter("member")] == ["Report period", "Month", "Quarter", "Year"]
+    calcs = _calcs()
+    for k in ("ODAG1", "Exceptions", "Sample", "Runs"):
+        assert all(f"DATETRUNC('{p}'" in calcs[f"Trend date ({k})"] for p in ("month", "quarter", "year")), k
+    sheets = {w.get("name"): w.find("table/cols").text for w in root.find("worksheets")}
+    for n in TRENDS:
+        assert re.search(r"tdy:Calculation_0(59|60|61|62):qk", sheets[n]), n
+    for d in root.find("dashboards"):
+        zones = list(d.iter("zone"))
+        if {z.get("name") for z in zones} & set(TRENDS):
+            assert "[Parameters].[Parameter 15]" in {z.get("param") for z in zones}, d.get("name")
+
+
+def test_a_rerun_period_counts_once_in_the_trends():
+    for k, f in _calcs().items():
+        if k.startswith("Scheduled run type ("):
+            assert re.search(r"AND \[(\w+)\] = \{ FIXED \[\w+_RUN_TY\], \[\w+_PERIOD\] : MAX\(\[\1\]\) \}$", f), k
+
+
+def test_weekly_measures_apply_to_weekly_runs_only():
+    calcs = _calcs()
+    assert calcs["Selected vs target"].startswith("IF MIN([SAMPLE_RPT_RUN_TY]) = 'WKLY'")
+    assert calcs["Delivery"].startswith("IF [SAMPLING_RUN_RPT_RUN_TY] <> 'WKLY' THEN 'No deadline'")
+
+
+def test_results_about_the_decision_make_a_record_high_risk():
+    calcs = _calcs()
+    assert "'DECISION'" in calcs["Decision results (record)"] and "'DETERMINATION'" in calcs["Decision results (record)"]
+    assert "[Calculation_064] >= 1" in calcs["Record risk"]
