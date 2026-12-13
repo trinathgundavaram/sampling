@@ -67,6 +67,40 @@ def test_retention_is_its_own_data_source_with_no_link():
     assert [d.get("name") for d in sheet.find("table/view/datasources")] == ["federated.odag1_retention"]
 
 
+def test_retention_counts_rows_per_run_type_and_batch_grouped_by_year():
+    sql = _sql("10_Retention.sql")
+    assert sql.count("AS Run_Ty, TRIM(") == 6 and sql.count("GROUP BY 1, 2, 3") == 6
+    assert "SamplingRefinement" not in sql
+    assert "ON report_period.Rc_Btch_ID = retention_rows.Btch_ID AND report_period.Rc_Run_Ty = retention_rows.Run_Ty" in sql
+    root = _root()
+    sheet = next(w for w in root.find("worksheets") if w.get("name") == "Retention")
+    assert re.findall(r"RETENTION_\w+", sheet.find("table/rows").text) == [
+        "RETENTION_RUN_TY", "RETENTION_DATA_YEAR", "RETENTION_RPT_START_DT", "RETENTION_RPT_END_DT", "RETENTION_BTCH_ID"]
+    run_type = "[federated.odag1_retention].[none:RETENTION_RUN_TY:nk]"
+    picked = next(f for f in sheet.iter("filter") if f.get("column") == run_type)
+    assert [g.get("member") for g in picked.iter("groupfilter")] == ['"WKLY"']
+    dash = next(d for d in root.find("dashboards") if d.get("name").startswith("6 "))
+    assert run_type in [z.get("param") for z in dash.iter("zone") if z.get("type") == "filter"]
+
+
+def test_gre_runs_gre_errors_and_revalidations_show_one_run_type():
+    root = _root()
+    sheets = {w.get("name"): w for w in root.find("worksheets")}
+    cards = {d.get("name")[0]: {(z.get("name"), z.get("param")) for z in d.iter("zone") if z.get("type") == "filter"}
+             for d in root.find("dashboards")}
+    for sheet, field, picked, dash in (("GRE run log", "GRE_RUN_RPT_RUN_TY", "DLY", "3"),
+                                       ("GRE errors", "GRE_RULE_ERROR_RPT_RUN_TY", "DLY", "3"),
+                                       ("Revalidation", "SAMPLING_REVALIDATION_RUN_TY", "WKLY", "6")):
+        pill = f"[federated.odag1_sampling].[none:{field}:nk]"
+        rows = sheets[sheet].find("table/rows").text
+        assert rows.startswith(f"({pill} / ") and "RUN_KEY:nk]" in rows, sheet
+        chosen = next(f for f in sheets[sheet].iter("filter") if f.get("column") == pill)
+        assert [g.get("member") for g in chosen.iter("groupfilter")] == [f'"{picked}"'], sheet
+        assert (sheet, pill) in cards[dash], sheet
+    for name in ("14_GRE_rule_audit.sql", "15_GRE_rule_errors.sql"):
+        assert "COALESCE(report_period.Rc_Run_Ty, 'No run type')" in _sql(name) and "GROUP BY 1)" in _sql(name), name
+
+
 def test_no_table_is_tied_on_by_a_made_up_constant():
     for f in SQL.glob("*.sql"):
         assert "_Link" not in f.read_text(), f.name
@@ -177,7 +211,7 @@ def test_gre_files_have_unique_columns():
     names = []
     for f in sorted(SQL.glob("*_GRE_*.sql")):
         names += re.findall(r" AS (GRE_\w+)\b", f.read_text().split("\nFROM ")[0])
-    assert len(names) == 60
+    assert len(names) == 62
     assert len(names) == len(set(n.upper() for n in names))
 
 
@@ -196,7 +230,7 @@ def test_odag1_data_file_takes_report_dates_from_request_control():
 
 def test_gre_files_read_hsabc_v():
     for f in sorted(SQL.glob("*_GRE_*.sql")):
-        text = f.read_text().replace("HSLABBOSS.GOVT_RGLTRY_RequestControl", "") if f.name[:2] in ("12", "13") else f.read_text()
+        text = f.read_text().replace("HSLABBOSS.GOVT_RGLTRY_RequestControl", "") if f.name[:2] in ("12", "13", "14", "15") else f.read_text()
         assert set(re.findall(r"\b(HS\w+)\.", text)) == {"HSABC_V"}, f.name
 
 

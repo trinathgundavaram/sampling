@@ -1,64 +1,98 @@
 SELECT
+    retention.Run_Ty AS RETENTION_RUN_TY,
+    CAST(EXTRACT(YEAR FROM COALESCE(retention.Rpt_Start_Dt, retention.First_Row_Dt)) AS INTEGER) AS RETENTION_DATA_YEAR,
+    retention.Rpt_Start_Dt AS RETENTION_RPT_START_DT,
+    retention.Rpt_End_Dt AS RETENTION_RPT_END_DT,
+    retention.Btch_ID AS RETENTION_BTCH_ID,
     retention.Object_Nm AS RETENTION_OBJECT_NM,
-    retention.Data_Year AS RETENTION_DATA_YEAR,
     retention.Row_Cnt AS RETENTION_ROW_CNT
 FROM (
     SELECT
+        retention_rows.Run_Ty,
+        retention_rows.Btch_ID,
         retention_rows.Object_Nm,
-        retention_rows.Data_Year,
-        retention_rows.Row_Cnt
+        retention_rows.Row_Cnt,
+        MIN(retention_rows.Row_Dt) OVER (PARTITION BY retention_rows.Run_Ty, retention_rows.Btch_ID) AS First_Row_Dt,
+        report_period.Rc_Start_Dt AS Rpt_Start_Dt,
+        report_period.Rc_End_Dt AS Rpt_End_Dt
     FROM (
         SELECT
-            CAST('Universe ODAG1 (current rows)' AS VARCHAR(60)) AS Object_Nm,
-            CAST(EXTRACT(YEAR FROM ETL_LOAD_DT_TM) AS INTEGER) AS Data_Year,
+            CAST('Universe' AS VARCHAR(60)) AS Object_Nm,
+            UPPER(REGEXP_REPLACE(RUN_TY, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Run_Ty,
+            TRIM(BTCH_ID) AS Btch_ID,
+            CAST(MIN(ETL_LOAD_DT_TM) AS DATE) AS Row_Dt,
             CAST(COUNT(*) AS BIGINT) AS Row_Cnt
         FROM HSLABBOSS.SDO_GOVT_RGLTRY_CLNCL_AUD_UM_AUTHZN_ODAG1
         WHERE UPPER(TRIM(ETL_IS_CURR_IND)) = 'Y'
             AND UPPER(TRIM(ETL_IS_DEL_IND)) = 'N'
-        GROUP BY 1, 2
+        GROUP BY 1, 2, 3
         UNION ALL
         SELECT
-            CAST('Sample (current rows)' AS VARCHAR(60)) AS Object_Nm,
-            CAST(EXTRACT(YEAR FROM SMPL_CYCLE_DT) AS INTEGER) AS Data_Year,
+            CAST('Sample' AS VARCHAR(60)) AS Object_Nm,
+            UPPER(REGEXP_REPLACE(SMPL_RUN_TY, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Run_Ty,
+            TRIM(SMPL_RUN_KEY) AS Btch_ID,
+            CAST(MIN(SMPL_CYCLE_DT) AS DATE) AS Row_Dt,
             CAST(COUNT(*) AS BIGINT) AS Row_Cnt
         FROM HSLABBOSS.SDO_GOVT_RGLTRY_CLNCL_AUD_UM_AUTHZN_ODAG1_Sample
         WHERE UPPER(TRIM(ETL_IS_CURR_IND)) = 'Y'
             AND UPPER(TRIM(ETL_IS_DEL_IND)) = 'N'
-        GROUP BY 1, 2
+        GROUP BY 1, 2, 3
         UNION ALL
         SELECT
             CAST('Sample runs' AS VARCHAR(60)) AS Object_Nm,
-            CAST(EXTRACT(YEAR FROM As_Of_Dt_Key) AS INTEGER) AS Data_Year,
+            UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Run_Ty,
+            TRIM(Run_Key) AS Btch_ID,
+            CAST(MIN(As_Of_Dt_Key) AS DATE) AS Row_Dt,
             CAST(COUNT(*) AS BIGINT) AS Row_Cnt
         FROM HSLABBOSS.GOVT_RGLTRY_SamplingRun
-        GROUP BY 1, 2
+        WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
+            AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+        GROUP BY 1, 2, 3
         UNION ALL
         SELECT
-            CAST('Selection rows (candidates)' AS VARCHAR(60)) AS Object_Nm,
-            CAST(EXTRACT(YEAR FROM Smpl_Cycle_Dt_Key) AS INTEGER) AS Data_Year,
+            CAST('Candidates' AS VARCHAR(60)) AS Object_Nm,
+            UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Run_Ty,
+            TRIM(Run_Key) AS Btch_ID,
+            CAST(MIN(Smpl_Cycle_Dt_Key) AS DATE) AS Row_Dt,
             CAST(COUNT(*) AS BIGINT) AS Row_Cnt
         FROM HSLABBOSS.GOVT_RGLTRY_SampleSelection
-        GROUP BY 1, 2
+        WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
+            AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+        GROUP BY 1, 2, 3
         UNION ALL
         SELECT
             CAST('Run figures' AS VARCHAR(60)) AS Object_Nm,
-            CAST(EXTRACT(YEAR FROM As_Of_Dt_Key) AS INTEGER) AS Data_Year,
+            UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Run_Ty,
+            TRIM(Run_Key) AS Btch_ID,
+            CAST(MIN(As_Of_Dt_Key) AS DATE) AS Row_Dt,
             CAST(COUNT(*) AS BIGINT) AS Row_Cnt
         FROM HSLABBOSS.GOVT_RGLTRY_SamplingRunStat
-        GROUP BY 1, 2
+        WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
+            AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+        GROUP BY 1, 2, 3
         UNION ALL
         SELECT
             CAST('Revalidations' AS VARCHAR(60)) AS Object_Nm,
-            CAST(EXTRACT(YEAR FROM As_Of_Dt_Key) AS INTEGER) AS Data_Year,
+            UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Run_Ty,
+            TRIM(Run_Key) AS Btch_ID,
+            CAST(MIN(As_Of_Dt_Key) AS DATE) AS Row_Dt,
             CAST(COUNT(*) AS BIGINT) AS Row_Cnt
         FROM HSLABBOSS.GOVT_RGLTRY_SamplingRevalidation
-        GROUP BY 1, 2
-        UNION ALL
-        SELECT
-            CAST('Refinement rows' AS VARCHAR(60)) AS Object_Nm,
-            CAST(EXTRACT(YEAR FROM Window_End_Dt) AS INTEGER) AS Data_Year,
-            CAST(COUNT(*) AS BIGINT) AS Row_Cnt
-        FROM HSLABBOSS.GOVT_RGLTRY_SamplingRefinement
-        GROUP BY 1, 2
+        WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
+            AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+        GROUP BY 1, 2, 3
     ) retention_rows
+    LEFT JOIN (
+        SELECT
+            TRIM(Btch_ID) AS Rc_Btch_ID,
+            UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Rc_Run_Ty,
+            MIN(Rpt_Start_Dt_Key) AS Rc_Start_Dt,
+            MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
+        FROM HSLABBOSS.GOVT_RGLTRY_RequestControl
+        WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
+            AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+        GROUP BY 1, 2
+    ) report_period
+        ON report_period.Rc_Btch_ID = retention_rows.Btch_ID
+        AND report_period.Rc_Run_Ty = retention_rows.Run_Ty
 ) retention
