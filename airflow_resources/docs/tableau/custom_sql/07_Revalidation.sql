@@ -13,12 +13,14 @@ SELECT
     revalidations.Reval_Error_Txt AS SAMPLING_REVALIDATION_ERROR_TXT,
     revalidations.Signoff_By AS SAMPLING_REVALIDATION_SIGNOFF_BY,
     revalidations.Signed_Off AS SAMPLING_REVALIDATION_SIGNED_OFF,
-    revalidations.Days_To_Signoff AS SAMPLING_REVALIDATION_DAYS_TO_SIGNOFF
+    revalidations.Days_To_Signoff AS SAMPLING_REVALIDATION_DAYS_TO_SIGNOFF,
+    UPPER(REGEXP_REPLACE(revalidations.Reval_Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS SAMPLING_REVALIDATION_RUN_TY
 FROM (
     SELECT
         revalidation_rows.Reval_ID,
         revalidation_rows.Smpl_Run_ID AS Reval_Smpl_Run_ID,
         revalidation_rows.Run_Key AS Reval_Run_Key,
+        revalidation_rows.Run_Ty AS Reval_Run_Ty,
         revalidation_rows.Reval_Dtts,
         revalidation_rows.Reval_Stat,
         revalidation_rows.Orig_Selected_Cnt,
@@ -38,6 +40,7 @@ FROM (
             revalidation.Reval_ID,
             revalidation.Smpl_Run_ID,
             revalidation.Run_Key,
+            revalidation.Run_Ty,
             revalidation.Reval_Dtts,
             revalidation.Reval_Stat,
             revalidation.Orig_Selected_Cnt,

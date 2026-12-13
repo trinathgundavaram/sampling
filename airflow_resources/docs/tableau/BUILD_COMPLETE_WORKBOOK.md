@@ -68,7 +68,7 @@ The dashboards:
 The workbook has two data sources:
 
 - **ODAG1 Sampling**: 16 tables linked by relationships. Universe ODAG1 (all ODAG1 data) is the first table; the GRE rules engine tables hang off it by record key, and the sampling tables hang off **Universe sample**.
-- **ODAG1 Retention**: the Retention table on its own. It counts rows kept per data year for every table, so it shares no key with any of them.
+- **ODAG1 Retention**: the Retention table on its own. It counts the rows each batch keeps in every table, so no single table of ODAG1 Sampling is its parent.
 
 ### 2.1 Connect
 
@@ -165,7 +165,7 @@ Which table holds what:
 | Sampling run figures | targets, caps, candidates and selections per bucket and cap |
 | Universe sample issues | one row per data issue found in the universe (10 row-level checks) |
 | Sampling revalidation, Sampling refinement, Request batches | internal controls and framework batches |
-| Retention | rows kept per data year for every table; in its own data source, **ODAG1 Retention** (2.4) |
+| Retention | rows kept per run type and batch for every table; in its own data source, **ODAG1 Retention** (2.4) |
 | Sampling rules | the sampling configuration |
 | GRE rules, GRE results, GRE exceptions, GRE rule audit, GRE rule errors | the rules engine: data validation rules of rule group UMCM1 (the ODAG1 table and file), results per rule and run, one exception per record per rule, runs, and rules that failed to run |
 | Universe ODAG1 | every row of the ODAG1 table with its report period, for requirement 1, the record drill-through and the universe pulls |
@@ -218,6 +218,8 @@ Sampling may run for any run type. No query is limited to one run type. `01_Univ
 3. **Report end**: the report end dates that go with the start picked. With **Latest** it shows the end date of that batch. When one period has several batches, each is listed with its batch ID: pick one to see that batch alone.
 
 If you change the run type while a date is picked, set **Report start** back to **Latest** or pick a date of the new run type. The KPI rows show the batch ID next to the numbers and the grouped sheets show the run type first, so even when **(All)** is picked nothing from two run types is added together. **1 Overview** shows the three sections side by side, so the ODAG1 counts, the exception counts and the sample counts are never added together.
+
+**Logs with one row per batch.** **GRE run log**, **GRE errors**, **Revalidation** and **Retention** have a **Run type** card of their own and list every batch of the run type picked, so they have no report start or end. Name these cards **Run type (GRE runs)**, **Run type (GRE errors)**, **Run type (Revalidation)** and **Run type (Retention)**. A GRE run whose batch is not in RequestControl shows under **No run type**; check that value on the GRE errors card so no failed rule is missed.
 
 **Scheduled and ad hoc runs.** DLY (daily), WKLY (weekly) and MNTH (monthly) are scheduled; every other run type (ADH, IN1, IN2, CMS or any added later) is ad hoc. The trends compare a period with the one before of the same run type: they show the run type picked on the card, never two together, and the date axis is by day, so daily runs show daily points, weekly runs weekly and monthly runs monthly. Ad hoc runs are left off the trends (the **Scheduled run type (...)** filters), because a change against the previous ad hoc run means nothing; they still show in every KPI, list, record and exception when picked on the cards. To make a new run type scheduled, add it to the three values in each **Scheduled run type (...)** field.
 
@@ -825,11 +827,12 @@ Tables: Universe ODAG1. Also used on **4 Weekly sample**.
 Tables: GRE rule audit.
 
 1. Create a new worksheet and rename its tab **GRE run log**.
-1. **Rows:** drag, in this order, `GRE_RUN_KEY`, `GRE_RUN_RULE_GROUP`, `GRE_RUN_STATUS`, `GRE_RUN_STARTED_DTTS` (right-click the pill: **Exact Date**, then **Discrete**), `GRE_RUN_TRIGGERED_BY`.
+1. **Rows:** drag, in this order, `GRE_RUN_RPT_RUN_TY`, `GRE_RUN_KEY`, `GRE_RUN_RULE_GROUP`, `GRE_RUN_STATUS`, `GRE_RUN_STARTED_DTTS` (right-click the pill: **Exact Date**, then **Discrete**), `GRE_RUN_TRIGGERED_BY`.
 1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text**. On the **Measure Values** card drag every pill off, then drag in, in this order: `SUM(GRE_RUN_TOTAL_RULES)`, `SUM(GRE_RUN_RULES_SUCCEEDED)`, `SUM(GRE_RUN_RULES_ERRORED)`.
 1. Right-click each column header, **Edit Alias...**: **Sampling rules**, **Succeeded**, **Errored**.
 1. Drag `ATTR(GRE_RUN_PARAMS)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
 1. Sort `GRE_RUN_KEY`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Descending**, close.
+1. Drag `GRE_RUN_RPT_RUN_TY` onto **Filters**, tick only **DLY**, OK.
 1. Double-click the title and type: **GRE rules engine runs**
 
 #### 5.11 GRE errors
@@ -837,9 +840,10 @@ Tables: GRE rule audit.
 Tables: GRE rule errors.
 
 1. Create a new worksheet and rename its tab **GRE errors**.
-1. **Rows:** drag, in this order, `GRE_RULE_ERROR_RUN_KEY`, `GRE_RULE_ERROR_RULE_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GRE_RULE_ERROR_TYPE`, `GRE_RULE_ERROR_MESSAGE`, `GRE_RULE_ERROR_OCCURRED_DTTS` (right-click the pill: **Exact Date**, then **Discrete**).
+1. **Rows:** drag, in this order, `GRE_RULE_ERROR_RPT_RUN_TY`, `GRE_RULE_ERROR_RUN_KEY`, `GRE_RULE_ERROR_RULE_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GRE_RULE_ERROR_TYPE`, `GRE_RULE_ERROR_MESSAGE`, `GRE_RULE_ERROR_OCCURRED_DTTS` (right-click the pill: **Exact Date**, then **Discrete**).
 1. On the Marks card choose **Text**.
 1. Drag `SUM(GRE_RULE_ERROR_CNT)` onto **Text** on the Marks card.
+1. Drag `GRE_RULE_ERROR_RPT_RUN_TY` onto **Filters**, tick only **DLY**, OK.
 1. Double-click the title and type: **GRE rules that failed to run**
 
 #### 5.12 Risk trends
@@ -1109,10 +1113,11 @@ Tables: Request batches.
 Tables: Sampling revalidation.
 
 1. Create a new worksheet and rename its tab **Revalidation**.
-1. **Rows:** drag, in this order, `SAMPLING_REVALIDATION_RUN_KEY`, `SAMPLING_REVALIDATION_DTTS` (right-click the pill: **Exact Date**, then **Discrete**), `SAMPLING_REVALIDATION_STAT`, `SAMPLING_REVALIDATION_SIGNED_OFF`, `SAMPLING_REVALIDATION_SIGNOFF_BY`, `SAMPLING_REVALIDATION_ERROR_TXT`.
+1. **Rows:** drag, in this order, `SAMPLING_REVALIDATION_RUN_TY`, `SAMPLING_REVALIDATION_RUN_KEY`, `SAMPLING_REVALIDATION_DTTS` (right-click the pill: **Exact Date**, then **Discrete**), `SAMPLING_REVALIDATION_STAT`, `SAMPLING_REVALIDATION_SIGNED_OFF`, `SAMPLING_REVALIDATION_SIGNOFF_BY`, `SAMPLING_REVALIDATION_ERROR_TXT`.
 1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text**. On the **Measure Values** card drag every pill off, then drag in, in this order: `SUM(SAMPLING_REVALIDATION_ORIG_SELECTED_CNT)`, `SUM(SAMPLING_REVALIDATION_REPLAY_SELECTED_CNT)`, `SUM(SAMPLING_REVALIDATION_SAME_CNT)`, `SUM(SAMPLING_REVALIDATION_ONLY_ORIG_CNT)`, `SUM(SAMPLING_REVALIDATION_ONLY_REPLAY_CNT)`, `SUM(SAMPLING_REVALIDATION_MISSING_CNT)`, `SUM(SAMPLING_REVALIDATION_DAYS_TO_SIGNOFF)`.
 1. Right-click each column header, **Edit Alias...**: **Original**, **Replay**, **Same**, **Only original**, **Only replay**, **Missing**, **Days to sign-off**.
 1. Drag `ATTR(SAMPLING_REVALIDATION_DIFF_TXT)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
+1. Drag `SAMPLING_REVALIDATION_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
 1. Double-click the title and type: **Six-monthly revalidation against history and sign-off**
 
 #### 5.30 Refinement
@@ -1132,11 +1137,15 @@ Tables: Sampling refinement.
 Tables: Retention. Data source: **ODAG1 Retention**; pick it at the top of the Data pane before you start.
 
 1. Create a new worksheet and rename its tab **Retention**.
-1. **Columns:** `RETENTION_DATA_YEAR` (if it turns green, right-click it: **Dimension**, then **Discrete**).
-1. **Rows:** drag, in this order, `RETENTION_OBJECT_NM`.
+1. **Columns:** `RETENTION_OBJECT_NM`.
+1. **Rows:** drag, in this order, `RETENTION_RUN_TY`, `RETENTION_DATA_YEAR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `RETENTION_RPT_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RETENTION_RPT_END_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RETENTION_BTCH_ID`.
 1. On the Marks card choose **Text**.
 1. Drag `SUM(RETENTION_ROW_CNT)` onto **Text** on the Marks card.
-1. Double-click the title and type: **Inputs and outputs kept, rows by data year (10-year retention)**
+1. Sort `RETENTION_DATA_YEAR`, `RETENTION_RPT_START_DT` and `RETENTION_BTCH_ID`, each the same way: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers and dates this is by value), **Descending**, close.
+1. Drag `RETENTION_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
+1. Double-click the title and type: **Rows kept for each batch of the run type picked, grouped by year (10-year retention)**
+
+One row is one batch; the years group the batches. The year is the year of the batch's report start (the date of its rows when RequestControl has no report period for it). Refinement reports are not counted here: each one covers several runs, so it belongs to no single batch.
 
 #### 5.32 Sampling rules
 
@@ -1280,7 +1289,7 @@ Filter card `UNIVERSE_ODAG1_BTCH_ID`: select the sheet **Universe pulls**, its a
 
 ### 3 Universe risks and errors
 
-Size **1600 x 1705**. Text object (two lines): **3 Universe risks and errors** *(size 16, bold)* / *Requirement 2 (2.01 to 2.06): GRE rule results, risks and errors by rule, result type, category, risk and priority, the full ODAG1 record, GRE runs, errors and rules.* *(size 9)*
+Size **1600 x 1760**. Text object (two lines): **3 Universe risks and errors** *(size 16, bold)* / *Requirement 2 (2.01 to 2.06): GRE rule results, risks and errors by rule, result type, category, risk and priority, the full ODAG1 record, GRE runs, errors and rules.* *(size 9)*
 
 
 | Item | x | y | w | h |
@@ -1302,9 +1311,11 @@ Size **1600 x 1705**. Text object (two lines): **3 Universe risks and errors** *
 | Sheet **Severity trends** | 10 | 695 | 780 | 300 |
 | Sheet **Severity trends by run type** | 800 | 695 | 790 | 300 |
 | Sheet **ODAG1 record** | 10 | 1000 | 1580 | 250 |
-| Sheet **GRE run log** | 10 | 1255 | 780 | 220 |
-| Sheet **GRE errors** | 800 | 1255 | 790 | 220 |
-| Sheet **GRE rules** | 10 | 1480 | 1580 | 215 |
+| Filter card `GRE_RUN_RPT_RUN_TY` (Single value (dropdown)) on **GRE run log** | 10 | 1255 | 198 | 50 |
+| Filter card `GRE_RULE_ERROR_RPT_RUN_TY` (Single value (dropdown)) on **GRE errors** | 800 | 1255 | 198 | 50 |
+| Sheet **GRE run log** | 10 | 1310 | 780 | 220 |
+| Sheet **GRE errors** | 800 | 1310 | 790 | 220 |
+| Sheet **GRE rules** | 10 | 1535 | 1580 | 215 |
 
 Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown.
 
@@ -1377,20 +1388,22 @@ Size **1600 x 1000**. Text object (two lines): **6 Operations and configuration*
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
-| Parameter control **Delivery deadline hour (Friday, CT)** (Slider) | 10 | 55 | 198 | 50 |
-| Filter card `SAMPLING_RUN_RPT_RUN_TY` (Single value (dropdown)) on **Run log** | 208 | 55 | 198 | 50 |
-| Filter card `Report start (Runs)` (Single value (dropdown)) on **Run log** | 405 | 55 | 198 | 50 |
-| Filter card `Report end (Runs)` (Single value (dropdown)) on **Run log** | 602 | 55 | 198 | 50 |
-| Filter card `REQUEST_BATCH_RPT_RUN_TY` (Single value (dropdown)) on **Batches** | 800 | 55 | 198 | 50 |
-| Filter card `Report start (Batches)` (Single value (dropdown)) on **Batches** | 998 | 55 | 198 | 50 |
-| Filter card `Report end (Batches)` (Single value (dropdown)) on **Batches** | 1195 | 55 | 198 | 50 |
-| Text object: *Right-click a run to open 4 Weekly sample, then pick the same run type and report dates there.* | 1392 | 55 | 198 | 50 |
+| Parameter control **Delivery deadline hour (Friday, CT)** (Slider) | 10 | 55 | 176 | 50 |
+| Filter card `SAMPLING_RUN_RPT_RUN_TY` (Single value (dropdown)) on **Run log** | 186 | 55 | 176 | 50 |
+| Filter card `Report start (Runs)` (Single value (dropdown)) on **Run log** | 361 | 55 | 176 | 50 |
+| Filter card `Report end (Runs)` (Single value (dropdown)) on **Run log** | 537 | 55 | 176 | 50 |
+| Filter card `REQUEST_BATCH_RPT_RUN_TY` (Single value (dropdown)) on **Batches** | 712 | 55 | 176 | 50 |
+| Filter card `Report start (Batches)` (Single value (dropdown)) on **Batches** | 888 | 55 | 176 | 50 |
+| Filter card `Report end (Batches)` (Single value (dropdown)) on **Batches** | 1063 | 55 | 176 | 50 |
+| Filter card `SAMPLING_REVALIDATION_RUN_TY` (Single value (dropdown)) on **Revalidation** | 1239 | 55 | 176 | 50 |
+| Filter card `RETENTION_RUN_TY` (Single value (dropdown)) on **Retention** | 1414 | 55 | 176 | 50 |
+| Text object: *Right-click a run to open 4 Weekly sample, then pick the same run type and report dates there.* | 1120 | 0 | 470 | 50 |
 | Sheet **Run log** | 10 | 110 | 780 | 220 |
 | Sheet **Batches** | 800 | 110 | 790 | 220 |
 | Sheet **Revalidation** | 10 | 335 | 780 | 200 |
 | Sheet **Refinement** | 800 | 335 | 790 | 200 |
-| Sheet **Retention** | 10 | 540 | 520 | 455 |
-| Sheet **Sampling rules** | 540 | 540 | 1050 | 455 |
+| Sheet **Retention** | 10 | 540 | 780 | 455 |
+| Sheet **Sampling rules** | 800 | 540 | 790 | 455 |
 
 Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown.
 
@@ -1488,7 +1501,7 @@ From *Clinical Audit Sample Optimization* (Phase 1, HealthSpring UM).
 | 2.04 Dashboard summary and detail: rule, category (the rule's severity), risk scoring, priority | 3 Universe risks and errors | Risk KPIs, Results by type, Risk and error list (Record risk, sorted by risk), ODAG1 record |
 | 2.05 Notify teams | not a dashboard item | outside the dashboards |
 | 2.06 Runs every day, many users | 3 Universe risks and errors | GRE run log, GRE errors |
-| 3.01, 3.02, 6.01, 6.02 Store inputs and outputs 10 years | 6 Operations and configuration, 2 Universe data | Retention (rows kept by data year), Universe data (10-year window) |
+| 3.01, 3.02, 6.01, 6.02 Store inputs and outputs 10 years | 6 Operations and configuration, 2 Universe data | Retention (rows kept per run type and batch, grouped by year), Universe data (10-year window) |
 | 4.01 Weekly sample criteria and mix | 4 Weekly sample, 5 Sample metrics and CPT trends | Sample mix, Targets and caps, Universe funnel, Universe by area, Top CPT codes, CPT trends |
 | 4.02 Validate against history | 6 Operations and configuration, 5 Sample metrics and CPT trends | Revalidation, trends |
 | 4.03 Sample output by Friday 3pm CT: prioritized cases, functional area, clinical auditor, universe risks | 4 Weekly sample, 6 Operations and configuration | Case list (priority order), Sample KPIs, Engine checks, ODAG1 record, Run log (Delivery on time or late) |
