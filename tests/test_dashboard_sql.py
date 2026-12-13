@@ -247,7 +247,7 @@ def test_gre_files_read_hsabc_v():
 def test_the_workbook_opens_on_a_start_page_that_runs_no_queries():
     root = _root()
     start = next(d for d in root.find("dashboards") if d.get("name") == "0 Start here")
-    assert all(z.get("type") in ("text", "layout-basic") for z in start.iter("zone"))
+    assert all(z.get("type") in ("text", "empty", "layout-basic") for z in start.iter("zone"))
     opened = [w.get("name") for w in root.find("windows") if w.get("maximized") == "true" and w.get("class") == "dashboard"]
     assert opened == ["0 Start here"]
 
@@ -578,7 +578,7 @@ def test_overview_keeps_odag1_exceptions_and_sampling_apart():
               "SAMPLE_RPT_RUN_TY", "Calculation_044"):
         assert f"[federated.odag1_sampling].[none:{f}:nk]" in cards, f
     heads = ["".join(r.text or "" for r in z.iter("run")) for z in dash.iter("zone") if z.get("type") == "text"]
-    for h in ("ODAG1 data", "GRE rule exceptions", "Sampling"):
+    for h in ("ODAG1 data", "GRE exceptions", "Sampling"):
         assert h in heads, h
 
 
@@ -1138,3 +1138,31 @@ def test_odag1_record_lists_100_records_until_one_is_clicked():
         text = (DOCS / g).read_text()
         at = [text.index(f"{h}{n}\n") for n in ("Run type (ODAG1)", "Report start (ODAG1)", "Selected record row")]
         assert at == sorted(at), g
+
+
+def test_every_field_has_a_short_name_of_its_own_and_the_guides_list_it():
+    guides = [(DOCS / g).read_text() for g in ("BUILD_COMPLETE_WORKBOOK.md", "BUILD_FROM_SCRATCH.md")]
+    for ds in _root().find("datasources"):
+        if ds.get("name") == "Parameters":
+            continue
+        cols = [c for c in ds.findall("column") if ":" not in c.get("name")]
+        names = [c.get("caption").lower() for c in cols]
+        assert len(names) == len(set(names))
+        for c in cols:
+            if c.find("calculation") is None and c.get("name") != "[UNIVERSE_SAMPLE_AREA_GROUP]":
+                assert all(f"| {c.get('name')[1:-1]} | {c.get('caption')} |" in t for t in guides), c.get("name")
+
+
+def test_pages_are_spacious_and_titles_are_short():
+    for w in _root().find("worksheets"):
+        if w.get("name") != "ODAG1 record":
+            assert len("".join(w.find("layout-options/title").itertext())) <= 80, w.get("name")
+    for d in _root().find("dashboards"):
+        height = int(d.find("size").get("maxheight"))
+        boxes = [(z.get("name"), int(z.get("x")) * 0.016, int(z.get("y")) * height / 100000, int(z.get("w")) * 0.016,
+                  int(z.get("h")) * height / 100000) for z in d.iter("zone") if z.get("name") and z.get("type") is None]
+        for n, x, y, w, h in boxes:
+            assert h >= (125 if "KPIs" in n else 275), (d.get("name"), n)
+            for m, a, b, c, e in boxes:
+                if m != n:
+                    assert max(a - x - w, x - a - c, b - y - h, y - b - e) >= 18, (d.get("name"), n, m)
