@@ -47,7 +47,7 @@ FROM (
             CASE WHEN sampling_run.Smpl_Run_ID IS NULL THEN 'Not sampled' ELSE 'Sampled' END AS Sampled_Status,
             report_period.Rc_Start_Dt AS Rpt_Start_Dt,
             report_period.Rc_End_Dt AS Rpt_End_Dt,
-            report_period.Rc_Run_Ty AS Rpt_Run_Ty,
+            COALESCE(report_period.Rc_Run_Ty, request_control.Run_Ty, sampling_run.Run_Ty) AS Rpt_Run_Ty,
             CAST(report_period.Rc_Run_Ty || ' ' || CAST(CAST(report_period.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(report_period.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS Rpt_Period
         FROM (
             SELECT

@@ -72,7 +72,7 @@ FROM (
             END AS Stat_Kind,
             report_period.Rc_Start_Dt AS Rpt_Start_Dt,
             report_period.Rc_End_Dt AS Rpt_End_Dt,
-            report_period.Rc_Run_Ty AS Rpt_Run_Ty,
+            COALESCE(report_period.Rc_Run_Ty, UPPER(REGEXP_REPLACE(run_stat.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c'))) AS Rpt_Run_Ty,
             CAST(report_period.Rc_Run_Ty || ' ' || CAST(CAST(report_period.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(report_period.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS Rpt_Period
         FROM HSLABBOSS.GOVT_RGLTRY_SamplingRunStat run_stat
         JOIN HSLABBOSS.GOVT_RGLTRY_SamplingRun sampling_run

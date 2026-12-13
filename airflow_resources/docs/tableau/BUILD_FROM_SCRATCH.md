@@ -1,6 +1,6 @@
 # ODAG1 Sampling dashboard: build it from scratch in Tableau
 
-The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: two data sources (**ODAG1 Sampling** with 16 tables and **ODAG1 Retention** with the Retention table), 9 parameters, 47 calculated fields, 33 worksheets and **8 dashboards**: **0 Start here** plus the 7 dashboards below. Every worksheet is hidden, so only the dashboards show as tabs. The workbook opens on **0 Start here**, which holds only text and runs no queries. This guide is what is inside it, step by step, so you can check it or build the same thing by hand.
+The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: two data sources (**ODAG1 Sampling** with 16 tables and **ODAG1 Retention** with the Retention table), 9 parameters, 44 calculated fields, 33 worksheets and **8 dashboards**: **0 Start here** plus the 7 dashboards below. Every worksheet is hidden, so only the dashboards show as tabs. The workbook opens on **0 Start here**, which holds only text and runs no queries. This guide is what is inside it, step by step, so you can check it or build the same thing by hand.
 
 **Quick start: use the ready workbook**
 
@@ -136,7 +136,7 @@ Sampling may run for any run type. No query is limited to one run type. `01_Univ
 **Run type, report start and report end per section.** ODAG1 data, the GRE rule exceptions, the GRE results and the sampling tables each carry their own run type and report period from RequestControl, so each section has its own three drop-downs, read from its own table's columns:
 
 1. **Run type**: one at a time (WKLY when the workbook opens). Every count, comparison and trend is for that run type only. A new run type shows on the card after the next extract refresh.
-2. **Report start**: the report start dates of that run type. **Latest** is the newest batch of the run type picked, whether it is daily, weekly, monthly or ad hoc: the batch with the latest report end and, when that period was run again, the last batch. **No report period** holds batches RequestControl has no dates for.
+2. **Report start**: the report start dates of that run type. **Latest** is the newest batch of the run type picked, whether it is daily, weekly, monthly or ad hoc: the batch with the latest report end and, when that period was run again, the last batch. **No report period** holds batches RequestControl has no dates for. Sampling batches like that keep the run type of their own sampling run, so they stay under the right run type.
 3. **Report end**: the report end dates that go with the start picked. With **Latest** it shows the end date of that batch. When one period has several batches, each is listed with its batch ID: pick one to see that batch alone.
 
 If you change the run type while a date is picked, set **Report start** back to **Latest** or pick a date of the new run type. The KPI rows show the batch ID next to the numbers and the grouped sheets show the run type first, so even when **(All)** is picked nothing from two run types is added together. **1 Overview** shows the three sections side by side, so the ODAG1 counts, the exception counts and the sample counts are never added together.
@@ -226,18 +226,6 @@ Make it an extract now, so the sheets you build read a copy of the data instead 
 3. Go to **Sheet 1**. Tableau asks where to save the extract: save it in your Documents folder, not in the repository. Let it finish.
 
 From now on, each step that adds a table changes the data source. When you go back to a sheet, Tableau rebuilds the extract with the new table; let it finish before you build the step's sheets.
-
-#### Calculated field: Ten years ago
-
-```
-{ MAX(DATEADD('year', -10, TODAY())) }
-```
-
-#### Calculated field: Today
-
-```
-{ MAX(TODAY()) }
-```
 
 #### Calculated field: Selected record row
 
@@ -1070,14 +1058,6 @@ Tables: Universe sample.
 ### Step 11: Sampling runs
 
 Add `02_Runs.sql` as in 2.2: drop it next to **Sample selection** and rename it **Sampling runs**. Relationship (Sample selection field = Sampling runs field): `SAMPLE_SELECTION_SMPL_RUN_ID` = `SAMPLING_RUN_SMPL_RUN_ID`.
-
-#### Calculated field: Latest report end
-
-Uses Universe ODAG1.
-
-```
-{ MAX([UNIVERSE_ODAG1_RPT_END_DT]) }
-```
 
 #### Calculated field: Report start (Runs)
 
