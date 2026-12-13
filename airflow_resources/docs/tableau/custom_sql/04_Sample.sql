@@ -21,7 +21,11 @@ SELECT
     sample_rows.Smp_Rpt_End_Dt AS SAMPLE_RPT_END_DT,
     sample_rows.Smp_Rpt_Run_Ty AS SAMPLE_RPT_RUN_TY,
     sample_rows.Smp_Rpt_Period AS SAMPLE_RPT_PERIOD,
-    sample_rows.Smp_Target_Cnt AS SAMPLE_TARGET_CNT
+    sample_rows.Smp_Target_Cnt AS SAMPLE_TARGET_CNT,
+    sample_rows.Smp_Exception_Cnt AS SAMPLE_EXCEPTION_CNT,
+    sample_rows.Smp_Compliance_Cnt AS SAMPLE_COMPLIANCE_CNT,
+    sample_rows.Smp_Serious_Cnt AS SAMPLE_SERIOUS_CNT,
+    sample_rows.Smp_Decision_Cnt AS SAMPLE_DECISION_CNT
 FROM (
     SELECT
         sample_with_run.BTCH_ID AS Smp_BTCH_ID,
@@ -47,7 +51,11 @@ FROM (
         sample_with_run.Rpt_End_Dt AS Smp_Rpt_End_Dt,
         sample_with_run.Rpt_Run_Ty AS Smp_Rpt_Run_Ty,
         sample_with_run.Rpt_Period AS Smp_Rpt_Period,
-        sample_with_run.Target_Cnt AS Smp_Target_Cnt
+        sample_with_run.Target_Cnt AS Smp_Target_Cnt,
+        sample_with_run.Exception_Cnt AS Smp_Exception_Cnt,
+        sample_with_run.Compliance_Cnt AS Smp_Compliance_Cnt,
+        sample_with_run.Serious_Cnt AS Smp_Serious_Cnt,
+        sample_with_run.Decision_Cnt AS Smp_Decision_Cnt
     FROM (
         SELECT
             sample_flags.BTCH_ID,
@@ -91,7 +99,11 @@ FROM (
             report_period.Rc_End_Dt AS Rpt_End_Dt,
             COALESCE(report_period.Rc_Run_Ty, UPPER(REGEXP_REPLACE(sampling_run.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c'))) AS Rpt_Run_Ty,
             CAST(report_period.Rc_Run_Ty || ' ' || CAST(CAST(report_period.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(report_period.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS Rpt_Period,
-            sampling_run.Target_Cnt
+            sampling_run.Target_Cnt,
+            CAST(COALESCE(case_exception.Exception_Cnt, 0) AS INTEGER) AS Exception_Cnt,
+            CAST(COALESCE(case_exception.Compliance_Cnt, 0) AS INTEGER) AS Compliance_Cnt,
+            CAST(COALESCE(case_exception.Serious_Cnt, 0) AS INTEGER) AS Serious_Cnt,
+            CAST(COALESCE(case_exception.Decision_Cnt, 0) AS INTEGER) AS Decision_Cnt
         FROM (
             SELECT
                 sample_case.*,
@@ -211,5 +223,32 @@ FROM (
         ) report_period
             ON report_period.Rc_Btch_ID = TRIM(sample_flags.BTCH_ID)
             AND report_period.Rc_Run_Ty = UPPER(REGEXP_REPLACE(sampling_run.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c'))
+        LEFT JOIN (
+            SELECT
+                exception_row.Exc_Run_Key,
+                exception_row.Exc_Record_Key,
+                COUNT(*) AS Exception_Cnt,
+                SUM(CASE WHEN INDEX(exception_row.Exc_Severity, 'COMPLIANCE') BETWEEN 1 AND 9999 THEN 1 ELSE 0 END) AS Compliance_Cnt,
+                SUM(CASE WHEN INDEX(exception_row.Exc_Severity, 'VALIDATION') BETWEEN 1 AND 9999 OR INDEX(exception_row.Exc_Severity, 'TIMELI') BETWEEN 1 AND 9999 THEN 1 ELSE 0 END) AS Serious_Cnt,
+                SUM(CASE WHEN INDEX(exception_row.Exc_Rule_Nm, 'DECISION') BETWEEN 1 AND 9999 OR INDEX(exception_row.Exc_Rule_Nm, 'DETERMINATION') BETWEEN 1 AND 9999 OR INDEX(exception_row.Exc_Element, 'DECISION') BETWEEN 1 AND 9999 OR INDEX(exception_row.Exc_Element, 'DETERMINATION') BETWEEN 1 AND 9999 OR INDEX(exception_row.Exc_Element, 'DETRMTN') BETWEEN 1 AND 9999 THEN 1 ELSE 0 END) AS Decision_Cnt
+            FROM (
+                SELECT
+                    TRIM(gre_exception.run_key) AS Exc_Run_Key,
+                    'AUTHZN_ID=' || REGEXP_REPLACE(TRIM(SUBSTR(REGEXP_SUBSTR(gre_exception.src_key_value, 'AUTHZN_ID *=[^|]*', 1, 1, 'i'), INDEX(REGEXP_SUBSTR(gre_exception.src_key_value, 'AUTHZN_ID *=[^|]*', 1, 1, 'i'), '=') + 1)), '[.]0*$', '', 1, 0, 'c') || '|AUTHZN_REVSN_NUM=' || REGEXP_REPLACE(TRIM(SUBSTR(REGEXP_SUBSTR(gre_exception.src_key_value, 'AUTHZN_REVSN_NUM *=[^|]*', 1, 1, 'i'), INDEX(REGEXP_SUBSTR(gre_exception.src_key_value, 'AUTHZN_REVSN_NUM *=[^|]*', 1, 1, 'i'), '=') + 1)), '[.]0*$', '', 1, 0, 'c') AS Exc_Record_Key,
+                    UPPER(gre_rule.severity) AS Exc_Severity,
+                    UPPER(gre_exception.rule_nm) AS Exc_Rule_Nm,
+                    UPPER(gre_exception.element_name) AS Exc_Element
+                FROM HSABC_V.gre_exceptions gre_exception
+                LEFT JOIN HSABC_V.gre_rules gre_rule
+                    ON gre_rule.rule_id = gre_exception.rule_id
+                    AND gre_rule.act_ind = 1
+                WHERE gre_exception.etl_is_curr_ind = 'Y'
+                    AND UPPER(REGEXP_REPLACE(gre_exception.rule_group, '[^A-Za-z0-9]', '', 1, 0, 'c')) LIKE 'UMCM1%'
+                    AND TRIM(gre_exception.run_key) IN (SELECT TRIM(Run_Key) FROM HSLABBOSS.GOVT_RGLTRY_SamplingRun WHERE Curr_Ind = 1)
+            ) exception_row
+            GROUP BY 1, 2
+        ) case_exception
+            ON case_exception.Exc_Run_Key = TRIM(sample_flags.SMPL_RUN_KEY)
+            AND case_exception.Exc_Record_Key = 'AUTHZN_ID=' || REGEXP_REPLACE(TRIM(CAST(sample_flags.AUTHZN_ID AS VARCHAR(100))), '[.]0*$', '', 1, 0, 'c') || '|AUTHZN_REVSN_NUM=' || REGEXP_REPLACE(TRIM(CAST(sample_flags.AUTHZN_REVSN_NUM AS VARCHAR(100))), '[.]0*$', '', 1, 0, 'c')
     ) sample_with_run
 ) sample_rows
