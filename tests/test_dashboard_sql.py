@@ -9,8 +9,7 @@ TABLE_NAMES = {"01": "Universe sample", "02": "Sampling runs", "03": "Sampling r
                "05": "Sampling run figures", "06": "Universe sample issues", "07": "Sampling revalidation",
                "08": "Sampling refinement", "09": "Request batches",
                "10": "Retention", "11": "GRE rules", "12": "GRE results", "13": "GRE exceptions",
-               "14": "GRE rule audit", "15": "GRE rule errors", "16": "Universe ODAG1", "17": "Sample selection",
-               "18": "Report periods"}
+               "14": "GRE rule audit", "15": "GRE rule errors", "16": "Universe ODAG1", "17": "Sample selection"}
 
 
 def _flat(text):
@@ -97,7 +96,7 @@ def test_gre_runs_gre_errors_and_revalidations_show_one_run_type():
         chosen = next(f for f in sheets[sheet].iter("filter") if f.get("column") == pill)
         assert [g.get("member") for g in chosen.iter("groupfilter")] == [f'"{picked}"'], sheet
         assert (sheet, pill) in cards[dash], sheet
-    for name in ("14_GRE_rule_audit.sql", "15_GRE_rule_errors.sql"):
+    for name in ("12_GRE_results.sql", "13_GRE_exceptions.sql", "14_GRE_rule_audit.sql", "15_GRE_rule_errors.sql"):
         assert "COALESCE(report_period.Rc_Run_Ty, 'No run type')" in _sql(name) and "GROUP BY 1)" in _sql(name), name
 
 
@@ -411,7 +410,7 @@ def test_every_column_is_named_after_its_table():
               "05": "SAMPLING_RUN_FIGURE_", "06": "UNIVERSE_SAMPLE_ISSUE_", "07": "SAMPLING_REVALIDATION_",
               "08": "SAMPLING_REFINEMENT_", "09": "REQUEST_BATCH_", "10": "RETENTION_", "11": "GRE_RULE_",
               "12": "GRE_RESULT_", "13": "GRE_EXCEPTION_", "14": "GRE_RUN_", "15": "GRE_RULE_ERROR_",
-              "16": "UNIVERSE_ODAG1_", "17": "SAMPLE_SELECTION_", "18": "REPORT_PERIOD_"}
+              "16": "UNIVERSE_ODAG1_", "17": "SAMPLE_SELECTION_"}
     root = _root()
     for d in root.iter("datasource"):
         conn = d.find("connection")

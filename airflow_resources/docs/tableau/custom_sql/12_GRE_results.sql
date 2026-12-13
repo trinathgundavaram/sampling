@@ -12,7 +12,7 @@ SELECT
     gre_result.threshold_pct_used AS GRE_RESULT_THRESHOLD_PCT_USED,
     UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(gre_result.status, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS GRE_RESULT_STATUS,
     gre_result.error_message AS GRE_RESULT_ERROR_MESSAGE,
-    report_period.Rc_Run_Ty AS GRE_RESULT_RPT_RUN_TY,
+    COALESCE(report_period.Rc_Run_Ty, 'No run type') AS GRE_RESULT_RPT_RUN_TY,
     report_period.Rc_End_Dt AS GRE_RESULT_RPT_END_DT,
     CAST(report_period.Rc_Run_Ty || ' ' || CAST(CAST(report_period.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(report_period.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS GRE_RESULT_RPT_PERIOD
 FROM HSABC_V.gre_results gre_result
