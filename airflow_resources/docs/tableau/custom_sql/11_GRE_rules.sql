@@ -7,7 +7,7 @@ SELECT
     CAST(SUBSTR(gre_rule.rule_syntax, 1, 4000) AS VARCHAR(4000)) AS GRE_RULE_SYNTAX,
     gre_rule.element_name AS GRE_RULE_ELEMENT_NAME,
     gre_rule.threshold_pct AS GRE_RULE_THRESHOLD_PCT,
-    UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(gre_rule.severity, '[[:space:]]*-[[:space:]]*', ' - ', 1, 0, 'c'), '[[:space:]]*,[[:space:]]*', ', ', 1, 0, 'c'), '[[:space:]]+', ' ', 1, 0, 'c'))) AS GRE_RULE_SEVERITY,
+    CAST(UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(gre_rule.severity, '[[:space:]]*-[[:space:]]*', ' - ', 1, 0, 'c'), '[[:space:]]*,[[:space:]]*', ', ', 1, 0, 'c'), '[[:space:]]+', ' ', 1, 0, 'c'))) AS VARCHAR(500)) AS GRE_RULE_SEVERITY,
     gre_rule.dgr_nbr AS GRE_RULE_DGR_NBR,
     gre_rule.business_rule AS GRE_RULE_BUSINESS_RULE,
     gre_rule.rule_description AS GRE_RULE_DESCRIPTION

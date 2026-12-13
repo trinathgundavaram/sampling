@@ -1,9 +1,9 @@
 SELECT
     CAST(runs.Runs_Smpl_Run_ID AS VARCHAR(250)) AS SAMPLING_RUN_SMPL_RUN_ID,
-    UPPER(REGEXP_REPLACE(runs.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS SAMPLING_RUN_TY,
+    CAST(UPPER(REGEXP_REPLACE(runs.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS SAMPLING_RUN_TY,
     runs.Run_Key AS SAMPLING_RUN_KEY,
     runs.As_Of_Dt_Key AS SAMPLING_RUN_AS_OF_DT_KEY,
-    UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(runs.Run_Stat, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS SAMPLING_RUN_STAT,
+    CAST(UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(runs.Run_Stat, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS VARCHAR(100)) AS SAMPLING_RUN_STAT,
     runs.Curr_Ind AS SAMPLING_RUN_CURR_IND,
     runs.In_Scope_Cnt AS SAMPLING_RUN_IN_SCOPE_CNT,
     runs.Selected_Cnt AS SAMPLING_RUN_SELECTED_CNT,
@@ -97,13 +97,13 @@ FROM (
             END AS Config_Changed_Ind,
             report_period.Rc_Start_Dt AS Rpt_Start_Dt,
             report_period.Rc_End_Dt AS Rpt_End_Dt,
-            COALESCE(report_period.Rc_Run_Ty, UPPER(REGEXP_REPLACE(sampling_run.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c'))) AS Rpt_Run_Ty,
+            CAST(COALESCE(report_period.Rc_Run_Ty, UPPER(REGEXP_REPLACE(sampling_run.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c'))) AS VARCHAR(50)) AS Rpt_Run_Ty,
             CAST(report_period.Rc_Run_Ty || ' ' || CAST(CAST(report_period.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(report_period.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS Rpt_Period
         FROM HSLABBOSS.GOVT_RGLTRY_SamplingRun sampling_run
         LEFT JOIN (
             SELECT
                 TRIM(Btch_ID) AS Rc_Btch_ID,
-                UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Rc_Run_Ty,
+                CAST(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS Rc_Run_Ty,
                 MIN(Rpt_Start_Dt_Key) AS Rc_Start_Dt,
                 MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
             FROM HSLABBOSS.GOVT_RGLTRY_RequestControl

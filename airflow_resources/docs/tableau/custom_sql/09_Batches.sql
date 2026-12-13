@@ -1,11 +1,11 @@
 SELECT
-    UPPER(REGEXP_REPLACE(batches.Batch_Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS REQUEST_BATCH_RUN_TY,
+    CAST(UPPER(REGEXP_REPLACE(batches.Batch_Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS REQUEST_BATCH_RUN_TY,
     batches.Batch_Btch_ID AS REQUEST_BATCH_BTCH_ID,
     batches.Source_Cnt AS REQUEST_BATCH_SOURCE_CNT,
     batches.Closed_Source_Cnt AS REQUEST_BATCH_CLOSED_SOURCE_CNT,
     batches.Batch_Status AS REQUEST_BATCH_STATUS,
     CAST(batches.Batch_Smpl_Run_ID AS VARCHAR(250)) AS REQUEST_BATCH_SMPL_RUN_ID,
-    UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(batches.Batch_Run_Stat, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS REQUEST_BATCH_RUN_STAT,
+    CAST(UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(batches.Batch_Run_Stat, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS VARCHAR(100)) AS REQUEST_BATCH_RUN_STAT,
     batches.Batch_Selected_Cnt AS REQUEST_BATCH_SELECTED_CNT,
     batches.Sampled_Status AS REQUEST_BATCH_SAMPLED_STATUS,
     batches.Batch_Rpt_Start_Dt AS REQUEST_BATCH_RPT_START_DT,
@@ -47,13 +47,13 @@ FROM (
             CASE WHEN sampling_run.Smpl_Run_ID IS NULL THEN 'Not sampled' ELSE 'Sampled' END AS Sampled_Status,
             report_period.Rc_Start_Dt AS Rpt_Start_Dt,
             report_period.Rc_End_Dt AS Rpt_End_Dt,
-            COALESCE(report_period.Rc_Run_Ty, request_control.Run_Ty, sampling_run.Run_Ty) AS Rpt_Run_Ty,
+            CAST(COALESCE(report_period.Rc_Run_Ty, request_control.Run_Ty, sampling_run.Run_Ty) AS VARCHAR(50)) AS Rpt_Run_Ty,
             CAST(report_period.Rc_Run_Ty || ' ' || CAST(CAST(report_period.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(report_period.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS Rpt_Period
         FROM (
             SELECT
-                UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Project_Cd,
-                UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Table_Nm,
-                UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Run_Ty,
+                CAST(UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(100)) AS Project_Cd,
+                CAST(UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(100)) AS Table_Nm,
+                CAST(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS Run_Ty,
                 TRIM(Btch_ID) AS Btch_ID,
                 COUNT(*) AS Source_Cnt,
                 SUM(CASE WHEN Batch_Close_Ind = 1 THEN 1 ELSE 0 END) AS Closed_Source_Cnt
@@ -64,9 +64,9 @@ FROM (
         ) request_control
         FULL OUTER JOIN (
             SELECT
-                UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Project_Cd,
-                UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Table_Nm,
-                UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Run_Ty,
+                CAST(UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(100)) AS Project_Cd,
+                CAST(UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(100)) AS Table_Nm,
+                CAST(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS Run_Ty,
                 TRIM(Run_Key) AS Run_Key,
                 Smpl_Run_ID,
                 Run_Stat,
@@ -81,7 +81,7 @@ FROM (
         LEFT JOIN (
             SELECT
                 TRIM(Btch_ID) AS Rc_Btch_ID,
-                UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Rc_Run_Ty,
+                CAST(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS Rc_Run_Ty,
                 MIN(Rpt_Start_Dt_Key) AS Rc_Start_Dt,
                 MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
             FROM HSLABBOSS.GOVT_RGLTRY_RequestControl

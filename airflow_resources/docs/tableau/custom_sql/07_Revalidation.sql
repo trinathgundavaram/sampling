@@ -2,7 +2,7 @@ SELECT
     CAST(revalidations.Reval_Smpl_Run_ID AS VARCHAR(250)) AS SAMPLING_REVALIDATION_SMPL_RUN_ID,
     revalidations.Reval_Run_Key AS SAMPLING_REVALIDATION_RUN_KEY,
     revalidations.Reval_Dtts AS SAMPLING_REVALIDATION_DTTS,
-    UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(revalidations.Reval_Stat, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS SAMPLING_REVALIDATION_STAT,
+    CAST(UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(revalidations.Reval_Stat, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS VARCHAR(100)) AS SAMPLING_REVALIDATION_STAT,
     revalidations.Orig_Selected_Cnt AS SAMPLING_REVALIDATION_ORIG_SELECTED_CNT,
     revalidations.Replay_Selected_Cnt AS SAMPLING_REVALIDATION_REPLAY_SELECTED_CNT,
     revalidations.Same_Cnt AS SAMPLING_REVALIDATION_SAME_CNT,
@@ -14,7 +14,7 @@ SELECT
     revalidations.Signoff_By AS SAMPLING_REVALIDATION_SIGNOFF_BY,
     revalidations.Signed_Off AS SAMPLING_REVALIDATION_SIGNED_OFF,
     revalidations.Days_To_Signoff AS SAMPLING_REVALIDATION_DAYS_TO_SIGNOFF,
-    UPPER(REGEXP_REPLACE(revalidations.Reval_Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS SAMPLING_REVALIDATION_RUN_TY
+    CAST(UPPER(REGEXP_REPLACE(revalidations.Reval_Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS SAMPLING_REVALIDATION_RUN_TY
 FROM (
     SELECT
         revalidation_rows.Reval_ID,

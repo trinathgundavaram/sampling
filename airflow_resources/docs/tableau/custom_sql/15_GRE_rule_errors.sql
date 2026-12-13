@@ -5,8 +5,8 @@ SELECT
     rule_error.Err_Message AS GRE_RULE_ERROR_MESSAGE,
     rule_error.Err_Occurred_Dtts AS GRE_RULE_ERROR_OCCURRED_DTTS,
     rule_error.Err_Cnt AS GRE_RULE_ERROR_CNT,
-    COALESCE(report_period.Rc_Run_Ty, 'No run type') AS GRE_RULE_ERROR_RPT_RUN_TY,
-    COALESCE(report_period.Rc_Run_Ty_Label, '4 No run type') AS GRE_RULE_ERROR_RUN_TY_LABEL,
+    CAST(COALESCE(report_period.Rc_Run_Ty, 'No run type') AS VARCHAR(50)) AS GRE_RULE_ERROR_RPT_RUN_TY,
+    CAST(COALESCE(report_period.Rc_Run_Ty_Label, '4 No run type') AS VARCHAR(50)) AS GRE_RULE_ERROR_RUN_TY_LABEL,
     report_period.Rc_Start_Dt AS GRE_RULE_ERROR_RPT_START_DT,
     report_period.Rc_End_Dt AS GRE_RULE_ERROR_RPT_END_DT
 FROM (
@@ -60,11 +60,11 @@ LEFT JOIN (
         batch_run_type.Rc_Run_Ty,
         batch_run_type.Rc_Start_Dt,
         batch_run_type.Rc_End_Dt,
-        CASE INDEX('DLY WKLY MNTH', batch_run_type.Rc_Run_Ty) WHEN 1 THEN '1 ' WHEN 5 THEN '2 ' WHEN 10 THEN '3 ' ELSE '4 ' END || batch_run_type.Rc_Run_Ty AS Rc_Run_Ty_Label
+        CAST(CASE INDEX('DLY WKLY MNTH', batch_run_type.Rc_Run_Ty) WHEN 1 THEN '1 ' WHEN 5 THEN '2 ' WHEN 10 THEN '3 ' ELSE '4 ' END || batch_run_type.Rc_Run_Ty AS VARCHAR(50)) AS Rc_Run_Ty_Label
     FROM (
         SELECT
             TRIM(Btch_ID) AS Rc_Btch_ID,
-            UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Rc_Run_Ty,
+            CAST(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS Rc_Run_Ty,
             MIN(Rpt_Start_Dt_Key) AS Rc_Start_Dt,
             MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
         FROM HSLABBOSS.GOVT_RGLTRY_RequestControl

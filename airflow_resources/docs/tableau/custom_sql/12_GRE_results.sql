@@ -3,19 +3,19 @@ SELECT
     CAST(gre_result.rule_id AS INTEGER) AS GRE_RESULT_RULE_ID,
     gre_rule.rule_nm AS GRE_RESULT_RULE_NM,
     gre_rule.dgr_nbr AS GRE_RESULT_DGR_NBR,
-    UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(gre_rule.severity, '[[:space:]]*-[[:space:]]*', ' - ', 1, 0, 'c'), '[[:space:]]*,[[:space:]]*', ', ', 1, 0, 'c'), '[[:space:]]+', ' ', 1, 0, 'c'))) AS GRE_RESULT_SEVERITY,
+    CAST(UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(gre_rule.severity, '[[:space:]]*-[[:space:]]*', ' - ', 1, 0, 'c'), '[[:space:]]*,[[:space:]]*', ', ', 1, 0, 'c'), '[[:space:]]+', ' ', 1, 0, 'c'))) AS VARCHAR(500)) AS GRE_RESULT_SEVERITY,
     gre_rule.business_rule AS GRE_RESULT_BUSINESS_RULE,
     gre_result.run_key AS GRE_RESULT_RUN_KEY,
     gre_result.total_records AS GRE_RESULT_TOTAL_RECORDS,
     gre_result.failed_records AS GRE_RESULT_FAILED_RECORDS,
     gre_result.failure_pct AS GRE_RESULT_FAILURE_PCT,
     gre_result.threshold_pct_used AS GRE_RESULT_THRESHOLD_PCT_USED,
-    UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(gre_result.status, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS GRE_RESULT_STATUS,
+    CAST(UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(gre_result.status, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS VARCHAR(100)) AS GRE_RESULT_STATUS,
     gre_result.error_message AS GRE_RESULT_ERROR_MESSAGE,
-    COALESCE(report_period.Rc_Run_Ty, 'No run type') AS GRE_RESULT_RPT_RUN_TY,
+    CAST(COALESCE(report_period.Rc_Run_Ty, 'No run type') AS VARCHAR(50)) AS GRE_RESULT_RPT_RUN_TY,
     report_period.Rc_End_Dt AS GRE_RESULT_RPT_END_DT,
     CAST(report_period.Rc_Run_Ty || ' ' || CAST(CAST(report_period.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(report_period.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS GRE_RESULT_RPT_PERIOD,
-    COALESCE(report_period.Rc_Run_Ty_Label, '4 No run type') AS GRE_RESULT_RUN_TY_LABEL,
+    CAST(COALESCE(report_period.Rc_Run_Ty_Label, '4 No run type') AS VARCHAR(50)) AS GRE_RESULT_RUN_TY_LABEL,
     gre_run.Run_Started_Dtts AS GRE_RESULT_RUN_STARTED_DTTS
 FROM HSABC_V.gre_results gre_result
 LEFT JOIN HSABC_V.gre_rules gre_rule
@@ -35,11 +35,11 @@ LEFT JOIN (
         batch_run_type.Rc_Run_Ty,
         batch_run_type.Rc_Start_Dt,
         batch_run_type.Rc_End_Dt,
-        CASE INDEX('DLY WKLY MNTH', batch_run_type.Rc_Run_Ty) WHEN 1 THEN '1 ' WHEN 5 THEN '2 ' WHEN 10 THEN '3 ' ELSE '4 ' END || batch_run_type.Rc_Run_Ty AS Rc_Run_Ty_Label
+        CAST(CASE INDEX('DLY WKLY MNTH', batch_run_type.Rc_Run_Ty) WHEN 1 THEN '1 ' WHEN 5 THEN '2 ' WHEN 10 THEN '3 ' ELSE '4 ' END || batch_run_type.Rc_Run_Ty AS VARCHAR(50)) AS Rc_Run_Ty_Label
     FROM (
         SELECT
             TRIM(Btch_ID) AS Rc_Btch_ID,
-            UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS Rc_Run_Ty,
+            CAST(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS Rc_Run_Ty,
             MIN(Rpt_Start_Dt_Key) AS Rc_Start_Dt,
             MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
         FROM HSLABBOSS.GOVT_RGLTRY_RequestControl
