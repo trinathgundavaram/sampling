@@ -7,7 +7,6 @@ SELECT
     'AUTHZN_ID=' || REGEXP_REPLACE(TRIM(SUBSTR(REGEXP_SUBSTR(gre_exception.src_key_value, 'AUTHZN_ID *=[^|]*', 1, 1, 'i'), INDEX(REGEXP_SUBSTR(gre_exception.src_key_value, 'AUTHZN_ID *=[^|]*', 1, 1, 'i'), '=') + 1)), '[.]0*$', '', 1, 0, 'c') || '|AUTHZN_REVSN_NUM=' || REGEXP_REPLACE(TRIM(SUBSTR(REGEXP_SUBSTR(gre_exception.src_key_value, 'AUTHZN_REVSN_NUM *=[^|]*', 1, 1, 'i'), INDEX(REGEXP_SUBSTR(gre_exception.src_key_value, 'AUTHZN_REVSN_NUM *=[^|]*', 1, 1, 'i'), '=') + 1)), '[.]0*$', '', 1, 0, 'c') AS GRE_EXCEPTION_RECORD_KEY,
     gre_exception.dgr_nbr AS GRE_EXCEPTION_DGR_NBR,
     UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(gre_rule.severity, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS GRE_EXCEPTION_SEVERITY,
-    NULLIF(TRIM(gre_rule.issue_category_name), '') AS GRE_EXCEPTION_ISSUE_CATEGORY,
     gre_rule.business_rule AS GRE_EXCEPTION_BUSINESS_RULE,
     gre_exception.etl_load_dt AS GRE_EXCEPTION_LOAD_DT,
     gre_exception.load_datetime AS GRE_EXCEPTION_LOAD_DTTS,

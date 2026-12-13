@@ -1,6 +1,6 @@
 # ODAG1 Sampling dashboard: build the complete workbook, part by part
 
-The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: two data sources (**ODAG1 Sampling** with 16 tables and **ODAG1 Retention** with the Retention table), 11 parameters, 57 calculated fields, 37 worksheets and **8 dashboards**: **0 Start here** plus the 7 dashboards below. Every worksheet is hidden, so only the dashboards show as tabs. The workbook opens on **0 Start here**, which holds only text and runs no queries. This guide is what is inside it, step by step, so you can check it or build the same thing by hand.
+The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: two data sources (**ODAG1 Sampling** with 16 tables and **ODAG1 Retention** with the Retention table), 10 parameters, 50 calculated fields, 35 worksheets and **8 dashboards**: **0 Start here** plus the 7 dashboards below. Every worksheet is hidden, so only the dashboards show as tabs. The workbook opens on **0 Start here**, which holds only text and runs no queries. This guide is what is inside it, step by step, so you can check it or build the same thing by hand.
 
 **Quick start: use the ready workbook**
 
@@ -27,7 +27,7 @@ When building by hand, follow the parts in order and type every name exactly as 
 ## Contents
 
 1. Before you start
-2. The data sources (2.3: every relationship; 2.6: if the relationships stay red; 2.7: every run type; 2.8: the alert emails)
+2. The data sources (2.3: every relationship; 2.6: if the relationships stay red; 2.7: every run type)
 3. The parameters
 4. The calculated fields
 5. The worksheets
@@ -221,23 +221,11 @@ If you change the run type while a date is picked, set **Report start** back to 
 
 **Scheduled and ad hoc runs.** DLY (daily), WKLY (weekly) and MNTH (monthly) are scheduled; every other run type (ADH, IN1, IN2, CMS or any added later) is ad hoc. The trends compare a period with the one before of the same run type: they show the run type picked on the card, never two together, and the date axis is by day, so daily runs show daily points, weekly runs weekly and monthly runs monthly. Ad hoc runs are left off the trends (the **Scheduled run type (...)** filters), because a change against the previous ad hoc run means nothing; they still show in every KPI, list, record and exception when picked on the cards. To make a new run type scheduled, add it to the three values in each **Scheduled run type (...)** field.
 
-### 2.8 Send an email when a number moves too much (requirement 7.02)
-
-Tableau Server sends the email; nothing is sent until you do this once for each alert. The workbook must be published first.
-
-1. On Tableau Server open **5 Sample metrics and CPT trends** and pick the **Run type** and **Trend by** to watch (for prior month: **MNTH**, or **Trend by** set to **Month**).
-2. Click the number axis of **Universe alert check**, then **Watch > Alerts > Create** (on some versions **Alert** in the toolbar).
-3. **Condition:** **Above or equal to**, and the threshold as a number, for example `0.2` for 20%. This value is typed here: the alert does not read the **Alert threshold** slider.
-4. Choose how often to check, add the recipients, **Create Alert**.
-5. Do the same for **Risk alert check** on **3 Universe risks and errors**.
-
-Each alert keeps the run type and dates that were picked when you made it, so make one per run type. An alert checks after each extract refresh.
-
 ## Part 3: The parameters
 
 ### 3.1 Create the parameters
 
-Go to **Sheet 1**. In the Data pane click the arrow at the top, **Create Parameter...**, and create these 11.
+Go to **Sheet 1**. In the Data pane click the arrow at the top, **Create Parameter...**, and create these 10.
 
 | Name | Data type | Current value | Allowable values | Settings |
 |---|---|---|---|---|
@@ -251,11 +239,10 @@ Go to **Sheet 1**. In the Data pane click the arrow at the top, **Create Paramet
 | Slice by | String | Determination type | List | Type these values, one per row: Run type, Batch ID, Report period, Universe version, File name, Contract, PBP, FDR name, Determination type, Standard or expedited, Expedited processed as standard, Timeframe extension, Part B drug, Requester type, Med necessity denial, Service category, Status reason, Requesting provider type, Servicing provider type, CPT code, Request month, Determination month |
 | Then by | String | Report period | List | The same values as **Slice by** |
 | Trend by | String | Report period | List | Type these values, one per row: Report period, Month, Quarter, Year |
-| Rule IDs that block the CMS submission | String | (leave empty) | All |  |
 
 The run type, report start and report end are not parameters: each section picks them on its own drop-down cards (2.7), filled from the data.
 
-**Selected record** holds the record you click; the click actions fill it (Part 7). **Trend by** adds the batches of the run type picked up into months, quarters or years, so every trend and change can be read per report period, month, quarter or year (requirements 7.02 and 7.03). **Rule IDs that block the CMS submission** takes the GRE rule IDs with commas between them, for example `101,115`; while it is empty no result is marked. **Standard decision days** is 7, the limit since 1/1/2026, and 14 more days count when the timeframe extension is `Y` (21 standard, 17 expedited); Part B drugs always use 72 hours (3 days), expedited Part B 24 hours (1 day). **High-risk compliance flags** is how many Compliance Flags make a record high risk (requirement 2.04 says *high volume* without a number; 3 is a starting value you can change on the dashboard).
+**Selected record** holds the record you click; the click actions fill it (Part 7). **Trend by** adds the batches of the run type picked up into months, quarters or years, so every trend and change can be read per report period, month, quarter or year (requirements 7.02 and 7.03). **Standard decision days** is 7, the limit since 1/1/2026, and 14 more days count when the timeframe extension is `Y` (21 standard, 17 expedited); Part B drugs always use 72 hours (3 days), expedited Part B 24 hours (1 day). **High-risk compliance flags** is how many Compliance Flags make a record high risk (requirement 2.04 says *high volume* without a number; 3 is a starting value you can change on the dashboard).
 
 ## Part 4: The calculated fields
 
@@ -301,14 +288,6 @@ SUM(IF [Late decision] = 'Late' THEN 1 ELSE 0 END) / SUM([UNIVERSE_SAMPLE_CASE_C
 
 ```
 (SUM([UNIVERSE_SAMPLE_CASE_CNT]) - LOOKUP(SUM([UNIVERSE_SAMPLE_CASE_CNT]), -1)) / LOOKUP(SUM([UNIVERSE_SAMPLE_CASE_CNT]), -1)
-```
-
-### Universe change to alert on
-
-The size of the latest change only, so a Tableau alert looks at the newest period.
-
-```
-IF LAST() = 0 THEN ABS([Universe change vs prior period]) END
 ```
 
 ### Aberration (Universe)
@@ -565,30 +544,6 @@ Uses Universe ODAG1.
 [UNIVERSE_ODAG1_RECORD_KEY] = [Selected record]
 ```
 
-### Rule text
-
-Uses GRE exceptions. The rule name and element name together, in upper case, so the next fields can look for words in them.
-
-```
-UPPER(IFNULL([GRE_EXCEPTION_RULE_NM], '') + ' ' + IFNULL([GRE_EXCEPTION_ELEMENT_NAME], ''))
-```
-
-### Result category
-
-Uses GRE exceptions. The category of each error (requirement 2.04). It shows the rule's own `issue_category_name` when that is filled in; until then it is worked out from words in the rule and element name. **Not categorized** lists the rules neither way covers.
-
-```
-IF NOT ISNULL([GRE_EXCEPTION_ISSUE_CATEGORY]) THEN [GRE_EXCEPTION_ISSUE_CATEGORY] ELSEIF CONTAINS(UPPER([GRE_EXCEPTION_SEVERITY]), 'TIMELI') THEN 'Timeliness' ELSEIF REGEXP_MATCH([Rule text], '(^|[^A-Z])ORAL|WRITTEN|WRTN|NOTIFICATION') THEN 'Notification' ELSEIF REGEXP_MATCH([Rule text], 'DECISION|DETERMINATION|DETRMTN|DISPOSITION|DENIED|DENIAL|DISMISS|NECESSITY|NECTY|EFFECTUATION|EFFUATION') THEN 'Decisioning' ELSEIF REGEXP_MATCH([Rule text], 'AOR|REPRESENTATIVE|WHO MADE|REQUESTOR|REQSTR|RECEIVED|REQUEST DATE|REQ_DT') THEN 'Request intake' ELSEIF REGEXP_MATCH([Rule text], 'FIRST NAME|LAST NAME|FRST_NM|LAST_NM|ENROLLEE|BENEFICIARY|MBR_ID|CONTRACT|CNTRCT|PLAN|PBP') THEN 'Member and plan' ELSEIF REGEXP_MATCH([Rule text], 'SERVICE|SVC_|ISS_DESC|ISSUE|DIAG|CPT|EXPEDITED|EXPDT|TIMEFRAME|EXTENSION|PROVIDER|PROV_|AUTHORIZATION|AUTHZN|DUPLICATE') THEN 'Case processing' ELSE 'Not categorized' END
-```
-
-### Blocks CMS submission
-
-Uses GRE exceptions. Yes when the rule ID is in the parameter **Rule IDs that block the CMS submission** (requirement 2.04: results that would invalidate the universe submission).
-
-```
-IF CONTAINS(',' + REPLACE([Rule IDs that block the CMS submission], ' ', '') + ',', ',' + STR([GRE_EXCEPTION_RULE_ID]) + ',') THEN 'Yes' ELSE 'No' END
-```
-
 ### Compliance flags (record)
 
 Uses GRE exceptions.
@@ -610,23 +565,7 @@ Uses GRE exceptions.
 Uses GRE exceptions. Counts the results of the record whose rule name or element name is about the decision (requirement 2.04).
 
 ```
-{ FIXED [GRE_EXCEPTION_RUN_KEY], [GRE_EXCEPTION_RECORD_KEY] : SUM(IF REGEXP_MATCH([Rule text], 'DECISION|DETERMINATION|DETRMTN') THEN [GRE_EXCEPTION_CNT] ELSE 0 END) }
-```
-
-### CMS blocking (record)
-
-Uses GRE exceptions.
-
-```
-{ FIXED [GRE_EXCEPTION_RUN_KEY], [GRE_EXCEPTION_RECORD_KEY] : SUM(IF [Blocks CMS submission] = 'Yes' THEN [GRE_EXCEPTION_CNT] ELSE 0 END) }
-```
-
-### CMS blocking results
-
-Uses GRE exceptions.
-
-```
-SUM(IF [Blocks CMS submission] = 'Yes' THEN [GRE_EXCEPTION_CNT] ELSE 0 END)
+{ FIXED [GRE_EXCEPTION_RUN_KEY], [GRE_EXCEPTION_RECORD_KEY] : SUM(IF CONTAINS(UPPER([GRE_EXCEPTION_RULE_NM]), 'DECISION') OR CONTAINS(UPPER([GRE_EXCEPTION_RULE_NM]), 'DETERMINATION') OR CONTAINS(UPPER([GRE_EXCEPTION_ELEMENT_NAME]), 'DECISION') OR CONTAINS(UPPER([GRE_EXCEPTION_ELEMENT_NAME]), 'DETERMINATION') OR CONTAINS(UPPER([GRE_EXCEPTION_ELEMENT_NAME]), 'DETRMTN') THEN [GRE_EXCEPTION_CNT] ELSE 0 END) }
 ```
 
 ### Record risk
@@ -634,7 +573,7 @@ SUM(IF [Blocks CMS submission] = 'Yes' THEN [GRE_EXCEPTION_CNT] ELSE 0 END)
 Uses GRE exceptions.
 
 ```
-IF [CMS blocking (record)] >= 1 OR [Errors and timeliness (record)] >= 1 OR [Decision results (record)] >= 1 OR [Compliance flags (record)] >= [High-risk compliance flags] THEN 'High'
+IF [Errors and timeliness (record)] >= 1 OR [Decision results (record)] >= 1 OR [Compliance flags (record)] >= [High-risk compliance flags] THEN 'High'
 ELSEIF [Compliance flags (record)] >= 1 THEN 'Medium'
 ELSE 'Low' END
 ```
@@ -644,7 +583,7 @@ ELSE 'Low' END
 Uses GRE exceptions.
 
 ```
-[CMS blocking (record)] * 100000 + [Errors and timeliness (record)] * 1000 + [Decision results (record)] * 100 + [Compliance flags (record)]
+[Errors and timeliness (record)] * 1000 + [Decision results (record)] * 100 + [Compliance flags (record)]
 ```
 
 ### High-risk records
@@ -661,14 +600,6 @@ Uses GRE exceptions.
 
 ```
 (SUM([GRE_EXCEPTION_CNT]) - LOOKUP(SUM([GRE_EXCEPTION_CNT]), -1)) / LOOKUP(SUM([GRE_EXCEPTION_CNT]), -1)
-```
-
-### Risk change to alert on
-
-Uses GRE exceptions. The size of the latest change only, so a Tableau alert looks at the newest period.
-
-```
-IF LAST() = 0 THEN ABS([Risk change vs prior period]) END
 ```
 
 ### Slice 1
@@ -738,9 +669,9 @@ Notes:
 - **Report start (...)**, **Report end (...)** and the `..._RUN_TY` fields are the **Report start**, **Report end** and **Run type** cards of each section, and **Scheduled run type (...)** keeps ad hoc runs off the trends (2.7). Each table carries its run type and report period from RequestControl, matched on its batch. Universe sample, Sample selection and Universe sample issues use ODAG1 data's through their relationships.
 - **Record key (...)**, `GRE_EXCEPTION_RECORD_KEY` and `UNIVERSE_ODAG1_RECORD_KEY` are the same record key, `AUTHZN_ID=...|AUTHZN_REVSN_NUM=...` (no trailing `.0`), so a click on a case, an engine check or a GRE risk finds that record in ODAG1 data. `SRC_DATA_KEY` is the same for every UMCM row today, so it is only a filter, never a key or a count.
 - **Slice 1** and **Slice 2** turn the field named in **Slice by** / **Then by** into text, so one table can show any two ODAG1 fields. The value list of the parameters must match the WHEN names exactly.
-- **Record risk** follows requirement 2.04: **High** when a record has a result that blocks the CMS submission, a Data Validation Error or a Timeliness result, a result about the decision (the rule name or element name contains *decision*, *determination* or *DETRMTN*), or at least *High-risk compliance flags* Compliance Flags; **Medium** when it has any Compliance Flag; **Low** otherwise. **Risk order** only sorts the list: records with a result that blocks the CMS submission first, then errors or timeliness results, then results about the decision, then by number of Compliance Flags.
+- **Record risk** follows requirement 2.04: **High** when a record has a Data Validation Error or a Timeliness result, a result about the decision (the rule name or element name contains *decision*, *determination* or *DETRMTN*), or at least *High-risk compliance flags* Compliance Flags; **Medium** when it has any Compliance Flag; **Low** otherwise. **Risk order** only sorts the list: records with errors or timeliness results first, then results about the decision, then by number of Compliance Flags.
 - **Text written different ways.** Source text such as request type can arrive as `DRUGS-BIOLOGICS PART B`, `DRUGS - Biologics Part B` or `Drugs -Biologics Part B`. Every query compares text with case, spaces and punctuation ignored (both sides reduced to letters and digits, for example `DRUGSBIOLOGICSPARTB`), so these all count as the same value. Run type is stored the same way (`WKLY`). Statuses and GRE severity are shown in one form: upper case, single spaces, ` - ` around a hyphen. Tableau, unlike Teradata, treats `Denied` and `DENIED` as different values, so the **Slice** fields put ODAG1 text in that same form before grouping.
-- The result type comes from the GRE rule's `severity` (Compliance Flag, Data Validation Error, Timeliness); the exceptions query brings it onto every exception as `GRE_EXCEPTION_SEVERITY`. `issue_category_name` is empty for UMCM today; **Result category** uses it as soon as it is filled in. Only active rules (`act_ind = 1`) and current exceptions (`etl_is_curr_ind = 'Y'`) are read: the dashboards show what the rules found; fixing it is outside them.
+- The result type comes from the GRE rule's `severity` (Compliance Flag, Data Validation Error, Timeliness); the exceptions query brings it onto every exception as `GRE_EXCEPTION_SEVERITY`. The severity is also the error category of requirement 2.04. Only active rules (`act_ind = 1`) and current exceptions (`etl_is_curr_ind = 'Y'`) are read.
 
 ## Part 5: The worksheets
 
@@ -818,8 +749,8 @@ Tables: GRE exceptions. Also used on **1 Overview**.
 
 1. Create a new worksheet and rename its tab **Risk KPIs**.
 1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text** on the Marks card.
-1. On the **Measure Values** card (below Marks), drag every pill off, then drag in, in this order: `SUM(GRE_EXCEPTION_CNT)`, `COUNTD(GRE_EXCEPTION_RECORD_KEY)` (right-click the pill: **Measure > Count (Distinct)**), `High-risk records`, `COUNTD(GRE_EXCEPTION_RULE_ID)` (right-click the pill: **Measure > Count (Distinct)**), `CMS blocking results`.
-1. Right-click each column header, **Edit Alias...**, and rename them: **Risks and errors**, **Records**, **High-risk records**, **Rules hit**, **Block the CMS submission**.
+1. On the **Measure Values** card (below Marks), drag every pill off, then drag in, in this order: `SUM(GRE_EXCEPTION_CNT)`, `COUNTD(GRE_EXCEPTION_RECORD_KEY)` (right-click the pill: **Measure > Count (Distinct)**), `High-risk records`, `COUNTD(GRE_EXCEPTION_RULE_ID)` (right-click the pill: **Measure > Count (Distinct)**).
+1. Right-click each column header, **Edit Alias...**, and rename them: **Risks and errors**, **Records**, **High-risk records**, **Rules hit**.
 1. Click **Text** on the Marks card, **...**, select all, font size **20**, **bold**, OK. Set **Fit** (toolbar) to **Entire View**.
 1. Drag `GRE_EXCEPTION_RPT_RUN_TY` onto **Filters**, tick only **DLY**, OK.
 1. Drag `Report start (Exceptions)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Exceptions)` onto **Filters**, **All**, OK.
@@ -832,13 +763,13 @@ Tables: GRE exceptions.
 
 1. Create a new worksheet and rename its tab **Results by type**.
 1. **Columns:** `SUM(GRE_EXCEPTION_CNT)`.
-1. **Rows:** drag, in this order, `GRE_EXCEPTION_RPT_RUN_TY`, `GRE_EXCEPTION_SEVERITY`, `Result category`.
+1. **Rows:** drag, in this order, `GRE_EXCEPTION_RPT_RUN_TY`, `GRE_EXCEPTION_SEVERITY`.
 1. On the Marks card choose **Bar**.
 1. Drag `GRE_EXCEPTION_SEVERITY` onto **Color** on the Marks card.
 1. Drag `SUM(GRE_EXCEPTION_CNT)` onto **Label** on the Marks card.
 1. Drag `GRE_EXCEPTION_RPT_RUN_TY` onto **Filters**, tick only **DLY**, OK.
 1. Drag `Report start (Exceptions)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Exceptions)` onto **Filters**, **All**, OK.
-1. Double-click the title and type: **By result type (Compliance Flag, Data Validation Error, Timeliness) and category**
+1. Double-click the title and type: **By result type (Compliance Flag, Data Validation Error, Timeliness)**
 
 #### 5.7 GRE results by rule
 
@@ -866,7 +797,7 @@ Tables: GRE results.
 Tables: GRE exceptions.
 
 1. Create a new worksheet and rename its tab **Risk and error list**.
-1. **Rows:** drag, in this order, `Risk order` (if it turns green, right-click it: **Dimension**, then **Discrete**), `Record risk`, `Blocks CMS submission`, `GRE_EXCEPTION_RECORD_KEY`, `GRE_EXCEPTION_SEVERITY`, `Result category`, `GRE_EXCEPTION_DGR_NBR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GRE_EXCEPTION_RULE_NM`, `GRE_EXCEPTION_ELEMENT_NAME`, `GRE_EXCEPTION_SRC_KEY_VALUE`, `GRE_EXCEPTION_LOAD_DT` (right-click the pill: **Exact Date**, then **Discrete**).
+1. **Rows:** drag, in this order, `Risk order` (if it turns green, right-click it: **Dimension**, then **Discrete**), `Record risk`, `GRE_EXCEPTION_RECORD_KEY`, `GRE_EXCEPTION_SEVERITY`, `GRE_EXCEPTION_DGR_NBR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GRE_EXCEPTION_RULE_NM`, `GRE_EXCEPTION_ELEMENT_NAME`, `GRE_EXCEPTION_SRC_KEY_VALUE`, `GRE_EXCEPTION_LOAD_DT` (right-click the pill: **Exact Date**, then **Discrete**).
 1. On the Marks card choose **Text**.
 1. Drag `SUM(GRE_EXCEPTION_CNT)` onto **Text** on the Marks card.
 1. Drag `Record risk` onto **Color** on the Marks card.
@@ -1233,33 +1164,7 @@ Tables: GRE exceptions and Universe ODAG1. Opened from **3 Universe risks and er
 1. **Analysis > Table Layout > Advanced...**, under **Rows** untick **Automatic** and set **Maximum levels of row labels** to **50**, OK. Without this Tableau squeezes the columns after the first 16 into one.
 1. Double-click the title and type: **Every exception of the rule, with its ODAG1 record**
 
-#### 5.34 Universe alert check
-
-Tables: Universe sample.
-
-1. Create a new worksheet and rename its tab **Universe alert check**.
-1. **Columns:** `DAY(Trend date (ODAG1))` (right-click the pill and choose the second **Day** (May 8, 2015)).
-1. **Rows:** `Universe change to alert on`.
-1. On the Marks card choose **Bar**.
-1. Drag `UNIVERSE_ODAG1_RUN_TY` onto **Detail** on the Marks card.
-1. Drag `UNIVERSE_ODAG1_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
-1. Drag `Scheduled run type (ODAG1)` onto **Filters**, tick only **True**, OK.
-1. Double-click the title and type: **Latest universe change vs the prior period (set the Tableau alert here)**
-
-#### 5.35 Risk alert check
-
-Tables: GRE exceptions.
-
-1. Create a new worksheet and rename its tab **Risk alert check**.
-1. **Columns:** `DAY(Trend date (Exceptions))` (right-click the pill and choose the second **Day** (May 8, 2015)).
-1. **Rows:** `Risk change to alert on`.
-1. On the Marks card choose **Bar**.
-1. Drag `GRE_EXCEPTION_RPT_RUN_TY` onto **Detail** on the Marks card.
-1. Drag `GRE_EXCEPTION_RPT_RUN_TY` onto **Filters**, tick only **DLY**, OK.
-1. Drag `Scheduled run type (Exceptions)` onto **Filters**, tick only **True**, OK.
-1. Double-click the title and type: **Latest risk change (set the Tableau alert here)**
-
-#### 5.36 Severity trends
+#### 5.34 Severity trends
 
 Tables: GRE exceptions.
 
@@ -1274,7 +1179,7 @@ Tables: GRE exceptions.
 1. Right-click the number axis of `SUM(GRE_EXCEPTION_CNT)`, **Edit Axis...**, choose **Independent axis ranges for each row or column**, close. Without this a small group is drawn flat next to a big one.
 1. Double-click the title and type: **Each severity type for the run type picked: exceptions, records, and change vs the prior period**
 
-#### 5.37 Severity trends by run type
+#### 5.35 Severity trends by run type
 
 Tables: GRE exceptions.
 
@@ -1380,22 +1285,20 @@ Size **1600 x 1705**. Text object (two lines): **3 Universe risks and errors** *
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
-| Parameter control **Trend by** (Single value list) | 10 | 55 | 158 | 50 |
-| Parameter control **High-risk compliance flags** (Slider) | 168 | 55 | 158 | 50 |
-| Parameter control **Rule IDs that block the CMS submission** (Type in) | 326 | 55 | 158 | 50 |
-| Filter card `GRE_EXCEPTION_RPT_RUN_TY` (Single value (dropdown)) on **Risk KPIs** | 484 | 55 | 158 | 50 |
-| Filter card `Report start (Exceptions)` (Single value (dropdown)) on **Risk KPIs** | 642 | 55 | 158 | 50 |
-| Filter card `Report end (Exceptions)` (Single value (dropdown)) on **Risk KPIs** | 800 | 55 | 158 | 50 |
-| Filter card `GRE_RESULT_RPT_RUN_TY` (Single value (dropdown)) on **GRE results by rule** | 958 | 55 | 158 | 50 |
-| Filter card `Report start (Results)` (Single value (dropdown)) on **GRE results by rule** | 1116 | 55 | 158 | 50 |
-| Filter card `Report end (Results)` (Single value (dropdown)) on **GRE results by rule** | 1274 | 55 | 158 | 50 |
-| Text object: *Pick run type and report dates for the exceptions and for the rule results. Click a risk for its ODAG1 record.* | 1432 | 55 | 158 | 50 |
+| Parameter control **Trend by** (Single value list) | 10 | 55 | 176 | 50 |
+| Parameter control **High-risk compliance flags** (Slider) | 186 | 55 | 176 | 50 |
+| Filter card `GRE_EXCEPTION_RPT_RUN_TY` (Single value (dropdown)) on **Risk KPIs** | 361 | 55 | 176 | 50 |
+| Filter card `Report start (Exceptions)` (Single value (dropdown)) on **Risk KPIs** | 537 | 55 | 176 | 50 |
+| Filter card `Report end (Exceptions)` (Single value (dropdown)) on **Risk KPIs** | 712 | 55 | 176 | 50 |
+| Filter card `GRE_RESULT_RPT_RUN_TY` (Single value (dropdown)) on **GRE results by rule** | 888 | 55 | 176 | 50 |
+| Filter card `Report start (Results)` (Single value (dropdown)) on **GRE results by rule** | 1063 | 55 | 176 | 50 |
+| Filter card `Report end (Results)` (Single value (dropdown)) on **GRE results by rule** | 1239 | 55 | 176 | 50 |
+| Text object: *Pick run type and report dates for the exceptions and for the rule results. Click a risk for its ODAG1 record.* | 1414 | 55 | 176 | 50 |
 | Sheet **Risk KPIs** | 10 | 110 | 780 | 90 |
 | Sheet **Risk and error list** | 800 | 110 | 790 | 580 |
 | Sheet **Results by type** | 10 | 205 | 380 | 260 |
 | Sheet **GRE results by rule** | 400 | 205 | 390 | 260 |
-| Sheet **Risk trends** | 10 | 470 | 520 | 220 |
-| Sheet **Risk alert check** | 540 | 470 | 250 | 220 |
+| Sheet **Risk trends** | 10 | 470 | 780 | 220 |
 | Sheet **Severity trends** | 10 | 695 | 780 | 300 |
 | Sheet **Severity trends by run type** | 800 | 695 | 790 | 300 |
 | Sheet **ODAG1 record** | 10 | 1000 | 1580 | 250 |
@@ -1460,9 +1363,8 @@ Size **1600 x 1000**. Text object (two lines): **5 Sample metrics and CPT trends
 | Sheet **CPT trends** | 10 | 375 | 780 | 300 |
 | Sheet **Sample trends** | 800 | 375 | 790 | 300 |
 | Sheet **Universe trends** | 10 | 680 | 520 | 315 |
-| Sheet **Run trends** | 540 | 680 | 520 | 190 |
+| Sheet **Run trends** | 540 | 680 | 520 | 315 |
 | Sheet **Engine check trends** | 1070 | 680 | 520 | 315 |
-| Sheet **Universe alert check** | 540 | 875 | 520 | 120 |
 
 Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown.
 
@@ -1583,8 +1485,8 @@ From *Clinical Audit Sample Optimization* (Phase 1, HealthSpring UM).
 | 2.01 Review the daily, weekly, monthly universe | 3 Universe risks and errors | Risk KPIs, Risk and error list, Run type, Report start and Report end cards |
 | 2.02 Cases in error or at risk, by rule | 3 Universe risks and errors | Risk and error list, GRE results by rule, GRE rules |
 | 2.03 One-year look back | 3 Universe risks and errors | Risk trends (Trend by Month) and Severity trends (Trend by Month) show a year of exceptions. Correcting errors is outside the dashboards |
-| 2.04 Dashboard summary and detail: rule, result type, category, risk scoring, CMS submission, priority | 3 Universe risks and errors | Risk KPIs, Results by type (with Result category), Risk and error list (Record risk, Blocks CMS submission, sorted by risk), ODAG1 record |
-| 2.05 Notify teams | not a dashboard item | done by the Airflow jobs; the dashboard shows the same output |
+| 2.04 Dashboard summary and detail: rule, category (the rule's severity), risk scoring, priority | 3 Universe risks and errors | Risk KPIs, Results by type, Risk and error list (Record risk, sorted by risk), ODAG1 record |
+| 2.05 Notify teams | not a dashboard item | outside the dashboards |
 | 2.06 Runs every day, many users | 3 Universe risks and errors | GRE run log, GRE errors |
 | 3.01, 3.02, 6.01, 6.02 Store inputs and outputs 10 years | 6 Operations and configuration, 2 Universe data | Retention (rows kept by data year), Universe data (10-year window) |
 | 4.01 Weekly sample criteria and mix | 4 Weekly sample, 5 Sample metrics and CPT trends | Sample mix, Targets and caps, Universe funnel, Universe by area, Top CPT codes, CPT trends |
@@ -1593,11 +1495,11 @@ From *Clinical Audit Sample Optimization* (Phase 1, HealthSpring UM).
 | 4.04 Runs every Friday | 6 Operations and configuration | Run log, Batches |
 | 5 Queue in the audit tool | not a dashboard item | stretch requirement, outside Tableau |
 | 7.01 Shared dashboards | all | the 6 dashboards, with 1 Overview showing everything together |
-| 7.02 Aberrations over x% vs prior period of the same run type | 5 Sample metrics and CPT trends, 3 Universe risks and errors | Run trends, Universe trends (Alert threshold slider colors them), Risk trends. Universe alert check and Risk alert check carry the Tableau email alerts (2.8). Set Trend by to Month for prior month |
+| 7.02 Aberrations over x% vs prior period of the same run type | 5 Sample metrics and CPT trends, 3 Universe risks and errors | Run trends, Universe trends (Alert threshold slider colors them), Risk trends, Severity trends. Set Trend by to Month for prior month |
 | 7.03, 7.04 Monthly, quarterly and yearly trends, frequency of high-risk errors | 5 Sample metrics and CPT trends, 3 Universe risks and errors, 1 Overview | Severity trends (each severity type), Severity trends by run type (daily, weekly, monthly), Risk trends, CPT trends, Sample trends, Engine check trends, with Trend by |
 | 8.01 to 8.03 Revalidation, human checkpoints, refinement | 6 Operations and configuration | Revalidation, Run log (finalized by, overrides), Refinement |
 | 9 Scalable | 6 Operations and configuration, 3 Universe risks and errors | Sampling rules, GRE rules (configuration, not code) |
 | 10.01, 10.02 Configurable frequency and case mix | 6 Operations and configuration, 4 Weekly sample | Run log (run type), Sampling rules, Targets and caps |
 
-Needs input before it is complete: 2.04 *category* is worked out from words in the rule name until `issue_category_name` is filled in on the GRE rules; 2.04 *results that would invalidate the CMS submission* stay unmarked until their rule IDs are typed in **Rule IDs that block the CMS submission**; 7.02 emails start once the alerts are created (2.8). Not in any table yet: 1.03 *contract status for servicing provider*.
+Scope: the dashboards pull the sample for business validation, show the data exceptions the rules found, compare the metrics and their trends, and show the record details. Correcting errors, notifications and marking results for the CMS submission are outside them. 1.03 *contract status for servicing provider* is not in any table the dashboards read.
 
