@@ -112,9 +112,9 @@ def test_the_workbook_has_every_sheet_dashboard_parameter_and_calculation():
     _, ds = _tables()
     calcs = [c for c in ds.findall("column") if c.find("calculation") is not None]
     sheets = [w.get("name") for w in root.find("worksheets")]
-    assert len(params.findall("column")) == 11
-    assert len(calcs) == 57
-    assert len(sheets) == 37
+    assert len(params.findall("column")) == 10
+    assert len(calcs) == 50
+    assert len(sheets) == 35
     assert [d.get("name") for d in root.find("dashboards")] == [
         "0 Start here", "1 Overview", "2 Universe data", "3 Universe risks and errors", "4 Weekly sample",
         "5 Sample metrics and CPT trends", "6 Operations and configuration", "7 Rule exceptions"]
@@ -177,7 +177,7 @@ def test_gre_files_have_unique_columns():
     names = []
     for f in sorted(SQL.glob("*_GRE_*.sql")):
         names += re.findall(r" AS (GRE_\w+)\b", f.read_text().split("\nFROM ")[0])
-    assert len(names) == 61
+    assert len(names) == 60
     assert len(names) == len(set(n.upper() for n in names))
 
 
@@ -257,7 +257,7 @@ def test_every_sheet_dashboard_and_window_carries_the_id_tableau_tracks_it_by():
     ids = {}
     for e in list(root.find("worksheets")) + list(root.find("dashboards")):
         ids[e.get("name")] = e.find("simple-id").get("uuid")
-    assert len(set(ids.values())) == len(ids) == 45
+    assert len(set(ids.values())) == len(ids) == 43
     for w in root.find("windows"):
         assert w.find("simple-id").get("uuid") == ids[w.get("name")], w.get("name")
 
@@ -424,7 +424,7 @@ def test_gre_reads_active_rules_current_exceptions_and_types_by_severity():
     gre = _sql("13_GRE_exceptions.sql")
     assert "WHERE gre_rule.act_ind = 1 AND" in rules
     assert "ON gre_rule.rule_id = gre_exception.rule_id AND gre_rule.act_ind = 1" in gre and "gre_exception.etl_is_curr_ind = 'Y'" in gre
-    assert "NULLIF(TRIM(gre_rule.issue_category_name), '') AS GRE_EXCEPTION_ISSUE_CATEGORY" in gre
+    assert "issue_category" not in rules and "issue_category" not in gre
     assert "UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(gre_rule.severity, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS GRE_EXCEPTION_SEVERITY" in gre
 
 
@@ -807,7 +807,7 @@ def test_weekly_measures_apply_to_weekly_runs_only():
 
 def test_results_about_the_decision_make_a_record_high_risk():
     calcs = _calcs()
-    assert "DECISION|DETERMINATION|DETRMTN" in calcs["Decision results (record)"]
+    assert "'DECISION'" in calcs["Decision results (record)"] and "'DETERMINATION'" in calcs["Decision results (record)"]
     assert "[Calculation_064] >= 1" in calcs["Record risk"]
 
 
@@ -838,8 +838,7 @@ def test_the_dashboard_shows_current_exceptions_only():
     assert "orrected" not in TWB.read_text() and "orrected" not in gre
 
 
-def test_a_rule_that_blocks_the_cms_submission_makes_the_record_high_risk():
-    calcs = _calcs()
-    assert calcs["Record risk"].startswith("IF [Calculation_068] >= 1 OR")
-    assert "[Parameters].[Parameter 16]" in calcs["Blocks CMS submission"]
-    assert calcs["Result category"].startswith("IF NOT ISNULL([GRE_EXCEPTION_ISSUE_CATEGORY])")
+def test_the_dashboard_stays_in_scope():
+    text = TWB.read_text()
+    for gone in ("CMS submission", "Blocks CMS", "Result category", "alert check", "issue_category"):
+        assert gone not in text, gone
