@@ -1367,3 +1367,23 @@ def test_dashboards_declare_the_parameters_they_show():
         shown = {z.get("param").split("].")[1] for z in d.iter("zone") if z.get("type") == "paramctrl"}
         declared = {c.get("name") for c in d.findall("datasource-dependencies/column")}
         assert shown == declared, d.get("name")
+
+
+def test_sheets_with_measure_values_show_the_measure_values_card():
+    root = _root()
+    cards = {w.get("name"): [c.get("type") for c in w.iter("card")] for w in root.iter("window") if w.get("class") == "worksheet"}
+    for w in root.find("worksheets"):
+        uses = any("[Multiple Values]" in (e.get("column") or "") for e in w.find("table/panes").iter())
+        assert uses == ("measures" in cards[w.get("name")]), w.get("name")
+
+
+def test_counts_in_measure_values_show_no_decimals():
+    for w in _root().find("worksheets"):
+        formats = {f.get("field"): f.get("value") for f in w.iter("format") if f.get("attr") == "text-format"}
+        for f in w.iter("filter"):
+            if not f.get("column").endswith("[:Measure Names]"):
+                continue
+            for g in f.iter("groupfilter"):
+                member = (g.get("member") or "").strip('"')
+                if re.search(r"\.\[(cnt|ctd):", member):
+                    assert formats.get(member) == "n#,##0;-#,##0", (w.get("name"), member)
