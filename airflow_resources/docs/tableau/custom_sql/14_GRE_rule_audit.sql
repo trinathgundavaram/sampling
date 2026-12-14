@@ -24,7 +24,7 @@ LEFT JOIN (
     FROM (
         SELECT
             TRIM(Btch_ID) AS Rc_Btch_ID,
-            CAST(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS Rc_Run_Ty,
+            CAST(REGEXP_REPLACE(OREPLACE(OREPLACE(OREPLACE(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')), 'DAI', 'D'), 'WEE', 'W'), 'ADHOC', 'ADH'), '^(MONTHLY|MONTH|MNTHLY|MNT)$', 'MNTH', 1, 0, 'c') AS VARCHAR(50)) AS Rc_Run_Ty,
             MIN(Rpt_Start_Dt_Key) AS Rc_Start_Dt,
             MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
         FROM HSLABBOSS.GOVT_RGLTRY_RequestControl

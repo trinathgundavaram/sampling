@@ -14,7 +14,7 @@ SELECT
     revalidations.Signoff_By AS SAMPLING_REVALIDATION_SIGNOFF_BY,
     revalidations.Signed_Off AS SAMPLING_REVALIDATION_SIGNED_OFF,
     revalidations.Days_To_Signoff AS SAMPLING_REVALIDATION_DAYS_TO_SIGNOFF,
-    CAST(UPPER(REGEXP_REPLACE(revalidations.Reval_Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS SAMPLING_REVALIDATION_RUN_TY
+    CAST(REGEXP_REPLACE(OREPLACE(OREPLACE(OREPLACE(UPPER(REGEXP_REPLACE(revalidations.Reval_Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')), 'DAI', 'D'), 'WEE', 'W'), 'ADHOC', 'ADH'), '^(MONTHLY|MONTH|MNTHLY|MNT)$', 'MNTH', 1, 0, 'c') AS VARCHAR(50)) AS SAMPLING_REVALIDATION_RUN_TY
 FROM (
     SELECT
         revalidation_rows.Reval_ID,
@@ -56,6 +56,8 @@ FROM (
             CASE WHEN revalidation.Signoff_By IS NULL THEN 'Waiting' ELSE 'Signed off' END AS Signed_Off,
             CAST(revalidation.Signoff_Dtts AS DATE) - CAST(revalidation.Reval_Dtts AS DATE) AS Days_To_Signoff
         FROM HSLABBOSS.GOVT_RGLTRY_SamplingRevalidation revalidation
+        WHERE UPPER(REGEXP_REPLACE(revalidation.Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
+            AND UPPER(REGEXP_REPLACE(revalidation.Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
         UNION ALL
         SELECT
             CAST(NULL AS VARCHAR(250)) AS Reval_ID,
@@ -77,13 +79,19 @@ FROM (
             '-' AS Signed_Off,
             CAST(NULL AS INTEGER) AS Days_To_Signoff
         FROM (
-            SELECT Run_Ty
+            SELECT
+                CAST(REGEXP_REPLACE(OREPLACE(OREPLACE(OREPLACE(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')), 'DAI', 'D'), 'WEE', 'W'), 'ADHOC', 'ADH'), '^(MONTHLY|MONTH|MNTHLY|MNT)$', 'MNTH', 1, 0, 'c') AS VARCHAR(50)) AS Run_Ty
             FROM HSLABBOSS.GOVT_RGLTRY_SamplingRun
+            WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
+                AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
             GROUP BY 1
         ) sampled_type
         LEFT JOIN (
-            SELECT Run_Ty AS Checked_Run_Ty
+            SELECT
+                CAST(REGEXP_REPLACE(OREPLACE(OREPLACE(OREPLACE(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')), 'DAI', 'D'), 'WEE', 'W'), 'ADHOC', 'ADH'), '^(MONTHLY|MONTH|MNTHLY|MNT)$', 'MNTH', 1, 0, 'c') AS VARCHAR(50)) AS Checked_Run_Ty
             FROM HSLABBOSS.GOVT_RGLTRY_SamplingRevalidation
+            WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
+                AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
             GROUP BY 1
         ) checked_type
             ON checked_type.Checked_Run_Ty = sampled_type.Run_Ty

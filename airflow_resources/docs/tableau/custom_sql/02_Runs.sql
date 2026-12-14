@@ -1,6 +1,6 @@
 SELECT
     CAST(runs.Runs_Smpl_Run_ID AS VARCHAR(250)) AS SAMPLING_RUN_SMPL_RUN_ID,
-    CAST(UPPER(REGEXP_REPLACE(runs.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS SAMPLING_RUN_TY,
+    CAST(REGEXP_REPLACE(OREPLACE(OREPLACE(OREPLACE(UPPER(REGEXP_REPLACE(runs.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')), 'DAI', 'D'), 'WEE', 'W'), 'ADHOC', 'ADH'), '^(MONTHLY|MONTH|MNTHLY|MNT)$', 'MNTH', 1, 0, 'c') AS VARCHAR(50)) AS SAMPLING_RUN_TY,
     runs.Run_Key AS SAMPLING_RUN_KEY,
     runs.As_Of_Dt_Key AS SAMPLING_RUN_AS_OF_DT_KEY,
     CAST(UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(runs.Run_Stat, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS VARCHAR(100)) AS SAMPLING_RUN_STAT,
@@ -76,7 +76,7 @@ FROM (
             sampling_run.Start_Dtts,
             sampling_run.End_Dtts,
             sampling_run.Config_Hash,
-            CAST(((CAST(sampling_run.End_Dtts AS DATE) - DATE '2000-01-01') * 86400 + EXTRACT(HOUR FROM sampling_run.End_Dtts) * 3600 + EXTRACT(MINUTE FROM sampling_run.End_Dtts) * 60 + EXTRACT(SECOND FROM sampling_run.End_Dtts) - (CAST(sampling_run.Start_Dtts AS DATE) - DATE '2000-01-01') * 86400 + EXTRACT(HOUR FROM sampling_run.Start_Dtts) * 3600 + EXTRACT(MINUTE FROM sampling_run.Start_Dtts) * 60 + EXTRACT(SECOND FROM sampling_run.Start_Dtts)) / 60.0 AS DECIMAL(12,2)) AS Duration_Min,
+            CAST(((CAST(sampling_run.End_Dtts AS DATE) - DATE '2000-01-01') * 86400 + EXTRACT(HOUR FROM sampling_run.End_Dtts) * 3600 + EXTRACT(MINUTE FROM sampling_run.End_Dtts) * 60 + EXTRACT(SECOND FROM sampling_run.End_Dtts) - ((CAST(sampling_run.Start_Dtts AS DATE) - DATE '2000-01-01') * 86400 + EXTRACT(HOUR FROM sampling_run.Start_Dtts) * 3600 + EXTRACT(MINUTE FROM sampling_run.Start_Dtts) * 60 + EXTRACT(SECOND FROM sampling_run.Start_Dtts))) / 60.0 AS DECIMAL(12,2)) AS Duration_Min,
             CASE TD_DAY_OF_WEEK(CAST(sampling_run.Start_Dtts AS DATE))
                 WHEN 1 THEN 'Sun'
                 WHEN 2 THEN 'Mon'
@@ -97,13 +97,13 @@ FROM (
             END AS Config_Changed_Ind,
             report_period.Rc_Start_Dt AS Rpt_Start_Dt,
             report_period.Rc_End_Dt AS Rpt_End_Dt,
-            CAST(COALESCE(report_period.Rc_Run_Ty, UPPER(REGEXP_REPLACE(sampling_run.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c'))) AS VARCHAR(50)) AS Rpt_Run_Ty,
+            CAST(COALESCE(report_period.Rc_Run_Ty, REGEXP_REPLACE(OREPLACE(OREPLACE(OREPLACE(UPPER(REGEXP_REPLACE(sampling_run.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')), 'DAI', 'D'), 'WEE', 'W'), 'ADHOC', 'ADH'), '^(MONTHLY|MONTH|MNTHLY|MNT)$', 'MNTH', 1, 0, 'c')) AS VARCHAR(50)) AS Rpt_Run_Ty,
             CAST(report_period.Rc_Run_Ty || ' ' || CAST(CAST(report_period.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(report_period.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS Rpt_Period
         FROM HSLABBOSS.GOVT_RGLTRY_SamplingRun sampling_run
         LEFT JOIN (
             SELECT
                 TRIM(Btch_ID) AS Rc_Btch_ID,
-                CAST(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS Rc_Run_Ty,
+                CAST(REGEXP_REPLACE(OREPLACE(OREPLACE(OREPLACE(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')), 'DAI', 'D'), 'WEE', 'W'), 'ADHOC', 'ADH'), '^(MONTHLY|MONTH|MNTHLY|MNT)$', 'MNTH', 1, 0, 'c') AS VARCHAR(50)) AS Rc_Run_Ty,
                 MIN(Rpt_Start_Dt_Key) AS Rc_Start_Dt,
                 MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
             FROM HSLABBOSS.GOVT_RGLTRY_RequestControl
@@ -112,6 +112,8 @@ FROM (
             GROUP BY 1, 2
         ) report_period
             ON report_period.Rc_Btch_ID = TRIM(sampling_run.Run_Key)
-            AND report_period.Rc_Run_Ty = UPPER(REGEXP_REPLACE(sampling_run.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c'))
+            AND report_period.Rc_Run_Ty = REGEXP_REPLACE(OREPLACE(OREPLACE(OREPLACE(UPPER(REGEXP_REPLACE(sampling_run.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')), 'DAI', 'D'), 'WEE', 'W'), 'ADHOC', 'ADH'), '^(MONTHLY|MONTH|MNTHLY|MNT)$', 'MNTH', 1, 0, 'c')
+        WHERE UPPER(REGEXP_REPLACE(sampling_run.Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
+            AND UPPER(REGEXP_REPLACE(sampling_run.Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
     ) run_with_period
 ) runs

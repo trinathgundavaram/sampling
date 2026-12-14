@@ -18,9 +18,17 @@ SELECT
     CAST(COALESCE(report_period.Rc_Run_Ty_Label, '4 No run type') AS VARCHAR(50)) AS GRE_RESULT_RUN_TY_LABEL,
     gre_run.Run_Started_Dtts AS GRE_RESULT_RUN_STARTED_DTTS
 FROM HSABC_V.gre_results gre_result
-LEFT JOIN HSABC_V.gre_rules gre_rule
+LEFT JOIN (
+    SELECT
+        rule_id,
+        rule_nm,
+        dgr_nbr,
+        severity,
+        business_rule
+    FROM HSABC_V.gre_rules
+    QUALIFY ROW_NUMBER() OVER (PARTITION BY rule_id ORDER BY act_ind DESC, seq_no DESC) = 1
+) gre_rule
     ON gre_rule.rule_id = gre_result.rule_id
-    AND gre_rule.act_ind = 1
 LEFT JOIN (
     SELECT
         run_id AS Run_ID,
@@ -39,7 +47,7 @@ LEFT JOIN (
     FROM (
         SELECT
             TRIM(Btch_ID) AS Rc_Btch_ID,
-            CAST(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS Rc_Run_Ty,
+            CAST(REGEXP_REPLACE(OREPLACE(OREPLACE(OREPLACE(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')), 'DAI', 'D'), 'WEE', 'W'), 'ADHOC', 'ADH'), '^(MONTHLY|MONTH|MNTHLY|MNT)$', 'MNTH', 1, 0, 'c') AS VARCHAR(50)) AS Rc_Run_Ty,
             MIN(Rpt_Start_Dt_Key) AS Rc_Start_Dt,
             MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
         FROM HSLABBOSS.GOVT_RGLTRY_RequestControl

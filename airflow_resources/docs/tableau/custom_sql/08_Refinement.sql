@@ -38,6 +38,8 @@ FROM (
             END AS Row_Kind,
             CASE WHEN refinement.Review_By IS NULL THEN 'Open' ELSE 'Reviewed' END AS Review_Status
         FROM HSLABBOSS.GOVT_RGLTRY_SamplingRefinement refinement
+        WHERE UPPER(REGEXP_REPLACE(refinement.Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
+            AND UPPER(REGEXP_REPLACE(refinement.Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
         UNION ALL
         SELECT
             CAST(NULL AS VARCHAR(250)) AS Refine_ID,
@@ -54,6 +56,8 @@ FROM (
         FROM (
             SELECT COUNT(*) AS Row_Cnt
             FROM HSLABBOSS.GOVT_RGLTRY_SamplingRefinement
+            WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
+                AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
         ) refinement_total
         WHERE refinement_total.Row_Cnt = 0
     ) refinement_rows

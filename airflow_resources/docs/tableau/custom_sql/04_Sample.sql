@@ -16,7 +16,6 @@ SELECT
     sample_rows.Smp_Case_Cnt AS SAMPLE_CASE_CNT,
     CAST(UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(sample_rows.Selection_Stat, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS VARCHAR(100)) AS SAMPLE_CASE_SELECTION_STAT,
     sample_rows.Stat_Rsn_Txt AS SAMPLE_RSN_TXT,
-    sample_rows.Design_Weight AS SAMPLE_DESIGN_WEIGHT,
     sample_rows.Smp_Rpt_Start_Dt AS SAMPLE_RPT_START_DT,
     sample_rows.Smp_Rpt_End_Dt AS SAMPLE_RPT_END_DT,
     sample_rows.Smp_Rpt_Run_Ty AS SAMPLE_RPT_RUN_TY,
@@ -46,7 +45,6 @@ FROM (
         sample_with_run.Case_Cnt AS Smp_Case_Cnt,
         sample_with_run.Selection_Stat,
         sample_with_run.Stat_Rsn_Txt,
-        sample_with_run.Design_Weight,
         sample_with_run.Rpt_Start_Dt AS Smp_Rpt_Start_Dt,
         sample_with_run.Rpt_End_Dt AS Smp_Rpt_End_Dt,
         sample_with_run.Rpt_Run_Ty AS Smp_Rpt_Run_Ty,
@@ -92,12 +90,9 @@ FROM (
             sample_flags.Type_Detail,
             COALESCE(sample_selection.Selection_Stat, 'SELECTED') AS Selection_Stat,
             sample_selection.Stat_Rsn_Txt,
-            CASE
-                WHEN SIGN(run_stat_bucket.Selected_Cnt) = 1 THEN CAST(run_stat_bucket.Candidate_Cnt AS DECIMAL(18,4)) / run_stat_bucket.Selected_Cnt
-            END AS Design_Weight,
             report_period.Rc_Start_Dt AS Rpt_Start_Dt,
             report_period.Rc_End_Dt AS Rpt_End_Dt,
-            CAST(COALESCE(report_period.Rc_Run_Ty, UPPER(REGEXP_REPLACE(sampling_run.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c'))) AS VARCHAR(50)) AS Rpt_Run_Ty,
+            CAST(COALESCE(report_period.Rc_Run_Ty, REGEXP_REPLACE(OREPLACE(OREPLACE(OREPLACE(UPPER(REGEXP_REPLACE(sampling_run.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')), 'DAI', 'D'), 'WEE', 'W'), 'ADHOC', 'ADH'), '^(MONTHLY|MONTH|MNTHLY|MNT)$', 'MNTH', 1, 0, 'c')) AS VARCHAR(50)) AS Rpt_Run_Ty,
             CAST(report_period.Rc_Run_Ty || ' ' || CAST(CAST(report_period.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(report_period.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS Rpt_Period,
             sampling_run.Target_Cnt,
             CAST(COALESCE(case_exception.Exception_Cnt, 0) AS INTEGER) AS Exception_Cnt,
@@ -206,14 +201,10 @@ FROM (
         LEFT JOIN HSLABBOSS.GOVT_RGLTRY_SampleSelection sample_selection
             ON sample_selection.Smpl_Run_ID = sample_flags.SMPL_RUN_ID
             AND sample_selection.Case_Key = sample_flags.Case_Key
-        LEFT JOIN HSLABBOSS.GOVT_RGLTRY_SamplingRunStat run_stat_bucket
-            ON run_stat_bucket.Smpl_Run_ID = sample_flags.SMPL_RUN_ID
-            AND UPPER(REGEXP_REPLACE(run_stat_bucket.Stat_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'BUCKET'
-            AND run_stat_bucket.Stat_Nm = sample_flags.SMPL_STRATUM_PATH
         LEFT JOIN (
             SELECT
                 TRIM(Btch_ID) AS Rc_Btch_ID,
-                CAST(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS Rc_Run_Ty,
+                CAST(REGEXP_REPLACE(OREPLACE(OREPLACE(OREPLACE(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')), 'DAI', 'D'), 'WEE', 'W'), 'ADHOC', 'ADH'), '^(MONTHLY|MONTH|MNTHLY|MNT)$', 'MNTH', 1, 0, 'c') AS VARCHAR(50)) AS Rc_Run_Ty,
                 MIN(Rpt_Start_Dt_Key) AS Rc_Start_Dt,
                 MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
             FROM HSLABBOSS.GOVT_RGLTRY_RequestControl
@@ -222,7 +213,7 @@ FROM (
             GROUP BY 1, 2
         ) report_period
             ON report_period.Rc_Btch_ID = TRIM(sample_flags.BTCH_ID)
-            AND report_period.Rc_Run_Ty = UPPER(REGEXP_REPLACE(sampling_run.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c'))
+            AND report_period.Rc_Run_Ty = REGEXP_REPLACE(OREPLACE(OREPLACE(OREPLACE(UPPER(REGEXP_REPLACE(sampling_run.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')), 'DAI', 'D'), 'WEE', 'W'), 'ADHOC', 'ADH'), '^(MONTHLY|MONTH|MNTHLY|MNT)$', 'MNTH', 1, 0, 'c')
         LEFT JOIN (
             SELECT
                 exception_row.Exc_Run_Key,
@@ -239,9 +230,14 @@ FROM (
                     UPPER(gre_exception.rule_nm) AS Exc_Rule_Nm,
                     UPPER(gre_exception.element_name) AS Exc_Element
                 FROM HSABC_V.gre_exceptions gre_exception
-                LEFT JOIN HSABC_V.gre_rules gre_rule
+                LEFT JOIN (
+                    SELECT
+                        rule_id,
+                        severity
+                    FROM HSABC_V.gre_rules
+                    QUALIFY ROW_NUMBER() OVER (PARTITION BY rule_id ORDER BY act_ind DESC, seq_no DESC) = 1
+                ) gre_rule
                     ON gre_rule.rule_id = gre_exception.rule_id
-                    AND gre_rule.act_ind = 1
                 WHERE gre_exception.etl_is_curr_ind = 'Y'
                     AND UPPER(REGEXP_REPLACE(gre_exception.rule_group, '[^A-Za-z0-9]', '', 1, 0, 'c')) LIKE 'UMCM1%'
                     AND TRIM(gre_exception.run_key) IN (SELECT TRIM(Run_Key) FROM HSLABBOSS.GOVT_RGLTRY_SamplingRun WHERE Curr_Ind = 1)
