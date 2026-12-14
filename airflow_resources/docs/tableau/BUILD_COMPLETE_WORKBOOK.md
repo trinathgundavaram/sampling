@@ -1,6 +1,6 @@
 # ODAG1 Sampling dashboard: build the complete workbook, part by part
 
-The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: two data sources (**ODAG1 Sampling** with 15 tables and **ODAG1 Retention** with the Retention table), 9 parameters, 97 calculated fields, 43 worksheets, 46 click actions and **11 dashboards**, listed below. It opens on **0 Start here**.
+The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: two data sources (**ODAG1 Sampling** with 15 tables and **ODAG1 Retention** with the Retention table), 9 parameters, 97 calculated fields, 43 worksheets, 38 click actions and **11 dashboards**, listed below. It opens on **0 Start here**.
 
 **Quick start: use the ready workbook**
 
@@ -2040,7 +2040,7 @@ Size **1600 x 1980**. Header text: **Overview** *(size 18, bold, white)*, then o
 | Filter card `Run type (ODAG1)` (Single value (dropdown)) on **Universe KPIs**, titled **Run type** | 244 | 76 | 240 | 56 |
 | Filter card `Report start (ODAG1)` (Single value (dropdown)) on **Universe KPIs**, titled **Report start** | 504 | 76 | 240 | 56 |
 | Filter card `Report end (ODAG1)` (Single value (dropdown)) on **Universe KPIs**, titled **Report end** | 764 | 76 | 240 | 56 |
-| Text object: *Click a KPI or trend to open its page.* | 1024 | 76 | 552 | 56 |
+| Text object: *Click a number and choose Show these records to list them.* | 1024 | 76 | 552 | 56 |
 | Sheet **Universe KPIs** (Entire View) | 24 | 152 | 1552 | 130 |
 | Sheet **Authorization KPIs** (Entire View) | 24 | 302 | 1552 | 130 |
 | Text object: *GRE exceptions* | 24 | 452 | 200 | 56 |
@@ -2208,64 +2208,55 @@ Size **1600 x 1076**. Header text: **Records behind a number** *(size 18, bold, 
 
 ## Part 7: The actions (links between sheets)
 
-The ready workbook already has these 46 actions. Building by hand: open each dashboard, **Dashboard > Actions...**, **Add Action**, and create the ones listed for it. *Run on* **Select** fires on a click; **Menu** puts a link in the tooltip.
+The ready workbook already has these 38 actions. Building by hand: open each dashboard, **Dashboard > Actions...**, **Add Action**, and create the ones listed for it. *Run on* **Select** fires on a click; **Menu** puts a link in the tooltip.
 
-- **Go to Sheet**: *Source sheets* the sheet, *Target sheet* the dashboard.
 - **Filter**: *Source sheets* the sheet, *Target sheets* the dashboard, then tick only the sheets named. *Clearing the selection will* **Show all values** for **Select**, **Keep filtered values** for **Menu**. *Filter* **All fields**.
 - Where the target is another dashboard, tick the list on it: **1 All records** = *All records*, **3 All samples** = both its sheets, **10 Records behind a number** = *Authorization records*.
 
 | # | Dashboard | Type | Source sheet | Run on | Target | Field | Name |
 |---|---|---|---|---|---|---|---|
-| 1 | 4 Overview | Go to Sheet | Universe KPIs | Select | 5 Universe data | - | Open Universe data (Universe KPIs) |
-| 2 | 4 Overview | Go to Sheet | Authorization KPIs | Select | 5 Universe data | - | Open Universe data (Authorization KPIs) |
-| 3 | 4 Overview | Go to Sheet | Universe trends | Select | 5 Universe data | - | Open Universe data (Universe trends) |
-| 4 | 4 Overview | Go to Sheet | Risk KPIs | Select | 6 Universe risks and errors | - | Open Universe risks and errors (Risk KPIs) |
-| 5 | 4 Overview | Go to Sheet | Risk trends | Select | 6 Universe risks and errors | - | Open Universe risks and errors (Risk trends) |
-| 6 | 4 Overview | Go to Sheet | Sample KPIs | Select | 7 Weekly sample | - | Open Weekly sample (Sample KPIs) |
-| 7 | 4 Overview | Go to Sheet | Sample mix KPIs | Select | 7 Weekly sample | - | Open Weekly sample (Sample mix KPIs) |
-| 8 | 4 Overview | Go to Sheet | Sample trends | Select | 7 Weekly sample | - | Open Weekly sample (Sample trends) |
-| 9 | 5 Universe data | Filter | Determination by request type | Select | 1 All records | All fields | List the records of this cell |
-| 10 | 5 Universe data | Filter | Universe by area | Select | 1 All records | All fields | List the records of this area |
-| 11 | 6 Universe risks and errors | Filter | Results by type | Select | Risk and error list | All fields | Filter the exceptions (Results by type) |
-| 12 | 6 Universe risks and errors | Filter | Exceptions by service type | Select | Risk and error list | All fields | Filter the exceptions (Exceptions by service type) |
-| 13 | 6 Universe risks and errors | Filter | GRE results by rule | Select | Risk and error list, GRE rules | All fields | Filter the exceptions and the rule library |
-| 14 | 6 Universe risks and errors | Filter | Top failing rules by period | Select | GRE rules | All fields | Show this rule in the rule library |
-| 15 | 6 Universe risks and errors | Filter | Risk and error list | Select | ODAG1 record | All fields | Show the full ODAG1 record |
-| 16 | 7 Weekly sample | Filter | Sample mix | Select | Case list | All fields | Filter the cases |
-| 17 | 7 Weekly sample | Filter | Case list | Select | 3 All samples | All fields | Open this case on All samples |
-| 18 | 3 All samples | Filter | All samples | Select | Exceptions on sampled cases | All fields | Show the exceptions of this case |
-| 19 | 4 Overview | Filter | Universe KPIs | Menu | 10 Records behind a number | All fields | Show these records |
-| 20 | 4 Overview | Filter | Authorization KPIs | Menu | 10 Records behind a number | All fields | Show these records |
-| 21 | 4 Overview | Filter | Risk KPIs | Menu | 10 Records behind a number | All fields | Show these records |
-| 22 | 4 Overview | Filter | Sample KPIs | Menu | 10 Records behind a number | All fields | Show these records |
-| 23 | 4 Overview | Filter | Sample mix KPIs | Menu | 10 Records behind a number | All fields | Show these records |
-| 24 | 4 Overview | Filter | Universe trends | Menu | 10 Records behind a number | All fields | Show these records |
-| 25 | 4 Overview | Filter | Risk trends | Menu | 10 Records behind a number | All fields | Show these records |
-| 26 | 4 Overview | Filter | Sample trends | Menu | 10 Records behind a number | All fields | Show these records |
-| 27 | 5 Universe data | Filter | Universe KPIs | Menu | 10 Records behind a number | All fields | Show these records |
-| 28 | 5 Universe data | Filter | Authorization KPIs | Menu | 10 Records behind a number | All fields | Show these records |
-| 29 | 5 Universe data | Filter | Determination by request type | Menu | 10 Records behind a number | All fields | Show these records |
-| 30 | 5 Universe data | Filter | Days to decision | Menu | 10 Records behind a number | All fields | Show these records |
-| 31 | 5 Universe data | Filter | Universe by area | Menu | 10 Records behind a number | All fields | Show these records |
-| 32 | 5 Universe data | Filter | Record trends | Menu | 10 Records behind a number | All fields | Show these records |
-| 33 | 5 Universe data | Filter | Universe pulls | Menu | 10 Records behind a number | All fields | Show these records |
-| 34 | 6 Universe risks and errors | Filter | Results by type | Menu | 10 Records behind a number | All fields | Show these records |
-| 35 | 6 Universe risks and errors | Filter | Exceptions by service type | Menu | 10 Records behind a number | All fields | Show these records |
-| 36 | 6 Universe risks and errors | Filter | GRE results by rule | Menu | 10 Records behind a number | All fields | Show these records |
-| 37 | 6 Universe risks and errors | Filter | Risk and error list | Menu | 10 Records behind a number | All fields | Show these records |
-| 38 | 6 Universe risks and errors | Filter | Severity trends by run type | Menu | 10 Records behind a number | All fields | Show these records |
-| 39 | 6 Universe risks and errors | Filter | Top failing rules by period | Menu | 10 Records behind a number | All fields | Show these records |
-| 40 | 7 Weekly sample | Filter | Sample mix | Menu | 10 Records behind a number | All fields | Show these records |
-| 41 | 7 Weekly sample | Filter | Case list | Menu | 10 Records behind a number | All fields | Show these records |
-| 42 | 8 Sample metrics and CPT trends | Filter | Universe funnel | Menu | 10 Records behind a number | All fields | Show these records |
-| 43 | 8 Sample metrics and CPT trends | Filter | Sample vs universe | Menu | 10 Records behind a number | All fields | Show these records |
-| 44 | 8 Sample metrics and CPT trends | Filter | Engine checks | Menu | 10 Records behind a number | All fields | Show these records |
-| 45 | 8 Sample metrics and CPT trends | Filter | Top CPT codes | Menu | 10 Records behind a number | All fields | Show these records |
-| 46 | 8 Sample metrics and CPT trends | Filter | CPT trends | Menu | 10 Records behind a number | All fields | Show these records |
+| 1 | 5 Universe data | Filter | Determination by request type | Select | 1 All records | All fields | List the records of this cell |
+| 2 | 5 Universe data | Filter | Universe by area | Select | 1 All records | All fields | List the records of this area |
+| 3 | 6 Universe risks and errors | Filter | Results by type | Select | Risk and error list | All fields | Filter the exceptions (Results by type) |
+| 4 | 6 Universe risks and errors | Filter | Exceptions by service type | Select | Risk and error list | All fields | Filter the exceptions (Exceptions by service type) |
+| 5 | 6 Universe risks and errors | Filter | GRE results by rule | Select | Risk and error list, GRE rules | All fields | Filter the exceptions and the rule library |
+| 6 | 6 Universe risks and errors | Filter | Top failing rules by period | Select | GRE rules | All fields | Show this rule in the rule library |
+| 7 | 6 Universe risks and errors | Filter | Risk and error list | Select | ODAG1 record | All fields | Show the full ODAG1 record |
+| 8 | 7 Weekly sample | Filter | Sample mix | Select | Case list | All fields | Filter the cases |
+| 9 | 7 Weekly sample | Filter | Case list | Select | 3 All samples | All fields | Open this case on All samples |
+| 10 | 3 All samples | Filter | All samples | Select | Exceptions on sampled cases | All fields | Show the exceptions of this case |
+| 11 | 4 Overview | Filter | Universe KPIs | Menu | 10 Records behind a number | All fields | Show these records |
+| 12 | 4 Overview | Filter | Authorization KPIs | Menu | 10 Records behind a number | All fields | Show these records |
+| 13 | 4 Overview | Filter | Risk KPIs | Menu | 10 Records behind a number | All fields | Show these records |
+| 14 | 4 Overview | Filter | Sample KPIs | Menu | 10 Records behind a number | All fields | Show these records |
+| 15 | 4 Overview | Filter | Sample mix KPIs | Menu | 10 Records behind a number | All fields | Show these records |
+| 16 | 4 Overview | Filter | Universe trends | Menu | 10 Records behind a number | All fields | Show these records |
+| 17 | 4 Overview | Filter | Risk trends | Menu | 10 Records behind a number | All fields | Show these records |
+| 18 | 4 Overview | Filter | Sample trends | Menu | 10 Records behind a number | All fields | Show these records |
+| 19 | 5 Universe data | Filter | Universe KPIs | Menu | 10 Records behind a number | All fields | Show these records |
+| 20 | 5 Universe data | Filter | Authorization KPIs | Menu | 10 Records behind a number | All fields | Show these records |
+| 21 | 5 Universe data | Filter | Determination by request type | Menu | 10 Records behind a number | All fields | Show these records |
+| 22 | 5 Universe data | Filter | Days to decision | Menu | 10 Records behind a number | All fields | Show these records |
+| 23 | 5 Universe data | Filter | Universe by area | Menu | 10 Records behind a number | All fields | Show these records |
+| 24 | 5 Universe data | Filter | Record trends | Menu | 10 Records behind a number | All fields | Show these records |
+| 25 | 5 Universe data | Filter | Universe pulls | Menu | 10 Records behind a number | All fields | Show these records |
+| 26 | 6 Universe risks and errors | Filter | Results by type | Menu | 10 Records behind a number | All fields | Show these records |
+| 27 | 6 Universe risks and errors | Filter | Exceptions by service type | Menu | 10 Records behind a number | All fields | Show these records |
+| 28 | 6 Universe risks and errors | Filter | GRE results by rule | Menu | 10 Records behind a number | All fields | Show these records |
+| 29 | 6 Universe risks and errors | Filter | Risk and error list | Menu | 10 Records behind a number | All fields | Show these records |
+| 30 | 6 Universe risks and errors | Filter | Severity trends by run type | Menu | 10 Records behind a number | All fields | Show these records |
+| 31 | 6 Universe risks and errors | Filter | Top failing rules by period | Menu | 10 Records behind a number | All fields | Show these records |
+| 32 | 7 Weekly sample | Filter | Sample mix | Menu | 10 Records behind a number | All fields | Show these records |
+| 33 | 7 Weekly sample | Filter | Case list | Menu | 10 Records behind a number | All fields | Show these records |
+| 34 | 8 Sample metrics and CPT trends | Filter | Universe funnel | Menu | 10 Records behind a number | All fields | Show these records |
+| 35 | 8 Sample metrics and CPT trends | Filter | Sample vs universe | Menu | 10 Records behind a number | All fields | Show these records |
+| 36 | 8 Sample metrics and CPT trends | Filter | Engine checks | Menu | 10 Records behind a number | All fields | Show these records |
+| 37 | 8 Sample metrics and CPT trends | Filter | Top CPT codes | Menu | 10 Records behind a number | All fields | Show these records |
+| 38 | 8 Sample metrics and CPT trends | Filter | CPT trends | Menu | 10 Records behind a number | All fields | Show these records |
 
 How you use them:
 
-- **Overview to detail.** On **4 Overview** click a KPI row or a trend: its page opens.
+- **Overview to detail.** Use the page tabs. To have a click on the Overview open a page, add it in Tableau on **4 Overview**: **Dashboard > Actions > Add Action > Go to Sheet**, *Source sheets* the KPI row or trend, *Run action on* **Select**, *Target sheet* the page.
 - **A cell to its records.** On **5 Universe data** click a cell of *Determination by request type* or *Universe by area*: **1 All records** opens with just those records, on the same report.
 - **A rule.** On **6 Universe risks and errors** click a DGR number in *Results by rule*: the exceptions list and the rule library show that rule. Click one in *Top 15 failing rules*: the rule library shows it. Click it again to clear.
 - **An exception to its record.** Click a row of the exceptions list: the full ODAG1 record shows below it.
@@ -2280,7 +2271,7 @@ The drill-through reads the record key from each exception: `13_GRE_exceptions.s
 2. Drag the dashboard tabs into the order 0 to 10 and save.
 3. Open **1 All records**: the newest daily report is listed. Tick two report start dates and set **Reports shown** to *Every report picked*: both are listed. Type part of a member name in **Search**: the list narrows.
 4. Do the same on **2 All exceptions** and **3 All samples** (it opens on weekly).
-5. Open **4 Overview**: the KPI rows and trends show data. Move **Alert threshold (% change)**: the change bars change color. Click a KPI row: its page opens.
+5. Open **4 Overview**: the KPI rows and trends show data. Move **Alert threshold (% change)**: the change bars change color.
 6. Open **5 Universe data** and click a cell of *Determination by request type*: **1 All records** opens with as many records as the cell shows.
 7. Open **6 Universe risks and errors**, pick a run type and a date: every sheet follows. Click a DGR number: the list and the rule library show that rule. Click an exception: its record shows below.
 8. Open **7 Weekly sample** and click a case: **3 All samples** opens on it.
