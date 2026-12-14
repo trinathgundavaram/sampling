@@ -15,7 +15,11 @@ SELECT
         WHEN UPPER(REGEXP_REPLACE(sample_selection.Exclusion_Rsn_Txt, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'SELECTEDINLAST90DAYS' THEN 'Prior selection'
         WHEN COALESCE(sample_selection.Exclusion_Rsn_Txt, '-') = CASE WHEN TRYCAST(SUBSTR(sample_selection.Case_Key, INDEX(sample_selection.Case_Key, '|AUTHZN_REVSN_NUM=') + 18) AS DECIMAL(18,4)) = 1 THEN '-' ELSE 'REVISION' END THEN 'Agrees'
         ELSE 'Differs'
-    END AS SAMPLE_SELECTION_EXCLUSION_CHECK
+    END AS SAMPLE_SELECTION_EXCLUSION_CHECK,
+    CAST(CASE
+        WHEN sample_selection.Selected_Ind = 1 THEN 'Selected'
+        ELSE COALESCE(sample_selection.Not_Selected_Rsn_Txt, sample_selection.Stat_Rsn_Txt, sample_selection.Exclusion_Rsn_Txt, 'No reason logged')
+    END AS VARCHAR(1000)) AS SAMPLE_SELECTION_NOT_SELECTED_RSN_TXT
 FROM HSLABBOSS.GOVT_RGLTRY_SampleSelection sample_selection
 WHERE UPPER(REGEXP_REPLACE(sample_selection.Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
     AND UPPER(REGEXP_REPLACE(sample_selection.Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'

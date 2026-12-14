@@ -14,3 +14,4 @@ SELECT
 FROM HSABC_V.gre_rules gre_rule
 WHERE gre_rule.act_ind = 1
     AND UPPER(REGEXP_REPLACE(gre_rule.rule_group, '[^A-Za-z0-9]', '', 1, 0, 'c')) LIKE 'UMCM1%'
+QUALIFY ROW_NUMBER() OVER (PARTITION BY gre_rule.rule_id ORDER BY gre_rule.seq_no DESC) = 1

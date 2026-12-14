@@ -72,7 +72,7 @@ FROM (
             END AS Stat_Kind,
             report_period.Rc_Start_Dt AS Rpt_Start_Dt,
             report_period.Rc_End_Dt AS Rpt_End_Dt,
-            CAST(COALESCE(report_period.Rc_Run_Ty, UPPER(REGEXP_REPLACE(run_stat.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c'))) AS VARCHAR(50)) AS Rpt_Run_Ty,
+            CAST(COALESCE(report_period.Rc_Run_Ty, REGEXP_REPLACE(OREPLACE(OREPLACE(OREPLACE(UPPER(REGEXP_REPLACE(run_stat.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')), 'DAI', 'D'), 'WEE', 'W'), 'ADHOC', 'ADH'), '^(MONTHLY|MONTH|MNTHLY|MNT)$', 'MNTH', 1, 0, 'c')) AS VARCHAR(50)) AS Rpt_Run_Ty,
             CAST(report_period.Rc_Run_Ty || ' ' || CAST(CAST(report_period.Rc_Start_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) || ' to ' || CAST(CAST(report_period.Rc_End_Dt AS FORMAT 'YYYY-MM-DD') AS CHAR(10)) AS VARCHAR(60)) AS Rpt_Period
         FROM HSLABBOSS.GOVT_RGLTRY_SamplingRunStat run_stat
         JOIN HSLABBOSS.GOVT_RGLTRY_SamplingRun sampling_run
@@ -81,7 +81,7 @@ FROM (
         LEFT JOIN (
             SELECT
                 TRIM(Btch_ID) AS Rc_Btch_ID,
-                CAST(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS Rc_Run_Ty,
+                CAST(REGEXP_REPLACE(OREPLACE(OREPLACE(OREPLACE(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')), 'DAI', 'D'), 'WEE', 'W'), 'ADHOC', 'ADH'), '^(MONTHLY|MONTH|MNTHLY|MNT)$', 'MNTH', 1, 0, 'c') AS VARCHAR(50)) AS Rc_Run_Ty,
                 MIN(Rpt_Start_Dt_Key) AS Rc_Start_Dt,
                 MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
             FROM HSLABBOSS.GOVT_RGLTRY_RequestControl
@@ -90,6 +90,8 @@ FROM (
             GROUP BY 1, 2
         ) report_period
             ON report_period.Rc_Btch_ID = TRIM(run_stat.Run_Key)
-            AND report_period.Rc_Run_Ty = UPPER(REGEXP_REPLACE(run_stat.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c'))
+            AND report_period.Rc_Run_Ty = REGEXP_REPLACE(OREPLACE(OREPLACE(OREPLACE(UPPER(REGEXP_REPLACE(run_stat.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')), 'DAI', 'D'), 'WEE', 'W'), 'ADHOC', 'ADH'), '^(MONTHLY|MONTH|MNTHLY|MNT)$', 'MNTH', 1, 0, 'c')
+        WHERE UPPER(REGEXP_REPLACE(run_stat.Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
+            AND UPPER(REGEXP_REPLACE(run_stat.Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
     ) figure_with_period
 ) run_figures

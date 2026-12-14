@@ -18,9 +18,15 @@ SELECT
     CAST(COALESCE(report_period.Rc_Run_Ty_Label, '4 No run type') AS VARCHAR(50)) AS GRE_EXCEPTION_RUN_TY_LABEL,
     CAST(batch_total.Batch_Records AS INTEGER) AS GRE_EXCEPTION_BATCH_RECORDS
 FROM HSABC_V.gre_exceptions gre_exception
-LEFT JOIN HSABC_V.gre_rules gre_rule
+LEFT JOIN (
+    SELECT
+        rule_id,
+        severity,
+        business_rule
+    FROM HSABC_V.gre_rules
+    QUALIFY ROW_NUMBER() OVER (PARTITION BY rule_id ORDER BY act_ind DESC, seq_no DESC) = 1
+) gre_rule
     ON gre_rule.rule_id = gre_exception.rule_id
-    AND gre_rule.act_ind = 1
 LEFT JOIN (
     SELECT
         batch_run_type.Rc_Btch_ID,
@@ -31,7 +37,7 @@ LEFT JOIN (
     FROM (
         SELECT
             TRIM(Btch_ID) AS Rc_Btch_ID,
-            CAST(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) AS VARCHAR(50)) AS Rc_Run_Ty,
+            CAST(REGEXP_REPLACE(OREPLACE(OREPLACE(OREPLACE(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')), 'DAI', 'D'), 'WEE', 'W'), 'ADHOC', 'ADH'), '^(MONTHLY|MONTH|MNTHLY|MNT)$', 'MNTH', 1, 0, 'c') AS VARCHAR(50)) AS Rc_Run_Ty,
             MIN(Rpt_Start_Dt_Key) AS Rc_Start_Dt,
             MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
         FROM HSLABBOSS.GOVT_RGLTRY_RequestControl
@@ -47,11 +53,11 @@ LEFT JOIN (
     ON report_period.Rc_Btch_ID = TRIM(gre_exception.run_key)
 LEFT JOIN (
     SELECT
-        TRIM(run_key) AS Batch_Run_Key,
-        MAX(total_records) AS Batch_Records
-    FROM HSABC_V.gre_results
-    WHERE active_ind = 'Y'
-        AND UPPER(REGEXP_REPLACE(rule_group, '[^A-Za-z0-9]', '', 1, 0, 'c')) LIKE 'UMCM1%'
+        TRIM(BTCH_ID) AS Batch_Run_Key,
+        COUNT(DISTINCT TRIM(CAST(AUTHZN_ID AS VARCHAR(100))) || '|' || TRIM(CAST(AUTHZN_REVSN_NUM AS VARCHAR(100)))) AS Batch_Records
+    FROM HSLABBOSS.SDO_GOVT_RGLTRY_CLNCL_AUD_UM_AUTHZN_ODAG1
+    WHERE UPPER(TRIM(ETL_IS_CURR_IND)) = 'Y'
+        AND UPPER(TRIM(ETL_IS_DEL_IND)) = 'N'
     GROUP BY 1
 ) batch_total
     ON batch_total.Batch_Run_Key = TRIM(gre_exception.run_key)
