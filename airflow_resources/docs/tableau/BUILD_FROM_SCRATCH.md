@@ -1,6 +1,6 @@
 # ODAG1 Sampling dashboard: build it from scratch in Tableau
 
-The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: two data sources (**ODAG1 Sampling** with 16 tables and **ODAG1 Retention** with the Retention table), 9 parameters, 75 calculated fields, 41 worksheets and **10 dashboards**: **0 Start here** plus the 9 dashboards below. Every worksheet is hidden, so only the dashboards show as tabs. The workbook opens on **0 Start here**, which holds only text and runs no queries. This guide is what is inside it, step by step, so you can check it or build the same thing by hand.
+The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: two data sources (**ODAG1 Sampling** with 16 tables and **ODAG1 Retention** with the Retention table), 9 parameters, 88 calculated fields, 40 worksheets and **8 dashboards**: **0 Start here** plus the 7 dashboards below. Every worksheet is hidden, so only the dashboards show as tabs. The workbook opens on **0 Start here**, which holds only text and runs no queries. This guide is what is inside it, step by step, so you can check it or build the same thing by hand.
 
 **Quick start: use the ready workbook**
 
@@ -13,7 +13,7 @@ The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: t
 
    Sign in once for each data source when Tableau asks. If you cancel one, its sheets stay empty and the **Data Source** tab lists only the data sources that signed in: close the workbook without saving and open it again.
 3. The workbook opens on **0 Start here**. Stay there and make the extract first: **Data > ODAG1 Sampling > Extract Data...**, **Data Storage: Logical Tables**, **Number of Rows: All rows**, **Extract**, and save the `.hyper` file in your Documents folder. Do the same for **ODAG1 Retention**. Tableau runs each of the 17 queries once. On a live connection every sheet and filter sends its own query to Teradata, and a dashboard can take 30 minutes or more. If you opened a dashboard by mistake and a **Processing request** box appears, click **Cancel** and go back to **0 Start here**. Then publish it (Part 7).
-4. Add the click actions by hand (Part 6). The file has no actions or buttons yet: those are easiest to add in Tableau. On each **Run type** card, untick **Customize > Show "All" Value**. On **Every universe row**, **ODAG1 record**, **Rule exceptions** and **Authorization records**, set **Analysis > Table Layout > Advanced > Rows** to **50** levels, so every column gets its own place. On **Severity trends by run type**, right-click the exceptions axis, **Edit Axis**, and choose **Independent axis ranges for each row or column**.
+4. Add the click actions by hand (Part 6). The file has no actions or buttons yet: those are easiest to add in Tableau. On the **Run type** cards that open on **Weekly**, untick **Customize > Show "All" Value**; leave it ticked on the others. On **Every universe row**, **ODAG1 record** and **Authorization records**, set **Analysis > Table Layout > Advanced > Rows** to **50** levels, so every column gets its own place. On **Severity trends by run type**, right-click the exceptions axis, **Edit Axis**, and choose **Independent axis ranges for each row or column**.
 5. Click the **0 Start here** tab, then **File > Save**, so the workbook opens there next time. Before putting it back in git, take the server name out (Part 7, step 11).
 
 If a sheet shows a red error after you sign in, open it (right-click the dashboard item, **Go to Sheet**) and compare its pills with its step in Part 4.
@@ -48,9 +48,7 @@ The dashboards:
 | 4 Weekly sample | The weekly sample for one report period: KPIs, mix, targets and caps, prioritized case list with risk, GRE exceptions on the cases, sample against universe, the engine's checks, ODAG1 record | Requirement 4 (4.01, 4.03): the weekly sample, prioritized cases, functional area, clinical auditor, GRE exceptions on the sampled cases, sample against universe, the engine's universe checks and 10.02 targets and caps. |
 | 5 Sample metrics and CPT trends | Universe to sample, CPT codes and CPT trends, sample, universe and run trends with aberration flags | Requirements 4 and 7 (4.01, 4.02, 7.02 to 7.04): universe to sample, CPT codes and their trends, aberrations over the alert threshold. |
 | 6 Operations and configuration | Sampling runs, batches, revalidation, refinement, retention and the sampling configuration | Requirements 3, 6, 8, 9 and 10: runs on schedule, batches, revalidation and sign-off, refinement, 10-year retention and the sampling configuration. |
-| 7 Rule exceptions | Every exception of one GRE rule, with every column of its record from ODAG1 data | Opened from a rule on 3 Universe risks and errors |
-| 8 Authorization records | Every ODAG1 record of the run type and report picked, with every column | Never empty while the run type has data |
-| 9 Records behind a number | Every ODAG1 record behind a number you click, with every column | Opened from dashboards 1 to 5 |
+| 7 Records behind a number | Every ODAG1 record behind a number you click, with every column | Opened from dashboards 1 to 5 |
 
 ## Part 1: Before you start
 
@@ -139,13 +137,13 @@ Sampling may run for any run type. No query is limited to one run type. `01_Univ
 
 **Run type, report start and report end per section.** ODAG1 data, the GRE rule exceptions, the GRE results and the sampling tables each carry their own run type and report period from RequestControl, so each section has its own three drop-downs, read from its own table's columns:
 
-1. **Run type**: one at a time (when the workbook opens: **1 Default (daily first)** on the all-records and GRE cards, WKLY on the sampling cards). Every count, comparison and trend is for that run type only. Each card lists only the run types its own table has rows for: if no monthly run was ever sampled, the sampling cards do not list MNTH, even when the all-records card does. A new run type shows on the card after the next extract refresh.
+1. **Run type**: **Daily**, **Weekly**, **Monthly** or **Ad hoc**. The all-records and GRE cards open on **(All)**, which shows one run type only: the first that has data, in the order daily, weekly, monthly, ad hoc. The sampling cards open on **Weekly**. Every count, comparison and trend is for one run type, and the sheets show which. Each card lists only the run types its own table has rows for: if no monthly run was ever sampled, the sampling cards do not list Monthly, even when the all-records card does. A new run type shows on the card after the next extract refresh. When one batch ID was used by more than one run type, its GRE rows count under the first of them in the same order.
 
-   On the all-records and GRE cards the run types follow a fixed order: daily, weekly, monthly, then ad hoc. **1 Default (daily first)** is always the first of them that has data, so it is daily whenever there is any daily batch, even when a weekly batch is newer; only without daily batches does it become weekly, then monthly, then ad hoc. The others are listed as `2 WKLY`, `3 MNTH` and `4 ADH`. The sampling cards always open on WKLY. When one batch ID was used by more than one run type, its GRE rows count under the first of them in the same order.
-2. **Report start**: the report start dates of that run type. **Latest** is the newest batch of the run type picked, whether it is daily, weekly, monthly or ad hoc: the batch with the latest report end and, when that period was run again, the one loaded last (all-records data and exceptions: load time; GRE results: start time of the GRE run; sampling tables: last batch ID). **No report period** holds batches RequestControl has no dates for. Sampling batches like that keep the run type of their own sampling run, so they stay under the right run type.
-3. **Report end**: the report end dates that go with the start picked. With **Latest** it shows the end date of that batch. When one period has several batches, each is listed with its batch ID: pick one to see that batch alone.
+   The tables store codes (`DLY`, `WKLY`, `MNTH`). The GRE and ODAG1 cards turn them into names with the **Run type (...)** fields. On the sampling fields the names are aliases: right-click each field ending in `RUN_TY` (not the ones ending in `LABEL`), **Aliases...**, and give `DLY`, `WKLY`, `MNTH` and the ad hoc code the names **Daily**, **Weekly**, **Monthly** and **Ad hoc**. Then **Default Properties > Sort > Manual**, in that order. The formulas keep using the codes.
+2. **Report start**: the report start dates, as `10/01/2026`. The newest batch of each run type has **(Latest Batch)** after its date: the batch with the latest report end and, when that period was run again, the one loaded last (all-records data and exceptions: load time; GRE results: start time of the GRE run; sampling tables: last batch ID). The card opens on **(All)**, which shows the newest batch only, never several added together. While **Run type** is on **(All)**, the list can show one **(Latest Batch)** date for each run type; pick a run type and one is left. **No report period** holds batches RequestControl has no dates for. Sampling batches like that keep the run type of their own sampling run, so they stay under the right run type.
+3. **Report end**: the report end dates that go with the start picked. When one period has several batches, each is listed with its batch ID and the newest one is shown: pick another to see that batch alone.
 
-If you change the run type while a date is picked, set **Report start** back to **Latest** or pick a date of the new run type. The KPI rows show the report start and end dates next to the numbers and the grouped sheets show the run type first, so even when **(All)** is picked nothing from two run types is added together. **1 Overview** shows the three sections side by side, so the ODAG1 counts, the exception counts and the sample counts are never added together.
+If you change the run type while a date is picked, set **Report start** back to **(All)** or pick a date of the new run type. The KPI rows show the report start and end dates next to the numbers. **1 Overview** shows the three sections side by side, so the ODAG1 counts, the exception counts and the sample counts are never added together.
 
 **Logs with one row per batch.** **GRE run log**, **GRE errors**, **Revalidation** and **Retention** have a **Run type** card of their own and list every batch of the run type picked, so they have no report start or end. Name these cards **Run type (GRE runs)**, **Run type (GRE errors)**, **Run type (Revalidation)** and **Run type (Retention)**. A GRE run, result, exception or error whose batch is not in RequestControl shows under **No run type** on its card, never under a run type it does not have; check that value so no failed rule or exception is missed.
 
@@ -179,12 +177,12 @@ Each step adds one table to the data source, then the calculated fields and shee
 
 | Step | Adds table | Then build | Dashboard finished |
 |---|---|---|---|
-| 1 | Universe ODAG1 | Universe KPIs, Authorization KPIs, Determination by request type, Universe pulls, Every universe row, ODAG1 record, Authorization records | 8 Authorization records, 9 Records behind a number |
+| 1 | Universe ODAG1 | Universe KPIs, Authorization KPIs, Determination by request type, Universe pulls, Every universe row, ODAG1 record, Authorization records | 7 Records behind a number |
 | 2 | GRE exceptions | Risk KPIs, Results by type, Risk and error list, Risk trends, Severity trends by run type, Exceptions by service type, Top failing rules by period, Days to decision | 2 Universe data |
 | 3 | GRE rules | GRE rules |  |
 | 4 | GRE results | GRE results by rule |  |
 | 5 | GRE rule audit | GRE run log |  |
-| 6 | GRE rule errors | GRE errors, Rule exceptions | 3 Universe risks and errors, 7 Rule exceptions |
+| 6 | GRE rule errors | GRE errors | 3 Universe risks and errors |
 | 7 | Universe sample | Universe trends |  |
 | 8 | Sample | Sample KPIs, Sample mix, Case list, Exceptions on sampled cases, Sample trends | 1 Overview |
 | 9 | Universe sample issues | (its sheet, Engine checks, comes in step 10) |  |
@@ -209,7 +207,7 @@ Each step adds one table to the data source, then the calculated fields and shee
 - A filter on a calculated True/False field: tick **True** only.
 - In lists, **Rows** take many fields; that is intended. If a heading or value is cut, drag the right edge of its heading on the sheet to widen it.
 
-**Dashboards.** Each dashboard is **1600** wide and scrolls: **0 Start here** (**830** high), **1 Overview** (**1540** high), **2 Universe data** (**2050** high), **3 Universe risks and errors** (**5054** high), **4 Weekly sample** (**3626** high), **5 Sample metrics and CPT trends** (**2446** high), **6 Operations and configuration** (**3504** high), **7 Rule exceptions** (**1076** high), **8 Authorization records** (**1076** high), **9 Records behind a number** (**1076** high). For each one:
+**Dashboards.** Each dashboard is **1600** wide and scrolls: **0 Start here** (**830** high), **1 Overview** (**1616** high), **2 Universe data** (**2050** high), **3 Universe risks and errors** (**5054** high), **4 Weekly sample** (**3626** high), **5 Sample metrics and CPT trends** (**1812** high), **6 Operations and configuration** (**3504** high), **7 Records behind a number** (**1076** high). For each one:
 
 1. Click **New Dashboard** at the bottom and rename the tab.
 2. In the **Dashboard** pane, **Size**: **Fixed size**, **1600** x the height.
@@ -296,18 +294,34 @@ IF IFNULL([Selected record], '') = '' THEN 'Top 100 ODAG1 records of the newest 
 
 #### Calculated field: Run type (ODAG1)
 
-Uses Universe ODAG1. The values of its **Run type** card, in priority order: **1 Default (daily first)** is the first run type that has data in the order daily, weekly, monthly, ad hoc; the others follow as `2 WKLY`, `3 MNTH`, `4 ADH`.
+Uses Universe ODAG1. The values of its **Run type** card: **Daily**, **Weekly**, **Monthly**, **Ad hoc**, and **No run type** when RequestControl has no row for the batch. Right-click the field, **Default Properties > Sort > Manual**, and put them in that order.
 
 ```
-IF [UNIVERSE_ODAG1_RUN_TY_LABEL] = { MIN([UNIVERSE_ODAG1_RUN_TY_LABEL]) } THEN '1 Default (daily first)' ELSE [UNIVERSE_ODAG1_RUN_TY_LABEL] END
+CASE LEFT([UNIVERSE_ODAG1_RUN_TY_LABEL], 1) WHEN '1' THEN 'Daily' WHEN '2' THEN 'Weekly' WHEN '3' THEN 'Monthly' ELSE IF [UNIVERSE_ODAG1_RUN_TY_LABEL] = '4 No run type' THEN 'No run type' ELSE 'Ad hoc' END END
+```
+
+#### Calculated field: First run type (ODAG1)
+
+Uses Universe ODAG1. True for the first run type that has data among the ones picked: daily, then weekly, monthly, ad hoc. With **(All)** on the card it keeps that one run type, so nothing is added across run types and no page opens empty.
+
+```
+(IF [UNIVERSE_ODAG1_RUN_TY_LABEL] = '4 No run type' THEN '5' ELSE LEFT([UNIVERSE_ODAG1_RUN_TY_LABEL], 1) END) = { MIN((IF [UNIVERSE_ODAG1_RUN_TY_LABEL] = '4 No run type' THEN '5' ELSE LEFT([UNIVERSE_ODAG1_RUN_TY_LABEL], 1) END)) }
 ```
 
 #### Calculated field: Report start (ODAG1)
 
-Uses Universe ODAG1. The values of its **Report start** card: *Latest* for the newest batch of each run type, *No report period* when the batch has no dates in RequestControl, otherwise the report start date.
+Uses Universe ODAG1. The values of its **Report start** card: the report start date, with *(Latest Batch)* after it for the newest batch of each run type, or *No report period* when the batch has no dates in RequestControl.
 
 ```
-IF { FIXED [UNIVERSE_ODAG1_RUN_TY], [UNIVERSE_ODAG1_BTCH_ID] : MAX(IF [UNIVERSE_ODAG1_RPT_END_DT] = { FIXED [UNIVERSE_ODAG1_RUN_TY] : MAX([UNIVERSE_ODAG1_RPT_END_DT]) } OR ISNULL({ FIXED [UNIVERSE_ODAG1_RUN_TY] : MAX([UNIVERSE_ODAG1_RPT_END_DT]) }) THEN IFNULL([UNIVERSE_ODAG1_ETL_LOAD_DT_TM], #1900-01-01#) END) } = { FIXED [UNIVERSE_ODAG1_RUN_TY] : MAX(IF [UNIVERSE_ODAG1_RPT_END_DT] = { FIXED [UNIVERSE_ODAG1_RUN_TY] : MAX([UNIVERSE_ODAG1_RPT_END_DT]) } OR ISNULL({ FIXED [UNIVERSE_ODAG1_RUN_TY] : MAX([UNIVERSE_ODAG1_RPT_END_DT]) }) THEN IFNULL([UNIVERSE_ODAG1_ETL_LOAD_DT_TM], #1900-01-01#) END) } THEN 'Latest' ELSEIF ISNULL([UNIVERSE_ODAG1_RPT_END_DT]) THEN 'No report period' ELSE LEFT(RIGHT([UNIVERSE_ODAG1_RPT_PERIOD], 24), 10) END
+IF { FIXED [UNIVERSE_ODAG1_RUN_TY], [UNIVERSE_ODAG1_BTCH_ID] : MAX(IF [UNIVERSE_ODAG1_RPT_END_DT] = { FIXED [UNIVERSE_ODAG1_RUN_TY] : MAX([UNIVERSE_ODAG1_RPT_END_DT]) } OR ISNULL({ FIXED [UNIVERSE_ODAG1_RUN_TY] : MAX([UNIVERSE_ODAG1_RPT_END_DT]) }) THEN IFNULL([UNIVERSE_ODAG1_ETL_LOAD_DT_TM], #1900-01-01#) END) } = { FIXED [UNIVERSE_ODAG1_RUN_TY] : MAX(IF [UNIVERSE_ODAG1_RPT_END_DT] = { FIXED [UNIVERSE_ODAG1_RUN_TY] : MAX([UNIVERSE_ODAG1_RPT_END_DT]) } OR ISNULL({ FIXED [UNIVERSE_ODAG1_RUN_TY] : MAX([UNIVERSE_ODAG1_RPT_END_DT]) }) THEN IFNULL([UNIVERSE_ODAG1_ETL_LOAD_DT_TM], #1900-01-01#) END) } THEN IFNULL(MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 18, 2) + '/' + MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 15, 2) + '/' + MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 23, 4), 'No report period') + ' (Latest Batch)' ELSE IFNULL(MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 18, 2) + '/' + MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 15, 2) + '/' + MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 23, 4), 'No report period') END
+```
+
+#### Calculated field: Newest report (ODAG1)
+
+Uses Universe ODAG1. True for the newest batch of what the cards have picked. With **(All)** on **Report start** that is the newest report of the run type; with a date picked it is the newest batch of that date. It works only when the **Run type**, **Report start** and **Report end** filters are in context.
+
+```
+ENDSWITH([Report start (ODAG1)], '(Latest Batch)')
 ```
 
 #### Calculated field: Selected record row
@@ -315,7 +329,7 @@ IF { FIXED [UNIVERSE_ODAG1_RUN_TY], [UNIVERSE_ODAG1_BTCH_ID] : MAX(IF [UNIVERSE_
 Uses Universe ODAG1.
 
 ```
-IF IFNULL([Selected record], '') = '' THEN [Run type (ODAG1)] = '1 Default (daily first)' AND [Report start (ODAG1)] = 'Latest' ELSE IFNULL([UNIVERSE_ODAG1_RECORD_KEY] = [Selected record], FALSE) END
+IF IFNULL([Selected record], '') = '' THEN [First run type (ODAG1)] AND [Newest report (ODAG1)] ELSE IFNULL([UNIVERSE_ODAG1_RECORD_KEY] = [Selected record], FALSE) END
 ```
 
 Before any click it keeps the newest batch (daily first); after a click, only that record.
@@ -325,7 +339,7 @@ Before any click it keeps the newest batch (daily first); after a click, only th
 Uses Universe ODAG1. The values of its **Report end** card: the report end date, with the batch ID when the period has more than one batch.
 
 ```
-IF ISNULL([UNIVERSE_ODAG1_RPT_END_DT]) THEN 'No report period, batch ' + [UNIVERSE_ODAG1_BTCH_ID] ELSEIF { FIXED [UNIVERSE_ODAG1_RUN_TY], [UNIVERSE_ODAG1_RPT_PERIOD] : COUNTD([UNIVERSE_ODAG1_BTCH_ID]) } > 1 THEN RIGHT([UNIVERSE_ODAG1_RPT_PERIOD], 10) + ', batch ' + [UNIVERSE_ODAG1_BTCH_ID] ELSE RIGHT([UNIVERSE_ODAG1_RPT_PERIOD], 10) END
+IF ISNULL([UNIVERSE_ODAG1_RPT_END_DT]) THEN 'No report period, batch ' + [UNIVERSE_ODAG1_BTCH_ID] ELSEIF { FIXED [UNIVERSE_ODAG1_RUN_TY], [UNIVERSE_ODAG1_RPT_PERIOD] : COUNTD([UNIVERSE_ODAG1_BTCH_ID]) } > 1 THEN MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([UNIVERSE_ODAG1_RPT_PERIOD], 2) + '/' + MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 9, 4) + ', batch ' + [UNIVERSE_ODAG1_BTCH_ID] ELSE MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([UNIVERSE_ODAG1_RPT_PERIOD], 2) + '/' + MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 9, 4) END
 ```
 
 Notes:
@@ -345,8 +359,8 @@ Tables: Universe ODAG1. Also used on **1 Overview**.
 1. On the **Measure Values** card (below Marks), drag every pill off, then drag in, in this order: `CNT(UNIVERSE_ODAG1_RECORD_KEY)`, `COUNTD(UNIVERSE_ODAG1_AUTHZN_ID)` (right-click the pill: **Measure > Count (Distinct)**).
 1. Right-click each column header, **Edit Alias...**, and rename them: **ODAG1 rows**, **Authorizations**.
 1. Click **Text** on the Marks card, **...**, select all, font size **20**, **bold**, OK. Set **Fit** (toolbar) to **Entire View**.
-1. Drag `Run type (ODAG1)` onto **Filters**, tick only **1 Default (daily first)**, OK. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Filters**, **All**, OK.
-1. Drag `Report start (ODAG1)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (ODAG1)` onto **Filters**, **All**, OK.
+1. Drag `Run type (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**. Drag `First run type (ODAG1)` onto **Filters**, tick only **True**, OK. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Filters**, **All**, OK.
+1. Drag `Report start (ODAG1)` and `Report end (ODAG1)` onto **Filters**, **All**, OK, then right-click each, **Add to Context**. Drag `Newest report (ODAG1)` onto **Filters**, tick only **True**, OK.
 1. Drag `UNIVERSE_ODAG1_RPT_START_DT` and `UNIVERSE_ODAG1_RPT_END_DT` onto **Rows** (each: right-click the pill, **Exact Date**, then **Discrete**), so each line of numbers shows its report period. Then drag `UNIVERSE_ODAG1_BTCH_ID` onto **Detail** on the Marks card: it stays out of sight, and a click still opens the records of the right batch.
 1. Double-click the title and type: **Universe** *(bold, 12)*, then on the same line *for this report period* *(size 9, grey)*
 
@@ -358,8 +372,8 @@ Tables: Universe ODAG1.
 1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text** on the Marks card.
 1. On the **Measure Values** card (below Marks), drag every pill off, then drag in, in this order: `Denied %`, `Expedited %`, `Part B %`, `Extension %`, `Out-of-network %`, `Medical necessity denials`.
 1. Click **Text** on the Marks card, **...**, select all, font size **20**, **bold**, OK. Set **Fit** (toolbar) to **Entire View**.
-1. Drag `Run type (ODAG1)` onto **Filters**, tick only **1 Default (daily first)**, OK. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Filters**, **All**, OK.
-1. Drag `Report start (ODAG1)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (ODAG1)` onto **Filters**, **All**, OK.
+1. Drag `Run type (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**. Drag `First run type (ODAG1)` onto **Filters**, tick only **True**, OK. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Filters**, **All**, OK.
+1. Drag `Report start (ODAG1)` and `Report end (ODAG1)` onto **Filters**, **All**, OK, then right-click each, **Add to Context**. Drag `Newest report (ODAG1)` onto **Filters**, tick only **True**, OK.
 1. Drag `UNIVERSE_ODAG1_RPT_START_DT` and `UNIVERSE_ODAG1_RPT_END_DT` onto **Rows** (each: right-click the pill, **Exact Date**, then **Discrete**), so each line of numbers shows its report period. Then drag `UNIVERSE_ODAG1_BTCH_ID` onto **Detail** on the Marks card: it stays out of sight, and a click still opens the records of the right batch.
 1. Double-click the title and type: **Authorization mix** *(bold, 12)*, then on the same line *share of this report* *(size 9, grey)*
 
@@ -373,9 +387,9 @@ Tables: Universe ODAG1.
 1. On the Marks card choose **Square**.
 1. Drag `CNT(UNIVERSE_ODAG1_RECORD_KEY)` onto **Color** on the Marks card.
 1. Drag `CNT(UNIVERSE_ODAG1_RECORD_KEY)` onto **Label** on the Marks card.
-1. Drag `Run type (ODAG1)` onto **Filters**, tick only **1 Default (daily first)**, OK. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Filters**, **All**, OK.
-1. Drag `Report start (ODAG1)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (ODAG1)` onto **Filters**, **All**, OK.
-1. Drag `Report start (ODAG1)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
+1. Drag `Run type (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**. Drag `First run type (ODAG1)` onto **Filters**, tick only **True**, OK. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Filters**, **All**, OK.
+1. Drag `Report start (ODAG1)` and `Report end (ODAG1)` onto **Filters**, **All**, OK, then right-click each, **Add to Context**. Drag `Newest report (ODAG1)` onto **Filters**, tick only **True**, OK.
+1. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
 1. Double-click the title and type: **Determination by request type** *(bold, 12)*, then on the same line *click a cell to filter the records* *(size 9, grey)*
 
 #### Sheet: Universe pulls
@@ -387,7 +401,7 @@ Tables: Universe ODAG1.
 1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text**. On the **Measure Values** card drag every pill off, then drag in, in this order: `CNT(UNIVERSE_ODAG1_RECORD_KEY)`, `COUNTD(UNIVERSE_ODAG1_AUTHZN_ID)` (right-click the pill: **Measure > Count (Distinct)**), `Denied %`.
 1. Right-click each column header, **Edit Alias...**: **ODAG1 rows**, **Authorizations**.
 1. Drag `UNIVERSE_ODAG1_DETERMINATION_DT` to the end of **Rows** twice. First pill: right-click, **Measure > Minimum**, then **Discrete**. Second pill: **Measure > Maximum**, then **Discrete**. Never put a date on the **Measure Values** card: Tableau cannot mix dates and numbers there, and the sheet turns red.
-1. Drag `Run type (ODAG1)` onto **Filters**, tick only **1 Default (daily first)**, OK. Add no batch or report date filter: this sheet always lists every batch of the run type.
+1. Drag `Run type (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**. Drag `First run type (ODAG1)` onto **Filters**, tick only **True**, OK. Add no batch or report date filter: this sheet always lists every batch of the run type.
 1. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Detail** on the Marks card.
 1. Sort `UNIVERSE_ODAG1_RPT_START_DT`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Descending**, close.
 1. Double-click the title and type: **Reports received** *(bold, 12)*, then on the same line *pick an older report start above to open one* *(size 9, grey)*
@@ -400,8 +414,8 @@ Tables: Universe ODAG1.
 1. In the Data pane, under **Universe ODAG1**, click the first column (`UNIVERSE_ODAG1_BTCH_ID`), then **Shift+click** the last original column of the table (the one just above `UNIVERSE_ODAG1_SRC_DATA_KEY_TXT`). Drag the whole selection onto **Rows**: **Add all members**. Then drag the `UNIVERSE_ODAG1_BTCH_ID` pill from **Rows** to **Detail** on the Marks card: the report dates take its place.
 1. Drag `UNIVERSE_ODAG1_RUN_TY`, `UNIVERSE_ODAG1_RPT_START_DT`, `UNIVERSE_ODAG1_RPT_END_DT` and `UNIVERSE_ODAG1_RECORD_KEY` to the front of **Rows**, in that order (dates: right-click, **Exact Date**, **Discrete**).
 1. Drag `CNT(UNIVERSE_ODAG1_RECORD_KEY)` onto **Text** on the Marks card.
-1. Drag `Run type (ODAG1)` onto **Filters**, tick only **1 Default (daily first)**, OK. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Filters**, **All**, OK.
-1. Drag `Report start (ODAG1)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (ODAG1)` onto **Filters**, **All**, OK.
+1. Drag `Run type (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**. Drag `First run type (ODAG1)` onto **Filters**, tick only **True**, OK. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Filters**, **All**, OK.
+1. Drag `Report start (ODAG1)` and `Report end (ODAG1)` onto **Filters**, **All**, OK, then right-click each, **Add to Context**. Drag `Newest report (ODAG1)` onto **Filters**, tick only **True**, OK.
 1. **Analysis > Table Layout > Advanced...**, under **Rows** untick **Automatic** and set **Maximum levels of row labels** to **50**, OK. Without this Tableau squeezes the columns after the first 16 into one.
 1. Double-click the title and type: **All authorization records** *(bold, 12)*, then on the same line *scroll right for every column* *(size 9, grey)*
 
@@ -439,21 +453,7 @@ Tables: Universe ODAG1. Opened from the numbers on dashboards 1 to 5.
 1. **Analysis > Table Layout > Advanced...**, under **Rows** untick **Automatic** and set **Maximum levels of row labels** to **50**, OK.
 1. Double-click the title and type: **Authorization records** *(bold, 12)*, then on the same line *behind the number you clicked* *(size 9, grey)*
 
-#### Dashboard: 8 Authorization records
-
-Size **1600 x 1076**. Header text: **Authorization records** *(size 18, bold, white)*, then on the same line *Every record of the run type and report you pick* *(size 10, `#b9c9ea`)*
-
-| Item | x | y | w | h |
-|---|---|---|---|---|
-| Filter card `Run type (ODAG1)` (Single value (dropdown)) on **Every universe row**, titled **Run type** | 24 | 76 | 240 | 56 |
-| Filter card `Report start (ODAG1)` (Single value (dropdown)) on **Every universe row**, titled **Report start** | 284 | 76 | 240 | 56 |
-| Filter card `Report end (ODAG1)` (Single value (dropdown)) on **Every universe row**, titled **Report end** | 544 | 76 | 240 | 56 |
-| Text object: *Report start (All) lists every report of the run type.* | 804 | 76 | 772 | 56 |
-| Sheet **Every universe row** (Standard) | 24 | 152 | 1552 | 900 |
-
-It opens on the newest report of the default run type (daily first), so it is never empty while that run type has data. Pick another **Run type** to see its records; pick **(All)** in **Report start** to list every report of that run type (a long list, so it takes longer). The cards are the same as on **2 Universe data**: a pick there shows here too.
-
-#### Dashboard: 9 Records behind a number
+#### Dashboard: 7 Records behind a number
 
 Size **1600 x 1076**. Header text: **Records behind a number** *(size 18, bold, white)*, then on the same line *Opens when you click a number on pages 1 to 5* *(size 10, `#b9c9ea`)*
 
@@ -462,7 +462,7 @@ Size **1600 x 1076**. Header text: **Records behind a number** *(size 18, bold, 
 | Parameter control **Show records** (Compact list) | 24 | 76 | 240 | 56 |
 | Sheet **Authorization records** (Standard) | 24 | 152 | 1552 | 900 |
 
-Leave **Show records** on **No** until the actions are in (Part 6, actions 25 to 30). Then set it to **Yes**, click one number on another dashboard, clear that selection, and save. From then on the page stays empty until a number is clicked. If **Show records** is **Yes** before that, the page tries to list every ODAG1 record.
+Leave **Show records** on **No** until the actions are in (Part 6, actions 23 to 28). Then set it to **Yes**, click one number on another dashboard, clear that selection, and save. From then on the page stays empty until a number is clicked. If **Show records** is **Yes** before that, the page tries to list every ODAG1 record.
 
 ### Step 2: GRE exceptions
 
@@ -472,18 +472,34 @@ Add `13_GRE_exceptions.sql` as in 2.2: drop it next to **Universe ODAG1** and re
 
 #### Calculated field: Run type (Exceptions)
 
-Uses GRE exceptions. The values of its **Run type** card, in priority order: **1 Default (daily first)** is the first run type that has data in the order daily, weekly, monthly, ad hoc; the others follow as `2 WKLY`, `3 MNTH`, `4 ADH`.
+Uses GRE exceptions. The values of its **Run type** card: **Daily**, **Weekly**, **Monthly**, **Ad hoc**, and **No run type** when RequestControl has no row for the batch. Right-click the field, **Default Properties > Sort > Manual**, and put them in that order.
 
 ```
-IF [GRE_EXCEPTION_RUN_TY_LABEL] = { MIN([GRE_EXCEPTION_RUN_TY_LABEL]) } THEN '1 Default (daily first)' ELSE [GRE_EXCEPTION_RUN_TY_LABEL] END
+CASE LEFT([GRE_EXCEPTION_RUN_TY_LABEL], 1) WHEN '1' THEN 'Daily' WHEN '2' THEN 'Weekly' WHEN '3' THEN 'Monthly' ELSE IF [GRE_EXCEPTION_RUN_TY_LABEL] = '4 No run type' THEN 'No run type' ELSE 'Ad hoc' END END
+```
+
+#### Calculated field: First run type (Exceptions)
+
+Uses GRE exceptions. True for the first run type that has data among the ones picked: daily, then weekly, monthly, ad hoc. With **(All)** on the card it keeps that one run type, so nothing is added across run types and no page opens empty.
+
+```
+(IF [GRE_EXCEPTION_RUN_TY_LABEL] = '4 No run type' THEN '5' ELSE LEFT([GRE_EXCEPTION_RUN_TY_LABEL], 1) END) = { MIN((IF [GRE_EXCEPTION_RUN_TY_LABEL] = '4 No run type' THEN '5' ELSE LEFT([GRE_EXCEPTION_RUN_TY_LABEL], 1) END)) }
 ```
 
 #### Calculated field: Report start (Exceptions)
 
-Uses GRE exceptions. The values of its **Report start** card: *Latest* for the newest batch of each run type, *No report period* when the batch has no dates in RequestControl, otherwise the report start date.
+Uses GRE exceptions. The values of its **Report start** card: the report start date, with *(Latest Batch)* after it for the newest batch of each run type, or *No report period* when the batch has no dates in RequestControl.
 
 ```
-IF { FIXED [GRE_EXCEPTION_RPT_RUN_TY], [GRE_EXCEPTION_RUN_KEY] : MAX(IF [GRE_EXCEPTION_RPT_END_DT] = { FIXED [GRE_EXCEPTION_RPT_RUN_TY] : MAX([GRE_EXCEPTION_RPT_END_DT]) } OR ISNULL({ FIXED [GRE_EXCEPTION_RPT_RUN_TY] : MAX([GRE_EXCEPTION_RPT_END_DT]) }) THEN IFNULL([GRE_EXCEPTION_LOAD_DTTS], #1900-01-01#) END) } = { FIXED [GRE_EXCEPTION_RPT_RUN_TY] : MAX(IF [GRE_EXCEPTION_RPT_END_DT] = { FIXED [GRE_EXCEPTION_RPT_RUN_TY] : MAX([GRE_EXCEPTION_RPT_END_DT]) } OR ISNULL({ FIXED [GRE_EXCEPTION_RPT_RUN_TY] : MAX([GRE_EXCEPTION_RPT_END_DT]) }) THEN IFNULL([GRE_EXCEPTION_LOAD_DTTS], #1900-01-01#) END) } THEN 'Latest' ELSEIF ISNULL([GRE_EXCEPTION_RPT_END_DT]) THEN 'No report period' ELSE LEFT(RIGHT([GRE_EXCEPTION_RPT_PERIOD], 24), 10) END
+IF { FIXED [GRE_EXCEPTION_RPT_RUN_TY], [GRE_EXCEPTION_RUN_KEY] : MAX(IF [GRE_EXCEPTION_RPT_END_DT] = { FIXED [GRE_EXCEPTION_RPT_RUN_TY] : MAX([GRE_EXCEPTION_RPT_END_DT]) } OR ISNULL({ FIXED [GRE_EXCEPTION_RPT_RUN_TY] : MAX([GRE_EXCEPTION_RPT_END_DT]) }) THEN IFNULL([GRE_EXCEPTION_LOAD_DTTS], #1900-01-01#) END) } = { FIXED [GRE_EXCEPTION_RPT_RUN_TY] : MAX(IF [GRE_EXCEPTION_RPT_END_DT] = { FIXED [GRE_EXCEPTION_RPT_RUN_TY] : MAX([GRE_EXCEPTION_RPT_END_DT]) } OR ISNULL({ FIXED [GRE_EXCEPTION_RPT_RUN_TY] : MAX([GRE_EXCEPTION_RPT_END_DT]) }) THEN IFNULL([GRE_EXCEPTION_LOAD_DTTS], #1900-01-01#) END) } THEN IFNULL(MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 18, 2) + '/' + MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 15, 2) + '/' + MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 23, 4), 'No report period') + ' (Latest Batch)' ELSE IFNULL(MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 18, 2) + '/' + MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 15, 2) + '/' + MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 23, 4), 'No report period') END
+```
+
+#### Calculated field: Newest report (Exceptions)
+
+Uses GRE exceptions. True for the newest batch of what the cards have picked. With **(All)** on **Report start** that is the newest report of the run type; with a date picked it is the newest batch of that date. It works only when the **Run type**, **Report start** and **Report end** filters are in context.
+
+```
+ENDSWITH([Report start (Exceptions)], '(Latest Batch)')
 ```
 
 #### Calculated field: Report end (Exceptions)
@@ -491,7 +507,7 @@ IF { FIXED [GRE_EXCEPTION_RPT_RUN_TY], [GRE_EXCEPTION_RUN_KEY] : MAX(IF [GRE_EXC
 Uses GRE exceptions. The values of its **Report end** card: the report end date, with the batch ID when the period has more than one batch.
 
 ```
-IF ISNULL([GRE_EXCEPTION_RPT_END_DT]) THEN 'No report period, batch ' + [GRE_EXCEPTION_RUN_KEY] ELSEIF { FIXED [GRE_EXCEPTION_RPT_RUN_TY], [GRE_EXCEPTION_RPT_PERIOD] : COUNTD([GRE_EXCEPTION_RUN_KEY]) } > 1 THEN RIGHT([GRE_EXCEPTION_RPT_PERIOD], 10) + ', batch ' + [GRE_EXCEPTION_RUN_KEY] ELSE RIGHT([GRE_EXCEPTION_RPT_PERIOD], 10) END
+IF ISNULL([GRE_EXCEPTION_RPT_END_DT]) THEN 'No report period, batch ' + [GRE_EXCEPTION_RUN_KEY] ELSEIF { FIXED [GRE_EXCEPTION_RPT_RUN_TY], [GRE_EXCEPTION_RPT_PERIOD] : COUNTD([GRE_EXCEPTION_RUN_KEY]) } > 1 THEN MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([GRE_EXCEPTION_RPT_PERIOD], 2) + '/' + MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 9, 4) + ', batch ' + [GRE_EXCEPTION_RUN_KEY] ELSE MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([GRE_EXCEPTION_RPT_PERIOD], 2) + '/' + MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 9, 4) END
 ```
 
 #### Calculated field: Scheduled run type (Exceptions)
@@ -625,10 +641,10 @@ Tables: GRE exceptions. Also used on **1 Overview**.
 1. Create a new worksheet and rename its tab **Risk KPIs**.
 1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text** on the Marks card.
 1. On the **Measure Values** card (below Marks), drag every pill off, then drag in, in this order: `SUM(GRE_EXCEPTION_CNT)`, `COUNTD(GRE_EXCEPTION_RECORD_KEY)` (right-click the pill: **Measure > Count (Distinct)**), `Exception rate`, `High-risk records`, `COUNTD(GRE_EXCEPTION_RULE_ID)` (right-click the pill: **Measure > Count (Distinct)**).
-1. Right-click each column header, **Edit Alias...**, and rename them: **Risks and errors**, **Records**, **Exception rate**, **High-risk records**, **Rules hit**.
+1. Right-click each column header, **Edit Alias...**, and rename them: **Risks and errors**, **Records**, **Exception rate**, **High-risk records**, **Rules with exceptions**.
 1. Click **Text** on the Marks card, **...**, select all, font size **20**, **bold**, OK. Set **Fit** (toolbar) to **Entire View**.
-1. Drag `Run type (Exceptions)` onto **Filters**, tick only **1 Default (daily first)**, OK.
-1. Drag `Report start (Exceptions)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Exceptions)` onto **Filters**, **All**, OK.
+1. Drag `Run type (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**. Drag `First run type (Exceptions)` onto **Filters**, tick only **True**, OK.
+1. Drag `Report start (Exceptions)` and `Report end (Exceptions)` onto **Filters**, **All**, OK, then right-click each, **Add to Context**. Drag `Newest report (Exceptions)` onto **Filters**, tick only **True**, OK.
 1. Drag `GRE_EXCEPTION_RPT_START_DT` and `GRE_EXCEPTION_RPT_END_DT` onto **Rows** (each: right-click the pill, **Exact Date**, then **Discrete**), so each line of numbers shows its report period. Then drag `GRE_EXCEPTION_RUN_KEY` onto **Detail** on the Marks card: it stays out of sight, and a click still opens the records of the right batch.
 1. Double-click the title and type: **Exceptions** *(bold, 12)*, then on the same line *for this report period* *(size 9, grey)*
 
@@ -642,9 +658,9 @@ Tables: GRE exceptions.
 1. On the Marks card choose **Bar**.
 1. Drag `GRE_EXCEPTION_SEVERITY` onto **Color** on the Marks card.
 1. Drag `SUM(GRE_EXCEPTION_CNT)` onto **Label** on the Marks card.
-1. Drag `Run type (Exceptions)` onto **Filters**, tick only **1 Default (daily first)**, OK.
-1. Drag `Report start (Exceptions)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Exceptions)` onto **Filters**, **All**, OK.
-1. Drag `Report start (Exceptions)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
+1. Drag `Run type (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**. Drag `First run type (Exceptions)` onto **Filters**, tick only **True**, OK.
+1. Drag `Report start (Exceptions)` and `Report end (Exceptions)` onto **Filters**, **All**, OK, then right-click each, **Add to Context**. Drag `Newest report (Exceptions)` onto **Filters**, tick only **True**, OK.
+1. Drag `GRE_EXCEPTION_RUN_KEY` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
 1. Double-click the title and type: **Exceptions by severity** *(bold, 12)*, then on the same line *click to filter the list* *(size 9, grey)*
 
 #### Sheet: Risk and error list
@@ -659,9 +675,9 @@ Tables: GRE exceptions.
 1. Drag `GRE_EXCEPTION_RULE_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**) onto **Detail** on the Marks card.
 1. Drag `ATTR(GRE_EXCEPTION_BUSINESS_RULE)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
 1. Sort `Risk order`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Descending**, close.
-1. Drag `Run type (Exceptions)` onto **Filters**, tick only **1 Default (daily first)**, OK.
-1. Drag `Report start (Exceptions)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Exceptions)` onto **Filters**, **All**, OK.
-1. Drag `GRE_EXCEPTION_RPT_RUN_TY` and `Report start (Exceptions)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. They have one value in the view, so no mark splits.
+1. Drag `Run type (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**. Drag `First run type (Exceptions)` onto **Filters**, tick only **True**, OK.
+1. Drag `Report start (Exceptions)` and `Report end (Exceptions)` onto **Filters**, **All**, OK, then right-click each, **Add to Context**. Drag `Newest report (Exceptions)` onto **Filters**, tick only **True**, OK.
+1. Drag `GRE_EXCEPTION_RPT_RUN_TY` and `GRE_EXCEPTION_RUN_KEY` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. They have one value in the view, so no mark splits.
 1. Double-click the title and type: **Records with exceptions** *(bold, 12)*, then on the same line *highest risk first; click to open the record* *(size 9, grey)*
 
 #### Sheet: Risk trends
@@ -676,7 +692,7 @@ Tables: GRE exceptions. Also used on **1 Overview**.
 1. On the Marks tab for `Risk change vs prior period`, choose **Bar** and drag `Aberration (Exceptions)` onto **Color**: it marks the periods over **Alert threshold (% change)**.
 1. Change calculations (the ones with a triangle) compute **Table (across)**, which is the default; leave it.
 1. Drag `GRE_EXCEPTION_RPT_RUN_TY` onto **Detail** on the Marks card (the **All** tab), so each run type is its own line and a change compares a period with the one before of the same run type.
-1. Drag `Run type (Exceptions)` onto **Filters**, tick only **1 Default (daily first)**, OK.
+1. Drag `Run type (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**. Drag `First run type (Exceptions)` onto **Filters**, tick only **True**, OK.
 1. Drag `Scheduled run type (Exceptions)` onto **Filters**, tick only **True**, OK (ad hoc runs are left off the trends).
 1. Drag `Scheduled run type (Exceptions)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
 1. On each Marks tab that draws a line: **Color > Effects > Markers**, pick the one with dots (All), so a single report period still shows as a point.
@@ -710,10 +726,10 @@ Tables: GRE exceptions and Universe ODAG1.
 1. Drag `SUM(GRE_EXCEPTION_CNT)` onto **Color** on the Marks card.
 1. Drag `SUM(GRE_EXCEPTION_CNT)` onto **Label** on the Marks card.
 1. Drag `COUNTD(GRE_EXCEPTION_RECORD_KEY)` (right-click the pill: **Measure > Count (Distinct)**) onto **Tooltip** on the Marks card.
-1. Drag `Run type (Exceptions)` onto **Filters**, tick only **1 Default (daily first)**, OK.
-1. Drag `Report start (Exceptions)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Exceptions)` onto **Filters**, **All**, OK.
+1. Drag `Run type (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**. Drag `First run type (Exceptions)` onto **Filters**, tick only **True**, OK.
+1. Drag `Report start (Exceptions)` and `Report end (Exceptions)` onto **Filters**, **All**, OK, then right-click each, **Add to Context**. Drag `Newest report (Exceptions)` onto **Filters**, tick only **True**, OK.
 1. A **Null** row or column is an exception whose record key is not in ODAG1 data for that batch.
-1. Drag `Report start (Exceptions)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
+1. Drag `GRE_EXCEPTION_RUN_KEY` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
 1. Double-click the title and type: **Exceptions by service type** *(bold, 12)*, then on the same line *click to filter the list* *(size 9, grey)*
 
 #### Sheet: Top failing rules by period
@@ -729,9 +745,9 @@ Tables: GRE exceptions.
 1. Drag `COUNTD(GRE_EXCEPTION_RECORD_KEY)` (right-click the pill: **Measure > Count (Distinct)**) onto **Tooltip** on the Marks card.
 1. Drag `GRE_EXCEPTION_RULE_NM` onto **Filters**, open the **Top** tab, **By field**: Top **15** by `GRE_EXCEPTION_CNT`, **Sum**, OK.
 1. Sort `GRE_EXCEPTION_RULE_NM`: click the pill's arrow, **Sort**, Sort By **Field**, **Descending**, `SUM(GRE_EXCEPTION_CNT)`, close.
-1. Drag `Run type (Exceptions)` onto **Filters**, tick only **1 Default (daily first)**, OK.
+1. Drag `Run type (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**. Drag `First run type (Exceptions)` onto **Filters**, tick only **True**, OK.
 1. Drag `Scheduled run type (Exceptions)` onto **Filters**, tick only **True**, OK (ad hoc runs are left off the trends).
-1. Right-click the `Run type (Exceptions)` filter and then the `Scheduled run type (Exceptions)` filter, **Add to Context** on each, so the top 15 is worked out within the run type picked.
+1. Right-click the `Scheduled run type (Exceptions)` filter, **Add to Context**. Then right-click `GRE_EXCEPTION_RULE_NM` on Filters, **Edit Filter > Top > By formula**, Top 15 by `SUM(IF [First run type (Exceptions)] THEN [GRE_EXCEPTION_CNT] END)`, so the top 15 is worked out within the run type shown.
 1. Drag `GRE_EXCEPTION_RPT_RUN_TY` and `Scheduled run type (Exceptions)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. They have one value in the view, so no mark splits.
 1. Double-click the title and type: **Top 15 failing rules** *(bold, 12)*, then on the same line *exceptions per period* *(size 9, grey)*
 
@@ -744,9 +760,9 @@ Tables: Universe ODAG1 and GRE exceptions.
 1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text** on the Marks card.
 1. On the **Measure Values** card (below Marks), drag every pill off, then drag in, in this order: `CNT(UNIVERSE_ODAG1_RECORD_KEY)`, `AVG(UNIVERSE_ODAG1_DECISION_DAYS)` (right-click the pill: **Measure > Average**), `MAX(UNIVERSE_ODAG1_DECISION_DAYS)` (right-click the pill: **Measure > Maximum**), `Late (GRE timeliness rules)`, `Late %`.
 1. Right-click the first three column headers, **Edit Alias...**: **ODAG1 rows**, **Average days**, **Longest days**.
-1. Drag `Run type (ODAG1)` onto **Filters**, tick only **1 Default (daily first)**, OK. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Filters**, **All**, OK.
-1. Drag `Report start (ODAG1)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (ODAG1)` onto **Filters**, **All**, OK.
-1. Drag `Report start (ODAG1)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
+1. Drag `Run type (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**. Drag `First run type (ODAG1)` onto **Filters**, tick only **True**, OK. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Filters**, **All**, OK.
+1. Drag `Report start (ODAG1)` and `Report end (ODAG1)` onto **Filters**, **All**, OK, then right-click each, **Add to Context**. Drag `Newest report (ODAG1)` onto **Filters**, tick only **True**, OK.
+1. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
 1. Double-click the title and type: **Days to decision** *(bold, 12)*, then on the same line *late = failed a GRE timeliness rule* *(size 9, grey)*
 
 #### Dashboard: 2 Universe data
@@ -761,7 +777,7 @@ Size **1600 x 2050**. Header text: **Universe data** *(size 18, bold, white)*, t
 | Filter card `Run type (ODAG1)` (Single value (dropdown)) on **Universe KPIs**, titled **Run type** | 24 | 76 | 240 | 56 |
 | Filter card `Report start (ODAG1)` (Single value (dropdown)) on **Universe KPIs**, titled **Report start** | 284 | 76 | 240 | 56 |
 | Filter card `Report end (ODAG1)` (Single value (dropdown)) on **Universe KPIs**, titled **Report end** | 544 | 76 | 240 | 56 |
-| Text object: *Latest is the newest report of the run type.* | 804 | 76 | 772 | 56 |
+| Text object: *The date marked (Latest Batch) is the newest report.* | 804 | 76 | 772 | 56 |
 | Sheet **Universe KPIs** (Entire View) | 24 | 152 | 1552 | 130 |
 | Sheet **Authorization KPIs** (Entire View) | 24 | 302 | 1552 | 130 |
 | Sheet **Determination by request type** (Entire View) | 24 | 452 | 766 | 360 |
@@ -772,7 +788,7 @@ Size **1600 x 2050**. Header text: **Universe data** *(size 18, bold, white)*, t
 
 Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown.
 
-Filter cards: select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field. On the card's arrow choose **Single Value (dropdown)** and **Only Relevant Values**. On the **Run type** cards also untick **Customize > Show "All" Value**, so one run type is always picked. Rename the cards **Run type**, **Report start** and **Report end**, and **Apply to Worksheets > Selected Worksheets**: every sheet that reads the same table (the same **Run type** field). Each section lists only the run types and report dates its own table holds.
+Filter cards: select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field. On the card's arrow choose **Single Value (dropdown)**. On the **Run type** cards choose **All Values in Database**; on **Report start** and **Report end** choose **All Values in Context**. On the run type cards that open on **Weekly** also untick **Customize > Show "All" Value**. Rename the cards **Run type**, **Report start** and **Report end**, and **Apply to Worksheets > Selected Worksheets**: every sheet that reads the same table (the same **Run type** field). Each section lists only the run types and report dates its own table holds.
 
 **Check step 2:** open **Risk KPIs**, **Results by type**, **Risk and error list**, **Risk trends**, **Severity trends by run type**, **Exceptions by service type**, **Top failing rules by period**, **Days to decision**: each shows data. Open **2 Universe data**: every item shows data. Save (**Ctrl+S**).
 
@@ -801,18 +817,34 @@ Add `12_GRE_results.sql` as in 2.2: drop it next to **GRE exceptions** and renam
 
 #### Calculated field: Run type (Results)
 
-Uses GRE results. The values of its **Run type** card, in priority order: **1 Default (daily first)** is the first run type that has data in the order daily, weekly, monthly, ad hoc; the others follow as `2 WKLY`, `3 MNTH`, `4 ADH`.
+Uses GRE results. The values of its **Run type** card: **Daily**, **Weekly**, **Monthly**, **Ad hoc**, and **No run type** when RequestControl has no row for the batch. Right-click the field, **Default Properties > Sort > Manual**, and put them in that order.
 
 ```
-IF [GRE_RESULT_RUN_TY_LABEL] = { MIN([GRE_RESULT_RUN_TY_LABEL]) } THEN '1 Default (daily first)' ELSE [GRE_RESULT_RUN_TY_LABEL] END
+CASE LEFT([GRE_RESULT_RUN_TY_LABEL], 1) WHEN '1' THEN 'Daily' WHEN '2' THEN 'Weekly' WHEN '3' THEN 'Monthly' ELSE IF [GRE_RESULT_RUN_TY_LABEL] = '4 No run type' THEN 'No run type' ELSE 'Ad hoc' END END
+```
+
+#### Calculated field: First run type (Results)
+
+Uses GRE results. True for the first run type that has data among the ones picked: daily, then weekly, monthly, ad hoc. With **(All)** on the card it keeps that one run type, so nothing is added across run types and no page opens empty.
+
+```
+(IF [GRE_RESULT_RUN_TY_LABEL] = '4 No run type' THEN '5' ELSE LEFT([GRE_RESULT_RUN_TY_LABEL], 1) END) = { MIN((IF [GRE_RESULT_RUN_TY_LABEL] = '4 No run type' THEN '5' ELSE LEFT([GRE_RESULT_RUN_TY_LABEL], 1) END)) }
 ```
 
 #### Calculated field: Report start (Results)
 
-Uses GRE results. The values of its **Report start** card: *Latest* for the newest batch of each run type, *No report period* when the batch has no dates in RequestControl, otherwise the report start date.
+Uses GRE results. The values of its **Report start** card: the report start date, with *(Latest Batch)* after it for the newest batch of each run type, or *No report period* when the batch has no dates in RequestControl.
 
 ```
-IF { FIXED [GRE_RESULT_RPT_RUN_TY], [GRE_RESULT_RUN_KEY] : MAX(IF [GRE_RESULT_RPT_END_DT] = { FIXED [GRE_RESULT_RPT_RUN_TY] : MAX([GRE_RESULT_RPT_END_DT]) } OR ISNULL({ FIXED [GRE_RESULT_RPT_RUN_TY] : MAX([GRE_RESULT_RPT_END_DT]) }) THEN IFNULL([GRE_RESULT_RUN_STARTED_DTTS], #1900-01-01#) END) } = { FIXED [GRE_RESULT_RPT_RUN_TY] : MAX(IF [GRE_RESULT_RPT_END_DT] = { FIXED [GRE_RESULT_RPT_RUN_TY] : MAX([GRE_RESULT_RPT_END_DT]) } OR ISNULL({ FIXED [GRE_RESULT_RPT_RUN_TY] : MAX([GRE_RESULT_RPT_END_DT]) }) THEN IFNULL([GRE_RESULT_RUN_STARTED_DTTS], #1900-01-01#) END) } THEN 'Latest' ELSEIF ISNULL([GRE_RESULT_RPT_END_DT]) THEN 'No report period' ELSE LEFT(RIGHT([GRE_RESULT_RPT_PERIOD], 24), 10) END
+IF { FIXED [GRE_RESULT_RPT_RUN_TY], [GRE_RESULT_RUN_KEY] : MAX(IF [GRE_RESULT_RPT_END_DT] = { FIXED [GRE_RESULT_RPT_RUN_TY] : MAX([GRE_RESULT_RPT_END_DT]) } OR ISNULL({ FIXED [GRE_RESULT_RPT_RUN_TY] : MAX([GRE_RESULT_RPT_END_DT]) }) THEN IFNULL([GRE_RESULT_RUN_STARTED_DTTS], #1900-01-01#) END) } = { FIXED [GRE_RESULT_RPT_RUN_TY] : MAX(IF [GRE_RESULT_RPT_END_DT] = { FIXED [GRE_RESULT_RPT_RUN_TY] : MAX([GRE_RESULT_RPT_END_DT]) } OR ISNULL({ FIXED [GRE_RESULT_RPT_RUN_TY] : MAX([GRE_RESULT_RPT_END_DT]) }) THEN IFNULL([GRE_RESULT_RUN_STARTED_DTTS], #1900-01-01#) END) } THEN IFNULL(MID([GRE_RESULT_RPT_PERIOD], LEN([GRE_RESULT_RPT_PERIOD]) - 18, 2) + '/' + MID([GRE_RESULT_RPT_PERIOD], LEN([GRE_RESULT_RPT_PERIOD]) - 15, 2) + '/' + MID([GRE_RESULT_RPT_PERIOD], LEN([GRE_RESULT_RPT_PERIOD]) - 23, 4), 'No report period') + ' (Latest Batch)' ELSE IFNULL(MID([GRE_RESULT_RPT_PERIOD], LEN([GRE_RESULT_RPT_PERIOD]) - 18, 2) + '/' + MID([GRE_RESULT_RPT_PERIOD], LEN([GRE_RESULT_RPT_PERIOD]) - 15, 2) + '/' + MID([GRE_RESULT_RPT_PERIOD], LEN([GRE_RESULT_RPT_PERIOD]) - 23, 4), 'No report period') END
+```
+
+#### Calculated field: Newest report (Results)
+
+Uses GRE results. True for the newest batch of what the cards have picked. With **(All)** on **Report start** that is the newest report of the run type; with a date picked it is the newest batch of that date. It works only when the **Run type**, **Report start** and **Report end** filters are in context.
+
+```
+ENDSWITH([Report start (Results)], '(Latest Batch)')
 ```
 
 #### Calculated field: Report end (Results)
@@ -820,7 +852,7 @@ IF { FIXED [GRE_RESULT_RPT_RUN_TY], [GRE_RESULT_RUN_KEY] : MAX(IF [GRE_RESULT_RP
 Uses GRE results. The values of its **Report end** card: the report end date, with the batch ID when the period has more than one batch.
 
 ```
-IF ISNULL([GRE_RESULT_RPT_END_DT]) THEN 'No report period, batch ' + [GRE_RESULT_RUN_KEY] ELSEIF { FIXED [GRE_RESULT_RPT_RUN_TY], [GRE_RESULT_RPT_PERIOD] : COUNTD([GRE_RESULT_RUN_KEY]) } > 1 THEN RIGHT([GRE_RESULT_RPT_PERIOD], 10) + ', batch ' + [GRE_RESULT_RUN_KEY] ELSE RIGHT([GRE_RESULT_RPT_PERIOD], 10) END
+IF ISNULL([GRE_RESULT_RPT_END_DT]) THEN 'No report period, batch ' + [GRE_RESULT_RUN_KEY] ELSEIF { FIXED [GRE_RESULT_RPT_RUN_TY], [GRE_RESULT_RPT_PERIOD] : COUNTD([GRE_RESULT_RUN_KEY]) } > 1 THEN MID([GRE_RESULT_RPT_PERIOD], LEN([GRE_RESULT_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([GRE_RESULT_RPT_PERIOD], 2) + '/' + MID([GRE_RESULT_RPT_PERIOD], LEN([GRE_RESULT_RPT_PERIOD]) - 9, 4) + ', batch ' + [GRE_RESULT_RUN_KEY] ELSE MID([GRE_RESULT_RPT_PERIOD], LEN([GRE_RESULT_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([GRE_RESULT_RPT_PERIOD], 2) + '/' + MID([GRE_RESULT_RPT_PERIOD], LEN([GRE_RESULT_RPT_PERIOD]) - 9, 4) END
 ```
 
 #### Sheet: GRE results by rule
@@ -840,9 +872,9 @@ Tables: GRE results.
 1. Drag `ATTR(GRE_RESULT_SEVERITY)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
 1. Drag `ATTR(GRE_RESULT_BUSINESS_RULE)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
 1. Sort `GRE_RESULT_RULE_NM`: click the pill's arrow, **Sort**, Sort By **Field**, **Descending**, `SUM(GRE_RESULT_FAILED_RECORDS)`, close.
-1. Drag `Run type (Results)` onto **Filters**, tick only **1 Default (daily first)**, OK.
-1. Drag `Report start (Results)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Results)` onto **Filters**, **All**, OK.
-1. Drag `Report start (Results)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
+1. Drag `Run type (Results)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**. Drag `First run type (Results)` onto **Filters**, tick only **True**, OK.
+1. Drag `Report start (Results)` and `Report end (Results)` onto **Filters**, **All**, OK, then right-click each, **Add to Context**. Drag `Newest report (Results)` onto **Filters**, tick only **True**, OK.
+1. Drag `GRE_RESULT_RUN_KEY` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
 1. Double-click the title and type: **Results by rule** *(bold, 12)*, then on the same line *click a rule to filter the list* *(size 9, grey)*
 
 **Check step 4:** open **GRE results by rule**: it shows data. Save (**Ctrl+S**).
@@ -853,10 +885,18 @@ Add `14_GRE_rule_audit.sql` as in 2.2: drop it next to **GRE results** and renam
 
 #### Calculated field: Run type (GRE runs)
 
-Uses GRE rule audit. The values of its **Run type** card, in priority order: **1 Default (daily first)** is the first run type that has data in the order daily, weekly, monthly, ad hoc; the others follow as `2 WKLY`, `3 MNTH`, `4 ADH`.
+Uses GRE rule audit. The values of its **Run type** card: **Daily**, **Weekly**, **Monthly**, **Ad hoc**, and **No run type** when RequestControl has no row for the batch. Right-click the field, **Default Properties > Sort > Manual**, and put them in that order.
 
 ```
-IF [GRE_RUN_RUN_TY_LABEL] = { MIN([GRE_RUN_RUN_TY_LABEL]) } THEN '1 Default (daily first)' ELSE [GRE_RUN_RUN_TY_LABEL] END
+CASE LEFT([GRE_RUN_RUN_TY_LABEL], 1) WHEN '1' THEN 'Daily' WHEN '2' THEN 'Weekly' WHEN '3' THEN 'Monthly' ELSE IF [GRE_RUN_RUN_TY_LABEL] = '4 No run type' THEN 'No run type' ELSE 'Ad hoc' END END
+```
+
+#### Calculated field: First run type (GRE runs)
+
+Uses GRE rule audit. True for the first run type that has data among the ones picked: daily, then weekly, monthly, ad hoc. With **(All)** on the card it keeps that one run type, so nothing is added across run types and no page opens empty.
+
+```
+(IF [GRE_RUN_RUN_TY_LABEL] = '4 No run type' THEN '5' ELSE LEFT([GRE_RUN_RUN_TY_LABEL], 1) END) = { MIN((IF [GRE_RUN_RUN_TY_LABEL] = '4 No run type' THEN '5' ELSE LEFT([GRE_RUN_RUN_TY_LABEL], 1) END)) }
 ```
 
 #### Sheet: GRE run log
@@ -870,7 +910,7 @@ Tables: GRE rule audit.
 1. Drag `ATTR(GRE_RUN_PARAMS)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
 1. Drag `GRE_RUN_KEY` onto **Detail** on the Marks card.
 1. Sort `GRE_RUN_RPT_START_DT`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Descending**, close.
-1. Drag `Run type (GRE runs)` onto **Filters**, tick only **1 Default (daily first)**, OK.
+1. Drag `Run type (GRE runs)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**. Drag `First run type (GRE runs)` onto **Filters**, tick only **True**, OK.
 1. Double-click the title and type: **GRE runs** *(bold, 12)*
 
 **Check step 5:** open **GRE run log**: it shows data. Save (**Ctrl+S**).
@@ -881,10 +921,18 @@ Add `15_GRE_rule_errors.sql` as in 2.2: drop it next to **GRE rules** and rename
 
 #### Calculated field: Run type (GRE errors)
 
-Uses GRE rule errors. The values of its **Run type** card, in priority order: **1 Default (daily first)** is the first run type that has data in the order daily, weekly, monthly, ad hoc; the others follow as `2 WKLY`, `3 MNTH`, `4 ADH`.
+Uses GRE rule errors. The values of its **Run type** card: **Daily**, **Weekly**, **Monthly**, **Ad hoc**, and **No run type** when RequestControl has no row for the batch. Right-click the field, **Default Properties > Sort > Manual**, and put them in that order.
 
 ```
-IF [GRE_RULE_ERROR_RUN_TY_LABEL] = { MIN([GRE_RULE_ERROR_RUN_TY_LABEL]) } THEN '1 Default (daily first)' ELSE [GRE_RULE_ERROR_RUN_TY_LABEL] END
+CASE LEFT([GRE_RULE_ERROR_RUN_TY_LABEL], 1) WHEN '1' THEN 'Daily' WHEN '2' THEN 'Weekly' WHEN '3' THEN 'Monthly' ELSE IF [GRE_RULE_ERROR_RUN_TY_LABEL] = '4 No run type' THEN 'No run type' ELSE 'Ad hoc' END END
+```
+
+#### Calculated field: First run type (GRE errors)
+
+Uses GRE rule errors. True for the first run type that has data among the ones picked: daily, then weekly, monthly, ad hoc. With **(All)** on the card it keeps that one run type, so nothing is added across run types and no page opens empty.
+
+```
+(IF [GRE_RULE_ERROR_RUN_TY_LABEL] = '4 No run type' THEN '5' ELSE LEFT([GRE_RULE_ERROR_RUN_TY_LABEL], 1) END) = { MIN((IF [GRE_RULE_ERROR_RUN_TY_LABEL] = '4 No run type' THEN '5' ELSE LEFT([GRE_RULE_ERROR_RUN_TY_LABEL], 1) END)) }
 ```
 
 #### Calculated field: Rule
@@ -906,7 +954,7 @@ Tables: GRE rule errors.
 1. Drag `SUM(GRE_RULE_ERROR_CNT)` onto **Text** on the Marks card.
 1. Sort `GRE_RULE_ERROR_RPT_START_DT`: click the pill's arrow, **Sort**, Sort By **Alphabetic**, **Descending**, close.
 1. The list is never empty for a run that was logged: a run where every rule ran shows **No records** and "All N rules ran", with 0. A run whose counts do not add up shows **Check this run**.
-1. Drag `Run type (GRE errors)` onto **Filters**, tick only **1 Default (daily first)**, OK.
+1. Drag `Run type (GRE errors)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**. Drag `First run type (GRE errors)` onto **Filters**, tick only **True**, OK.
 1. Double-click the title and type: **Rules that did not run** *(bold, 12)*, then on the same line *No records = every rule of that run ran* *(size 9, grey)*
 
 #### Dashboard: 3 Universe risks and errors
@@ -954,38 +1002,10 @@ Size **1600 x 5054**. Header text: **Universe risks and errors** *(size 18, bold
 
 Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown.
 
-Filter cards: select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field. On the card's arrow choose **Single Value (dropdown)** and **Only Relevant Values**. On the **Run type** cards also untick **Customize > Show "All" Value**, so one run type is always picked. Rename the cards **Run type**, **Report start** and **Report end**, and **Apply to Worksheets > Selected Worksheets**: every sheet that reads the same table (the same **Run type** field). Each section lists only the run types and report dates its own table holds.
+Filter cards: select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field. On the card's arrow choose **Single Value (dropdown)**. On the **Run type** cards choose **All Values in Database**; on **Report start** and **Report end** choose **All Values in Context**. On the run type cards that open on **Weekly** also untick **Customize > Show "All" Value**. Rename the cards **Run type**, **Report start** and **Report end**, and **Apply to Worksheets > Selected Worksheets**: every sheet that reads the same table (the same **Run type** field). Each section lists only the run types and report dates its own table holds.
 
 
 **Check step 6:** open **GRE errors**: it shows data. Open **3 Universe risks and errors**: every item shows data. Save (**Ctrl+S**).
-
-#### Sheet: Rule exceptions
-
-Tables: GRE exceptions and Universe ODAG1. Opened from **3 Universe risks and errors** with a click on a rule.
-
-1. Create a new worksheet and rename its tab **Rule exceptions**.
-1. **Rows:** drag, in this order, `GRE_EXCEPTION_RULE_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GRE_EXCEPTION_RULE_NM`, `GRE_EXCEPTION_SEVERITY`, `GRE_EXCEPTION_RECORD_KEY`, `GRE_EXCEPTION_SRC_KEY_VALUE`, `GRE_EXCEPTION_LOAD_DTTS` (right-click the pill: **Exact Date**, then **Discrete**).
-1. In the Data pane, under **Universe ODAG1**, click the first column (`UNIVERSE_ODAG1_BTCH_ID`), then **Shift+click** the last original column of the table (the one just above `UNIVERSE_ODAG1_SRC_DATA_KEY_TXT`). Drag the whole selection onto **Rows**, after the GRE fields: **Add all members**. These are every column of the record in ODAG1 data. Then drag the `UNIVERSE_ODAG1_BTCH_ID` pill from **Rows** to **Detail** on the Marks card: the report dates take its place.
-1. Drag `CNT(UNIVERSE_ODAG1_RECORD_KEY)` onto **Text** on the Marks card.
-1. Drag `Run type (Exceptions)` onto **Filters**, tick only **1 Default (daily first)**, OK.
-1. Drag `Report start (Exceptions)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Exceptions)` onto **Filters**, **All**, OK.
-1. **Analysis > Table Layout > Advanced...**, under **Rows** untick **Automatic** and set **Maximum levels of row labels** to **50**, OK. Without this Tableau squeezes the columns after the first 16 into one.
-1. Double-click the title and type: **Exceptions of this rule** *(bold, 12)*, then on the same line *with the full record* *(size 9, grey)*
-
-#### Dashboard: 7 Rule exceptions
-
-Size **1600 x 1076**. Header text: **Rule exceptions** *(size 18, bold, white)*, then on the same line *Every record that failed the rule you clicked* *(size 10, `#b9c9ea`)*
-
-| Item | x | y | w | h |
-|---|---|---|---|---|
-| Filter card `Run type (Exceptions)` (Single value (dropdown)) on **Rule exceptions**, titled **Run type** | 24 | 76 | 240 | 56 |
-| Filter card `Report start (Exceptions)` (Single value (dropdown)) on **Rule exceptions**, titled **Report start** | 284 | 76 | 240 | 56 |
-| Filter card `Report end (Exceptions)` (Single value (dropdown)) on **Rule exceptions**, titled **Report end** | 544 | 76 | 240 | 56 |
-| Sheet **Rule exceptions** (Standard) | 24 | 152 | 1552 | 900 |
-
-Open it from a rule on **3 Universe risks and errors** (actions 22 and 23). Opened on its own it lists the exceptions of every rule in the batch picked.
-
-Filter cards: select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field. On the card's arrow choose **Single Value (dropdown)** and **Only Relevant Values**. On the **Run type** cards also untick **Customize > Show "All" Value**, so one run type is always picked. Rename the cards **Run type**, **Report start** and **Report end**, and **Apply to Worksheets > Selected Worksheets**: every sheet that reads the same table (the same **Run type** field). Each section lists only the run types and report dates its own table holds.
 
 ### Step 7: Universe sample
 
@@ -995,10 +1015,18 @@ Add `01_Universe.sql` as in 2.2: drop it next to **Universe ODAG1** and rename i
 
 #### Calculated field: Report start (Universe sample)
 
-Uses Universe sample. The values of its **Report start** card: *Latest* for the newest batch of each run type, *No report period* when the batch has no dates in RequestControl, otherwise the report start date.
+Uses Universe sample. The values of its **Report start** card: the report start date, with *(Latest Batch)* after it for the newest batch of each run type, or *No report period* when the batch has no dates in RequestControl.
 
 ```
-IF [UNIVERSE_SAMPLE_BTCH_ID] = { FIXED [UNIVERSE_SAMPLE_RUN_TY] : MAX(IF [UNIVERSE_SAMPLE_RPT_END_DT] = { FIXED [UNIVERSE_SAMPLE_RUN_TY] : MAX([UNIVERSE_SAMPLE_RPT_END_DT]) } OR ISNULL({ FIXED [UNIVERSE_SAMPLE_RUN_TY] : MAX([UNIVERSE_SAMPLE_RPT_END_DT]) }) THEN [UNIVERSE_SAMPLE_BTCH_ID] END) } THEN 'Latest' ELSEIF ISNULL([UNIVERSE_SAMPLE_RPT_END_DT]) THEN 'No report period' ELSE LEFT(RIGHT([UNIVERSE_SAMPLE_RPT_PERIOD], 24), 10) END
+IF [UNIVERSE_SAMPLE_BTCH_ID] = { FIXED [UNIVERSE_SAMPLE_RUN_TY] : MAX(IF [UNIVERSE_SAMPLE_RPT_END_DT] = { FIXED [UNIVERSE_SAMPLE_RUN_TY] : MAX([UNIVERSE_SAMPLE_RPT_END_DT]) } OR ISNULL({ FIXED [UNIVERSE_SAMPLE_RUN_TY] : MAX([UNIVERSE_SAMPLE_RPT_END_DT]) }) THEN [UNIVERSE_SAMPLE_BTCH_ID] END) } THEN IFNULL(MID([UNIVERSE_SAMPLE_RPT_PERIOD], LEN([UNIVERSE_SAMPLE_RPT_PERIOD]) - 18, 2) + '/' + MID([UNIVERSE_SAMPLE_RPT_PERIOD], LEN([UNIVERSE_SAMPLE_RPT_PERIOD]) - 15, 2) + '/' + MID([UNIVERSE_SAMPLE_RPT_PERIOD], LEN([UNIVERSE_SAMPLE_RPT_PERIOD]) - 23, 4), 'No report period') + ' (Latest Batch)' ELSE IFNULL(MID([UNIVERSE_SAMPLE_RPT_PERIOD], LEN([UNIVERSE_SAMPLE_RPT_PERIOD]) - 18, 2) + '/' + MID([UNIVERSE_SAMPLE_RPT_PERIOD], LEN([UNIVERSE_SAMPLE_RPT_PERIOD]) - 15, 2) + '/' + MID([UNIVERSE_SAMPLE_RPT_PERIOD], LEN([UNIVERSE_SAMPLE_RPT_PERIOD]) - 23, 4), 'No report period') END
+```
+
+#### Calculated field: Newest report (Universe sample)
+
+Uses Universe sample. True for the newest batch of what the cards have picked. With **(All)** on **Report start** that is the newest report of the run type; with a date picked it is the newest batch of that date. It works only when the **Run type**, **Report start** and **Report end** filters are in context.
+
+```
+ENDSWITH([Report start (Universe sample)], '(Latest Batch)')
 ```
 
 #### Calculated field: Report end (Universe sample)
@@ -1006,7 +1034,7 @@ IF [UNIVERSE_SAMPLE_BTCH_ID] = { FIXED [UNIVERSE_SAMPLE_RUN_TY] : MAX(IF [UNIVER
 Uses Universe sample. The values of its **Report end** card: the report end date, with the batch ID when the period has more than one batch.
 
 ```
-IF ISNULL([UNIVERSE_SAMPLE_RPT_END_DT]) THEN 'No report period, batch ' + [UNIVERSE_SAMPLE_BTCH_ID] ELSEIF { FIXED [UNIVERSE_SAMPLE_RUN_TY], [UNIVERSE_SAMPLE_RPT_PERIOD] : COUNTD([UNIVERSE_SAMPLE_BTCH_ID]) } > 1 THEN RIGHT([UNIVERSE_SAMPLE_RPT_PERIOD], 10) + ', batch ' + [UNIVERSE_SAMPLE_BTCH_ID] ELSE RIGHT([UNIVERSE_SAMPLE_RPT_PERIOD], 10) END
+IF ISNULL([UNIVERSE_SAMPLE_RPT_END_DT]) THEN 'No report period, batch ' + [UNIVERSE_SAMPLE_BTCH_ID] ELSEIF { FIXED [UNIVERSE_SAMPLE_RUN_TY], [UNIVERSE_SAMPLE_RPT_PERIOD] : COUNTD([UNIVERSE_SAMPLE_BTCH_ID]) } > 1 THEN MID([UNIVERSE_SAMPLE_RPT_PERIOD], LEN([UNIVERSE_SAMPLE_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([UNIVERSE_SAMPLE_RPT_PERIOD], 2) + '/' + MID([UNIVERSE_SAMPLE_RPT_PERIOD], LEN([UNIVERSE_SAMPLE_RPT_PERIOD]) - 9, 4) + ', batch ' + [UNIVERSE_SAMPLE_BTCH_ID] ELSE MID([UNIVERSE_SAMPLE_RPT_PERIOD], LEN([UNIVERSE_SAMPLE_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([UNIVERSE_SAMPLE_RPT_PERIOD], 2) + '/' + MID([UNIVERSE_SAMPLE_RPT_PERIOD], LEN([UNIVERSE_SAMPLE_RPT_PERIOD]) - 9, 4) END
 ```
 
 #### Calculated field: Scheduled run type (Universe sample)
@@ -1066,7 +1094,7 @@ Tables: Universe sample. Also used on **1 Overview**.
 1. On the Marks tab for `Universe change vs prior period`, choose **Bar** and drag `Aberration (Universe)` onto **Color**.
 1. Change calculations (the ones with a triangle) compute **Table (across)**, which is the default; leave it.
 1. Drag `UNIVERSE_SAMPLE_RUN_TY` onto **Detail** on the Marks card (the **All** tab), so each run type is its own line and a change compares a period with the one before of the same run type.
-1. Drag `UNIVERSE_SAMPLE_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
+1. Drag `UNIVERSE_SAMPLE_RUN_TY` onto **Filters**, tick only **Weekly**, OK, then right-click it, **Add to Context**.
 1. Drag `Scheduled run type (Universe sample)` onto **Filters**, tick only **True**, OK (ad hoc runs are left off the trends).
 1. Drag `Scheduled run type (Universe sample)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
 1. On each Marks tab that draws a line: **Color > Effects > Markers**, pick the one with dots (All), so a single report period still shows as a point.
@@ -1106,10 +1134,18 @@ SUM(IF [SAMPLE_DETERMINATION] = 'Denied' AND [SAMPLE_OON_IND] = 1 THEN 1 ELSE 0 
 
 #### Calculated field: Report start (Sample)
 
-Uses Sample. The values of its **Report start** card: *Latest* for the newest batch of each run type, *No report period* when the batch has no dates in RequestControl, otherwise the report start date.
+Uses Sample. The values of its **Report start** card: the report start date, with *(Latest Batch)* after it for the newest batch of each run type, or *No report period* when the batch has no dates in RequestControl.
 
 ```
-IF [SAMPLE_SMPL_RUN_KEY] = { FIXED [SAMPLE_RPT_RUN_TY] : MAX(IF [SAMPLE_RPT_END_DT] = { FIXED [SAMPLE_RPT_RUN_TY] : MAX([SAMPLE_RPT_END_DT]) } OR ISNULL({ FIXED [SAMPLE_RPT_RUN_TY] : MAX([SAMPLE_RPT_END_DT]) }) THEN [SAMPLE_SMPL_RUN_KEY] END) } THEN 'Latest' ELSEIF ISNULL([SAMPLE_RPT_END_DT]) THEN 'No report period' ELSE LEFT(RIGHT([SAMPLE_RPT_PERIOD], 24), 10) END
+IF [SAMPLE_SMPL_RUN_KEY] = { FIXED [SAMPLE_RPT_RUN_TY] : MAX(IF [SAMPLE_RPT_END_DT] = { FIXED [SAMPLE_RPT_RUN_TY] : MAX([SAMPLE_RPT_END_DT]) } OR ISNULL({ FIXED [SAMPLE_RPT_RUN_TY] : MAX([SAMPLE_RPT_END_DT]) }) THEN [SAMPLE_SMPL_RUN_KEY] END) } THEN IFNULL(MID([SAMPLE_RPT_PERIOD], LEN([SAMPLE_RPT_PERIOD]) - 18, 2) + '/' + MID([SAMPLE_RPT_PERIOD], LEN([SAMPLE_RPT_PERIOD]) - 15, 2) + '/' + MID([SAMPLE_RPT_PERIOD], LEN([SAMPLE_RPT_PERIOD]) - 23, 4), 'No report period') + ' (Latest Batch)' ELSE IFNULL(MID([SAMPLE_RPT_PERIOD], LEN([SAMPLE_RPT_PERIOD]) - 18, 2) + '/' + MID([SAMPLE_RPT_PERIOD], LEN([SAMPLE_RPT_PERIOD]) - 15, 2) + '/' + MID([SAMPLE_RPT_PERIOD], LEN([SAMPLE_RPT_PERIOD]) - 23, 4), 'No report period') END
+```
+
+#### Calculated field: Newest report (Sample)
+
+Uses Sample. True for the newest batch of what the cards have picked. With **(All)** on **Report start** that is the newest report of the run type; with a date picked it is the newest batch of that date. It works only when the **Run type**, **Report start** and **Report end** filters are in context.
+
+```
+ENDSWITH([Report start (Sample)], '(Latest Batch)')
 ```
 
 #### Calculated field: Report end (Sample)
@@ -1117,7 +1153,7 @@ IF [SAMPLE_SMPL_RUN_KEY] = { FIXED [SAMPLE_RPT_RUN_TY] : MAX(IF [SAMPLE_RPT_END_
 Uses Sample. The values of its **Report end** card: the report end date, with the batch ID when the period has more than one batch.
 
 ```
-IF ISNULL([SAMPLE_RPT_END_DT]) THEN 'No report period, batch ' + [SAMPLE_SMPL_RUN_KEY] ELSEIF { FIXED [SAMPLE_RPT_RUN_TY], [SAMPLE_RPT_PERIOD] : COUNTD([SAMPLE_SMPL_RUN_KEY]) } > 1 THEN RIGHT([SAMPLE_RPT_PERIOD], 10) + ', batch ' + [SAMPLE_SMPL_RUN_KEY] ELSE RIGHT([SAMPLE_RPT_PERIOD], 10) END
+IF ISNULL([SAMPLE_RPT_END_DT]) THEN 'No report period, batch ' + [SAMPLE_SMPL_RUN_KEY] ELSEIF { FIXED [SAMPLE_RPT_RUN_TY], [SAMPLE_RPT_PERIOD] : COUNTD([SAMPLE_SMPL_RUN_KEY]) } > 1 THEN MID([SAMPLE_RPT_PERIOD], LEN([SAMPLE_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([SAMPLE_RPT_PERIOD], 2) + '/' + MID([SAMPLE_RPT_PERIOD], LEN([SAMPLE_RPT_PERIOD]) - 9, 4) + ', batch ' + [SAMPLE_SMPL_RUN_KEY] ELSE MID([SAMPLE_RPT_PERIOD], LEN([SAMPLE_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([SAMPLE_RPT_PERIOD], 2) + '/' + MID([SAMPLE_RPT_PERIOD], LEN([SAMPLE_RPT_PERIOD]) - 9, 4) END
 ```
 
 #### Calculated field: Scheduled run type (Sample)
@@ -1177,8 +1213,8 @@ Tables: Sample. Also used on **1 Overview**.
 1. On the **Measure Values** card (below Marks), drag every pill off, then drag in, in this order: `SUM(SAMPLE_CASE_CNT)`, `MAX(SAMPLE_TARGET_CNT)` (right-click the pill: **Measure > Maximum**), `Selected vs target`, `Clinical auditor cases`, `Expedited cases`, `Out-of-network denials`, `SUM(SAMPLE_OON_IND)`, `Cases with exceptions`.
 1. Right-click each column header, **Edit Alias...**, and rename them: **Selected**, **Target**, **Over or short of target**, **Need clinical auditor**, **Expedited**, **OON denials**, **Out of network**.
 1. Click **Text** on the Marks card, **...**, select all, font size **20**, **bold**, OK. Set **Fit** (toolbar) to **Entire View**.
-1. Drag `SAMPLE_RPT_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
-1. Drag `Report start (Sample)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Sample)` onto **Filters**, **All**, OK.
+1. Drag `SAMPLE_RPT_RUN_TY` onto **Filters**, tick only **Weekly**, OK, then right-click it, **Add to Context**.
+1. Drag `Report start (Sample)` and `Report end (Sample)` onto **Filters**, **All**, OK, then right-click each, **Add to Context**. Drag `Newest report (Sample)` onto **Filters**, tick only **True**, OK.
 1. Drag `SAMPLE_RPT_START_DT` and `SAMPLE_RPT_END_DT` onto **Rows** (each: right-click the pill, **Exact Date**, then **Discrete**), so each line of numbers shows its report period. Then drag `SAMPLE_SMPL_RUN_KEY` onto **Detail** on the Marks card: it stays out of sight, and a click still opens the records of the right batch.
 1. Double-click the title and type: **Sample** *(bold, 12)*, then on the same line *for this report period* *(size 9, grey)*
 
@@ -1203,9 +1239,9 @@ Tables: Sample.
 1. Drag `Out-of-network denials` onto **Tooltip** on the Marks card.
 1. Drag `Clinical auditor cases` onto **Tooltip** on the Marks card.
 1. Sort `SAMPLE_FUNCTIONAL_AREA`: click the pill's arrow, **Sort**, Sort By **Field**, **Descending**, `SUM(SAMPLE_CASE_CNT)`, close.
-1. Drag `SAMPLE_RPT_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
-1. Drag `Report start (Sample)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Sample)` onto **Filters**, **All**, OK.
-1. Drag `Report start (Sample)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
+1. Drag `SAMPLE_RPT_RUN_TY` onto **Filters**, tick only **Weekly**, OK, then right-click it, **Add to Context**.
+1. Drag `Report start (Sample)` and `Report end (Sample)` onto **Filters**, **All**, OK, then right-click each, **Add to Context**. Drag `Newest report (Sample)` onto **Filters**, tick only **True**, OK.
+1. Drag `SAMPLE_SMPL_RUN_KEY` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
 1. Double-click the title and type: **Sample by area** *(bold, 12)*, then on the same line *click a bar to filter the cases* *(size 9, grey)*
 
 #### Sheet: Case list
@@ -1219,9 +1255,9 @@ Tables: Sample.
 1. Drag `Record key (Sample)` onto **Detail** on the Marks card.
 1. Drag `SUM(SAMPLE_CASE_CNT)` onto **Tooltip** on the Marks card. Every pill of this sheet comes from Sample, so a case stays on the list whether or not it has an exception.
 1. Sort `SAMPLE_SMPL_ORDER_NBR`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Ascending**, close. This is the engine's order. To read the list by risk instead, sort the same pill by **Field**, `Exceptions on the case`, **Descending**.
-1. Drag `SAMPLE_RPT_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
-1. Drag `Report start (Sample)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Sample)` onto **Filters**, **All**, OK.
-1. Drag `SAMPLE_RPT_RUN_TY` and `Report start (Sample)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. They have one value in the view, so no mark splits.
+1. Drag `SAMPLE_RPT_RUN_TY` onto **Filters**, tick only **Weekly**, OK, then right-click it, **Add to Context**.
+1. Drag `Report start (Sample)` and `Report end (Sample)` onto **Filters**, **All**, OK, then right-click each, **Add to Context**. Drag `Newest report (Sample)` onto **Filters**, tick only **True**, OK.
+1. Drag `SAMPLE_RPT_RUN_TY` and `SAMPLE_SMPL_RUN_KEY` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. They have one value in the view, so no mark splits.
 1. Double-click the title and type: **Cases to audit** *(bold, 12)*, then on the same line *priority order; click to open the record* *(size 9, grey)*
 
 #### Sheet: Exceptions on sampled cases
@@ -1234,10 +1270,10 @@ Tables: Sample and GRE exceptions.
 1. Drag `SUM(GRE_EXCEPTION_CNT)` onto **Text** on the Marks card.
 1. Drag `Record key (Sample)` onto **Detail** on the Marks card.
 1. Sort `SAMPLE_SMPL_ORDER_NBR`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Ascending**, close.
-1. Drag `SAMPLE_RPT_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
-1. Drag `Report start (Sample)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Sample)` onto **Filters**, **All**, OK.
+1. Drag `SAMPLE_RPT_RUN_TY` onto **Filters**, tick only **Weekly**, OK, then right-click it, **Add to Context**.
+1. Drag `Report start (Sample)` and `Report end (Sample)` onto **Filters**, **All**, OK, then right-click each, **Add to Context**. Drag `Newest report (Sample)` onto **Filters**, tick only **True**, OK.
 1. Cases with no exception are not listed here; the **Case list** shows them as **No exceptions**.
-1. Drag `SAMPLE_RPT_RUN_TY` and `Report start (Sample)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. They have one value in the view, so no mark splits.
+1. Drag `SAMPLE_RPT_RUN_TY` and `SAMPLE_SMPL_RUN_KEY` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. They have one value in the view, so no mark splits.
 1. Double-click the title and type: **Exceptions on sampled cases** *(bold, 12)*, then on the same line *click to open the record; blank = none found* *(size 9, grey)*
 
 #### Sheet: Sample trends
@@ -1251,7 +1287,7 @@ Tables: Sample. Also used on **1 Overview**.
 1. On the Marks tab for `SUM(SAMPLE_CASE_CNT)`, choose **Area** and drag `SAMPLE_AREA_GROUP` onto **Color**.
 1. Change calculations (the ones with a triangle) compute **Table (across)**, which is the default; leave it.
 1. Drag `SAMPLE_RPT_RUN_TY` onto **Detail** on the Marks card (the **All** tab), so each run type is its own line and a change compares a period with the one before of the same run type.
-1. Drag `SAMPLE_RPT_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
+1. Drag `SAMPLE_RPT_RUN_TY` onto **Filters**, tick only **Weekly**, OK, then right-click it, **Add to Context**.
 1. Drag `Scheduled run type (Sample)` onto **Filters**, tick only **True**, OK (ad hoc runs are left off the trends).
 1. Drag `Scheduled run type (Sample)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
 1. On each Marks tab that draws a line: **Color > Effects > Markers**, pick the one with dots (All), so a single report period still shows as a point.
@@ -1261,13 +1297,12 @@ Tables: Sample. Also used on **1 Overview**.
 
 Every sheet it needs now exists. Build it with the dashboard rules (4.1).
 
-Size **1600 x 1540**. Header text: **Overview** *(size 18, bold, white)*, then on the same line *Universe, exceptions and sample at a glance* *(size 10, `#b9c9ea`)*
+Size **1600 x 1616**. Header text: **Overview** *(size 18, bold, white)*, then on the same line *Universe, exceptions and sample at a glance* *(size 10, `#b9c9ea`)*
 
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
-| Parameter control **Trend by** (Single value list) | 24 | 76 | 240 | 56 |
-| Text object: *Pick a run type and report period for each row. Click a KPI or trend to open its page.* | 284 | 76 | 1292 | 56 |
+| Text object: *Pick a run type and report period for each row. Click a KPI or trend to open its page.* | 24 | 76 | 1552 | 56 |
 | Text object: **ODAG1 data** *(size 14, bold)* | 24 | 152 | 200 | 56 |
 | Filter card `Run type (ODAG1)` (Single value (dropdown)) on **Universe KPIs**, titled **Run type** | 244 | 152 | 240 | 56 |
 | Filter card `Report start (ODAG1)` (Single value (dropdown)) on **Universe KPIs**, titled **Report start** | 504 | 152 | 240 | 56 |
@@ -1283,17 +1318,21 @@ Size **1600 x 1540**. Header text: **Overview** *(size 18, bold, white)*, then o
 | Filter card `Report start (Sample)` (Single value (dropdown)) on **Sample KPIs**, titled **Report start** | 504 | 604 | 240 | 56 |
 | Filter card `Report end (Sample)` (Single value (dropdown)) on **Sample KPIs**, titled **Report end** | 764 | 604 | 240 | 56 |
 | Sheet **Sample KPIs** (Entire View) | 24 | 680 | 1552 | 130 |
-| Sheet **Universe trends** (Entire View) | 24 | 830 | 504 | 560 |
-| Sheet **Risk trends** (Entire View) | 548 | 830 | 504 | 560 |
-| Sheet **Sample trends** (Entire View) | 1072 | 830 | 504 | 560 |
-| Color legend **Aberration (Universe)** of **Universe trends** | 24 | 1390 | 504 | 126 |
-| Color legend **Exception severity** of **Risk trends** | 548 | 1390 | 302 | 126 |
-| Color legend **Aberration (Exceptions)** of **Risk trends** | 850 | 1390 | 202 | 126 |
-| Color legend **Area group** of **Sample trends** | 1072 | 1390 | 504 | 126 |
+| Text object: **Trends** *(size 14, bold)* | 24 | 830 | 200 | 56 |
+| Parameter control **Trend by** (Single value list) | 244 | 830 | 240 | 56 |
+| Filter card `UNIVERSE_SAMPLE_RUN_TY` (Single value (dropdown)) on **Universe trends**, titled **Universe run type** | 504 | 830 | 240 | 56 |
+| Text object: *Trend by changes all three charts. The exception and sample charts use the run types picked above.* | 764 | 830 | 812 | 56 |
+| Sheet **Universe trends** (Entire View) | 24 | 906 | 504 | 560 |
+| Sheet **Risk trends** (Entire View) | 548 | 906 | 504 | 560 |
+| Sheet **Sample trends** (Entire View) | 1072 | 906 | 504 | 560 |
+| Color legend **Aberration (Universe)** of **Universe trends** | 24 | 1466 | 504 | 126 |
+| Color legend **Exception severity** of **Risk trends** | 548 | 1466 | 302 | 126 |
+| Color legend **Aberration (Exceptions)** of **Risk trends** | 850 | 1466 | 202 | 126 |
+| Color legend **Area group** of **Sample trends** | 1072 | 1466 | 504 | 126 |
 
 Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown.
 
-Filter cards: select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field. On the card's arrow choose **Single Value (dropdown)** and **Only Relevant Values**. On the **Run type** cards also untick **Customize > Show "All" Value**, so one run type is always picked. Rename the cards **Run type**, **Report start** and **Report end**, and **Apply to Worksheets > Selected Worksheets**: every sheet that reads the same table (the same **Run type** field). Each section lists only the run types and report dates its own table holds.
+Filter cards: select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field. On the card's arrow choose **Single Value (dropdown)**. On the **Run type** cards choose **All Values in Database**; on **Report start** and **Report end** choose **All Values in Context**. On the run type cards that open on **Weekly** also untick **Customize > Show "All" Value**. Rename the cards **Run type**, **Report start** and **Report end**, and **Apply to Worksheets > Selected Worksheets**: every sheet that reads the same table (the same **Run type** field). Each section lists only the run types and report dates its own table holds.
 
 **Check step 8:** open **Sample KPIs**, **Sample mix**, **Case list**, **Exceptions on sampled cases**, **Sample trends**: each shows data. Open **1 Overview**: every item shows data. Save (**Ctrl+S**).
 
@@ -1359,9 +1398,9 @@ Tables: Universe sample issues, Selection.
 1. **Rows:** drag, in this order, `UNIVERSE_SAMPLE_ISSUE_SEVERITY_TXT`, `UNIVERSE_SAMPLE_ISSUE_TXT`, `Record key (Issues)`, `UNIVERSE_SAMPLE_ISSUE_AUTHZN_ID`, `UNIVERSE_SAMPLE_ISSUE_COLUMN_NM`, `UNIVERSE_SAMPLE_ISSUE_VALUE_TXT`, `UNIVERSE_SAMPLE_ISSUE_FUNCTIONAL_AREA`, `UNIVERSE_SAMPLE_ISSUE_DETERMINATION`, `SAMPLE_SELECTION_SAMPLE_STATUS`.
 1. On the Marks card choose **Text**.
 1. Drag `SUM(UNIVERSE_SAMPLE_ISSUE_CNT)` onto **Text** on the Marks card.
-1. Drag `UNIVERSE_SAMPLE_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
-1. Drag `Report start (Universe sample)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Universe sample)` onto **Filters**, **All**, OK.
-1. Drag `UNIVERSE_SAMPLE_RUN_TY` and `Report start (Universe sample)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. They have one value in the view, so no mark splits.
+1. Drag `UNIVERSE_SAMPLE_RUN_TY` onto **Filters**, tick only **Weekly**, OK, then right-click it, **Add to Context**.
+1. Drag `Report start (Universe sample)` and `Report end (Universe sample)` onto **Filters**, **All**, OK, then right-click each, **Add to Context**. Drag `Newest report (Universe sample)` onto **Filters**, tick only **True**, OK.
+1. Drag `UNIVERSE_SAMPLE_RUN_TY` and `UNIVERSE_SAMPLE_BTCH_ID` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. They have one value in the view, so no mark splits.
 1. Double-click the title and type: **Universe checks** *(bold, 12)*, then on the same line *click to open the record* *(size 9, grey)*
 
 #### Sheet: Universe funnel
@@ -1374,9 +1413,9 @@ Tables: Universe sample, Selection.
 1. On the Marks card choose **Bar**.
 1. Drag `SAMPLE_SELECTION_EXCLUSION_CHECK` onto **Color** on the Marks card.
 1. Drag `SUM(UNIVERSE_SAMPLE_CASE_CNT)` onto **Label** on the Marks card.
-1. Drag `UNIVERSE_SAMPLE_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
-1. Drag `Report start (Universe sample)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Universe sample)` onto **Filters**, **All**, OK.
-1. Drag `Report start (Universe sample)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
+1. Drag `UNIVERSE_SAMPLE_RUN_TY` onto **Filters**, tick only **Weekly**, OK, then right-click it, **Add to Context**.
+1. Drag `Report start (Universe sample)` and `Report end (Universe sample)` onto **Filters**, **All**, OK, then right-click each, **Add to Context**. Drag `Newest report (Universe sample)` onto **Filters**, tick only **True**, OK.
+1. Drag `UNIVERSE_SAMPLE_BTCH_ID` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
 1. Double-click the title and type: **Universe to sample** *(bold, 12)*, then on the same line *in scope, excluded, candidates, selected* *(size 9, grey)*
 
 #### Sheet: Universe by area
@@ -1394,9 +1433,9 @@ Tables: Universe sample, Selection.
 1. Drag `AVG(UNIVERSE_SAMPLE_DECISION_DAYS)` (right-click the pill: **Measure > Average**) onto **Tooltip** on the Marks card.
 1. Drag `Late decision rate` onto **Tooltip** on the Marks card.
 1. Drag `Denial rate` onto **Tooltip** on the Marks card.
-1. Drag `UNIVERSE_SAMPLE_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
-1. Drag `Report start (Universe sample)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Universe sample)` onto **Filters**, **All**, OK.
-1. Drag `Report start (Universe sample)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
+1. Drag `UNIVERSE_SAMPLE_RUN_TY` onto **Filters**, tick only **Weekly**, OK, then right-click it, **Add to Context**.
+1. Drag `Report start (Universe sample)` and `Report end (Universe sample)` onto **Filters**, **All**, OK, then right-click each, **Add to Context**. Drag `Newest report (Universe sample)` onto **Filters**, tick only **True**, OK.
+1. Drag `UNIVERSE_SAMPLE_BTCH_ID` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
 1. Double-click the title and type: **Universe by area** *(bold, 12)*, then on the same line *click to filter the funnel and CPT codes* *(size 9, grey)*
 
 #### Sheet: Sample vs universe
@@ -1409,9 +1448,9 @@ Tables: Universe sample and Selection.
 1. On the Marks card choose **Bar** on the **All** tab, and drag `UNIVERSE_SAMPLE_DETERMINATION` onto **Color** there.
 1. On the **All** tab click **Label** and tick **Show mark labels**.
 1. The shares compute **Table (across)**, which is the default; leave it, so all the bars of a row add up to 100%.
-1. Drag `UNIVERSE_SAMPLE_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
-1. Drag `Report start (Universe sample)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Universe sample)` onto **Filters**, **All**, OK.
-1. Drag `UNIVERSE_SAMPLE_RUN_TY` and `Report start (Universe sample)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. They have one value in the view, so no mark splits.
+1. Drag `UNIVERSE_SAMPLE_RUN_TY` onto **Filters**, tick only **Weekly**, OK, then right-click it, **Add to Context**.
+1. Drag `Report start (Universe sample)` and `Report end (Universe sample)` onto **Filters**, **All**, OK, then right-click each, **Add to Context**. Drag `Newest report (Universe sample)` onto **Filters**, tick only **True**, OK.
+1. Drag `UNIVERSE_SAMPLE_RUN_TY` and `UNIVERSE_SAMPLE_BTCH_ID` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. They have one value in the view, so no mark splits.
 1. Double-click the title and type: **Sample vs universe** *(bold, 12)*, then on the same line *share by area and determination* *(size 9, grey)*
 
 #### Sheet: Top CPT codes
@@ -1425,10 +1464,9 @@ Tables: Universe sample, Selection.
 1. Drag `SAMPLE_SELECTION_SAMPLE_STATUS` onto **Color** on the Marks card.
 1. Drag `UNIVERSE_SAMPLE_CPT_FIRST` onto **Filters**, open the **Top** tab, **By field**: Top **15** by **Case_Cnt**, **Sum**, OK.
 1. Sort `UNIVERSE_SAMPLE_CPT_FIRST`: click the pill's arrow, **Sort**, Sort By **Field**, **Descending**, `SUM(UNIVERSE_SAMPLE_CASE_CNT)`, close.
-1. Drag `UNIVERSE_SAMPLE_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
-1. Drag `Report start (Universe sample)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Universe sample)` onto **Filters**, **All**, OK.
-1. Right-click the `UNIVERSE_SAMPLE_RUN_TY` filter, **Add to Context**, so the top 15 is worked out within the run type picked.
-1. Drag `Report start (Universe sample)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
+1. Drag `UNIVERSE_SAMPLE_RUN_TY` onto **Filters**, tick only **Weekly**, OK, then right-click it, **Add to Context**.
+1. Drag `Report start (Universe sample)` and `Report end (Universe sample)` onto **Filters**, **All**, OK, then right-click each, **Add to Context**. Drag `Newest report (Universe sample)` onto **Filters**, tick only **True**, OK.
+1. Drag `UNIVERSE_SAMPLE_BTCH_ID` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
 1. Double-click the title and type: **Top 15 CPT codes** *(bold, 12)*, then on the same line *click to filter the trend* *(size 9, grey)*
 
 #### Sheet: CPT trends
@@ -1445,9 +1483,8 @@ Tables: Universe sample.
 1. Drag `UNIVERSE_SAMPLE_CPT_FIRST` onto **Filters**, open the **Top** tab, **By field**: Top **15** by **Case_Cnt**, **Sum**, OK.
 1. Sort `UNIVERSE_SAMPLE_CPT_FIRST`: click the pill's arrow, **Sort**, Sort By **Field**, **Descending**, `SUM(UNIVERSE_SAMPLE_CASE_CNT)`, close.
 1. Drag `UNIVERSE_SAMPLE_RUN_TY` onto **Detail** on the Marks card (the **All** tab), so each run type is its own line and a change compares a period with the one before of the same run type.
-1. Drag `UNIVERSE_SAMPLE_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
+1. Drag `UNIVERSE_SAMPLE_RUN_TY` onto **Filters**, tick only **Weekly**, OK, then right-click it, **Add to Context**.
 1. Drag `Scheduled run type (Universe sample)` onto **Filters**, tick only **True**, OK (ad hoc runs are left off the trends).
-1. Right-click the `UNIVERSE_SAMPLE_RUN_TY` filter, **Add to Context**, so the top 15 is worked out within the run type picked.
 1. Drag `Scheduled run type (Universe sample)` onto **Detail** on the Marks card (the **All** tab if there is one), so a click can open this number's records. It has one value in the view, so no mark splits.
 1. Double-click the title and type: **CPT code trend** *(bold, 12)*, then on the same line *click a count to open its records* *(size 9, grey)*
 
@@ -1459,10 +1496,18 @@ Add `02_Runs.sql` as in 2.2: drop it next to **Selection** and rename it **Sampl
 
 #### Calculated field: Report start (Runs)
 
-Uses Sampling runs. The values of its **Report start** card: *Latest* for the newest batch of each run type, *No report period* when the batch has no dates in RequestControl, otherwise the report start date.
+Uses Sampling runs. The values of its **Report start** card: the report start date, with *(Latest Batch)* after it for the newest batch of each run type, or *No report period* when the batch has no dates in RequestControl.
 
 ```
-IF [SAMPLING_RUN_KEY] = { FIXED [SAMPLING_RUN_RPT_RUN_TY] : MAX(IF [SAMPLING_RUN_RPT_END_DT] = { FIXED [SAMPLING_RUN_RPT_RUN_TY] : MAX([SAMPLING_RUN_RPT_END_DT]) } OR ISNULL({ FIXED [SAMPLING_RUN_RPT_RUN_TY] : MAX([SAMPLING_RUN_RPT_END_DT]) }) THEN [SAMPLING_RUN_KEY] END) } THEN 'Latest' ELSEIF ISNULL([SAMPLING_RUN_RPT_END_DT]) THEN 'No report period' ELSE LEFT(RIGHT([SAMPLING_RUN_RPT_PERIOD], 24), 10) END
+IF [SAMPLING_RUN_KEY] = { FIXED [SAMPLING_RUN_RPT_RUN_TY] : MAX(IF [SAMPLING_RUN_RPT_END_DT] = { FIXED [SAMPLING_RUN_RPT_RUN_TY] : MAX([SAMPLING_RUN_RPT_END_DT]) } OR ISNULL({ FIXED [SAMPLING_RUN_RPT_RUN_TY] : MAX([SAMPLING_RUN_RPT_END_DT]) }) THEN [SAMPLING_RUN_KEY] END) } THEN IFNULL(MID([SAMPLING_RUN_RPT_PERIOD], LEN([SAMPLING_RUN_RPT_PERIOD]) - 18, 2) + '/' + MID([SAMPLING_RUN_RPT_PERIOD], LEN([SAMPLING_RUN_RPT_PERIOD]) - 15, 2) + '/' + MID([SAMPLING_RUN_RPT_PERIOD], LEN([SAMPLING_RUN_RPT_PERIOD]) - 23, 4), 'No report period') + ' (Latest Batch)' ELSE IFNULL(MID([SAMPLING_RUN_RPT_PERIOD], LEN([SAMPLING_RUN_RPT_PERIOD]) - 18, 2) + '/' + MID([SAMPLING_RUN_RPT_PERIOD], LEN([SAMPLING_RUN_RPT_PERIOD]) - 15, 2) + '/' + MID([SAMPLING_RUN_RPT_PERIOD], LEN([SAMPLING_RUN_RPT_PERIOD]) - 23, 4), 'No report period') END
+```
+
+#### Calculated field: Newest report (Runs)
+
+Uses Sampling runs. True for the newest batch of what the cards have picked. With **(All)** on **Report start** that is the newest report of the run type; with a date picked it is the newest batch of that date. It works only when the **Run type**, **Report start** and **Report end** filters are in context.
+
+```
+ENDSWITH([Report start (Runs)], '(Latest Batch)')
 ```
 
 #### Calculated field: Report end (Runs)
@@ -1470,7 +1515,7 @@ IF [SAMPLING_RUN_KEY] = { FIXED [SAMPLING_RUN_RPT_RUN_TY] : MAX(IF [SAMPLING_RUN
 Uses Sampling runs. The values of its **Report end** card: the report end date, with the batch ID when the period has more than one batch.
 
 ```
-IF ISNULL([SAMPLING_RUN_RPT_END_DT]) THEN 'No report period, batch ' + [SAMPLING_RUN_KEY] ELSEIF { FIXED [SAMPLING_RUN_RPT_RUN_TY], [SAMPLING_RUN_RPT_PERIOD] : COUNTD([SAMPLING_RUN_KEY]) } > 1 THEN RIGHT([SAMPLING_RUN_RPT_PERIOD], 10) + ', batch ' + [SAMPLING_RUN_KEY] ELSE RIGHT([SAMPLING_RUN_RPT_PERIOD], 10) END
+IF ISNULL([SAMPLING_RUN_RPT_END_DT]) THEN 'No report period, batch ' + [SAMPLING_RUN_KEY] ELSEIF { FIXED [SAMPLING_RUN_RPT_RUN_TY], [SAMPLING_RUN_RPT_PERIOD] : COUNTD([SAMPLING_RUN_KEY]) } > 1 THEN MID([SAMPLING_RUN_RPT_PERIOD], LEN([SAMPLING_RUN_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([SAMPLING_RUN_RPT_PERIOD], 2) + '/' + MID([SAMPLING_RUN_RPT_PERIOD], LEN([SAMPLING_RUN_RPT_PERIOD]) - 9, 4) + ', batch ' + [SAMPLING_RUN_KEY] ELSE MID([SAMPLING_RUN_RPT_PERIOD], LEN([SAMPLING_RUN_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([SAMPLING_RUN_RPT_PERIOD], 2) + '/' + MID([SAMPLING_RUN_RPT_PERIOD], LEN([SAMPLING_RUN_RPT_PERIOD]) - 9, 4) END
 ```
 
 #### Calculated field: Scheduled run type (Runs)
@@ -1525,7 +1570,7 @@ Tables: Sampling runs.
 1. Change calculations (the ones with a triangle) compute **Table (across)**, which is the default; leave it.
 1. Drag `SAMPLING_RUN_CURR_IND` onto **Filters**, tick only **1**, OK.
 1. Drag `SAMPLING_RUN_RPT_RUN_TY` onto **Detail** on the Marks card (the **All** tab), so each run type is its own line and a change compares a period with the one before of the same run type.
-1. Drag `SAMPLING_RUN_RPT_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
+1. Drag `SAMPLING_RUN_RPT_RUN_TY` onto **Filters**, tick only **Weekly**, OK, then right-click it, **Add to Context**.
 1. Drag `Scheduled run type (Runs)` onto **Filters**, tick only **True**, OK (ad hoc runs are left off the trends).
 1. On each Marks tab that draws a line: **Color > Effects > Markers**, pick the one with dots (All), so a single report period still shows as a point.
 1. Double-click the title and type: **Run trend** *(bold, 12)*, then on the same line *volume change and shortfall against target* *(size 9, grey)*
@@ -1539,15 +1584,15 @@ Tables: Sampling runs.
 1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text**. On the **Measure Values** card drag every pill off, then drag in, in this order: `SUM(SAMPLING_RUN_SELECTED_CNT)`, `SUM(SAMPLING_RUN_TARGET_CNT)`, `SUM(SAMPLING_RUN_SHORTFALL_CNT)`, `SUM(SAMPLING_RUN_DURATION_MIN)`, `SUM(SAMPLING_RUN_CONFIG_CHANGED_IND)`.
 1. Right-click each column header, **Edit Alias...**: **Run selected**, **Run target**, **Shortfall**, **Minutes**, **Config changed**.
 1. Sort `SAMPLING_RUN_KEY`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Descending**, close.
-1. Drag `SAMPLING_RUN_RPT_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
-1. Drag `Report start (Runs)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Runs)` onto **Filters**, **All**, OK.
+1. Drag `SAMPLING_RUN_RPT_RUN_TY` onto **Filters**, tick only **Weekly**, OK, then right-click it, **Add to Context**.
+1. Drag `Report start (Runs)` and `Report end (Runs)` onto **Filters**, **All**, OK, then right-click each, **Add to Context**. Drag `Newest report (Runs)` onto **Filters**, tick only **True**, OK.
 1. Double-click the title and type: **Sampling runs** *(bold, 12)*
 
 #### Dashboard: 5 Sample metrics and CPT trends
 
 Every sheet it needs now exists. Build it with the dashboard rules (4.1).
 
-Size **1600 x 2446**. Header text: **Sample metrics and CPT trends** *(size 18, bold, white)*, then on the same line *How the sample compares, over time* *(size 10, `#b9c9ea`)*
+Size **1600 x 1812**. Header text: **Sample metrics and CPT trends** *(size 18, bold, white)*, then on the same line *How the sample compares, over time* *(size 10, `#b9c9ea`)*
 
 
 | Item | x | y | w | h |
@@ -1560,8 +1605,7 @@ Size **1600 x 2446**. Header text: **Sample metrics and CPT trends** *(size 18, 
 | Filter card `UNIVERSE_SAMPLE_RUN_TY` (Single value (dropdown)) on **Universe funnel**, titled **Run type** | 24 | 152 | 240 | 56 |
 | Filter card `Report start (Universe sample)` (Single value (dropdown)) on **Universe funnel**, titled **Report start** | 284 | 152 | 240 | 56 |
 | Filter card `Report end (Universe sample)` (Single value (dropdown)) on **Universe funnel**, titled **Report end** | 544 | 152 | 240 | 56 |
-| Filter card `SAMPLE_RPT_RUN_TY` (Single value (dropdown)) on **Sample trends**, titled **Sample trend run type** | 804 | 152 | 240 | 56 |
-| Filter card `SAMPLING_RUN_RPT_RUN_TY` (Single value (dropdown)) on **Run trends**, titled **Run trend run type** | 1064 | 152 | 240 | 56 |
+| Filter card `SAMPLING_RUN_RPT_RUN_TY` (Single value (dropdown)) on **Run trends**, titled **Run trend run type** | 804 | 152 | 240 | 56 |
 | Sheet **Universe funnel** (Fit Width) | 24 | 228 | 766 | 440 |
 | Sheet **Universe by area** (Fit Width) | 810 | 228 | 766 | 440 |
 | Color legend **Exclusion check** of **Universe funnel** | 24 | 668 | 766 | 54 |
@@ -1570,16 +1614,12 @@ Size **1600 x 2446**. Header text: **Sample metrics and CPT trends** *(size 18, 
 | Sheet **CPT trends** (Fit Width) | 544 | 742 | 1032 | 500 |
 | Color legend **Sample status** of **Top CPT codes** | 24 | 1242 | 500 | 72 |
 | Color legend **Universe case count** of **CPT trends** | 544 | 1242 | 1032 | 72 |
-| Sheet **Universe trends** (Entire View) | 24 | 1334 | 766 | 560 |
-| Sheet **Sample trends** (Entire View) | 810 | 1334 | 766 | 560 |
-| Color legend **Aberration (Universe)** of **Universe trends** | 24 | 1894 | 766 | 54 |
-| Color legend **Area group** of **Sample trends** | 810 | 1894 | 766 | 54 |
-| Sheet **Run trends** (Entire View) | 24 | 1968 | 1552 | 400 |
-| Color legend **Aberration (Runs)** of **Run trends** | 24 | 2368 | 1552 | 54 |
+| Sheet **Run trends** (Entire View) | 24 | 1334 | 1552 | 400 |
+| Color legend **Aberration (Runs)** of **Run trends** | 24 | 1734 | 1552 | 54 |
 
 Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown.
 
-Filter cards: select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field. On the card's arrow choose **Single Value (dropdown)** and **Only Relevant Values**. On the **Run type** cards also untick **Customize > Show "All" Value**, so one run type is always picked. Rename the cards **Run type**, **Report start** and **Report end**, and **Apply to Worksheets > Selected Worksheets**: every sheet that reads the same table (the same **Run type** field). Each section lists only the run types and report dates its own table holds.
+Filter cards: select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field. On the card's arrow choose **Single Value (dropdown)**. On the **Run type** cards choose **All Values in Database**; on **Report start** and **Report end** choose **All Values in Context**. On the run type cards that open on **Weekly** also untick **Customize > Show "All" Value**. Rename the cards **Run type**, **Report start** and **Report end**, and **Apply to Worksheets > Selected Worksheets**: every sheet that reads the same table (the same **Run type** field). Each section lists only the run types and report dates its own table holds.
 
 **Check step 11:** open **Run trends**, **Run log**: each shows data. Open **5 Sample metrics and CPT trends**: every item shows data. Save (**Ctrl+S**).
 
@@ -1589,10 +1629,18 @@ Add `05_Run_figures.sql` as in 2.2: drop it next to **Sampling runs** and rename
 
 #### Calculated field: Report start (Run figures)
 
-Uses Sampling run figures. The values of its **Report start** card: *Latest* for the newest batch of each run type, *No report period* when the batch has no dates in RequestControl, otherwise the report start date.
+Uses Sampling run figures. The values of its **Report start** card: the report start date, with *(Latest Batch)* after it for the newest batch of each run type, or *No report period* when the batch has no dates in RequestControl.
 
 ```
-IF [SAMPLING_RUN_FIGURE_RUN_KEY] = { FIXED [SAMPLING_RUN_FIGURE_RPT_RUN_TY] : MAX(IF [SAMPLING_RUN_FIGURE_RPT_END_DT] = { FIXED [SAMPLING_RUN_FIGURE_RPT_RUN_TY] : MAX([SAMPLING_RUN_FIGURE_RPT_END_DT]) } OR ISNULL({ FIXED [SAMPLING_RUN_FIGURE_RPT_RUN_TY] : MAX([SAMPLING_RUN_FIGURE_RPT_END_DT]) }) THEN [SAMPLING_RUN_FIGURE_RUN_KEY] END) } THEN 'Latest' ELSEIF ISNULL([SAMPLING_RUN_FIGURE_RPT_END_DT]) THEN 'No report period' ELSE LEFT(RIGHT([SAMPLING_RUN_FIGURE_RPT_PERIOD], 24), 10) END
+IF [SAMPLING_RUN_FIGURE_RUN_KEY] = { FIXED [SAMPLING_RUN_FIGURE_RPT_RUN_TY] : MAX(IF [SAMPLING_RUN_FIGURE_RPT_END_DT] = { FIXED [SAMPLING_RUN_FIGURE_RPT_RUN_TY] : MAX([SAMPLING_RUN_FIGURE_RPT_END_DT]) } OR ISNULL({ FIXED [SAMPLING_RUN_FIGURE_RPT_RUN_TY] : MAX([SAMPLING_RUN_FIGURE_RPT_END_DT]) }) THEN [SAMPLING_RUN_FIGURE_RUN_KEY] END) } THEN IFNULL(MID([SAMPLING_RUN_FIGURE_RPT_PERIOD], LEN([SAMPLING_RUN_FIGURE_RPT_PERIOD]) - 18, 2) + '/' + MID([SAMPLING_RUN_FIGURE_RPT_PERIOD], LEN([SAMPLING_RUN_FIGURE_RPT_PERIOD]) - 15, 2) + '/' + MID([SAMPLING_RUN_FIGURE_RPT_PERIOD], LEN([SAMPLING_RUN_FIGURE_RPT_PERIOD]) - 23, 4), 'No report period') + ' (Latest Batch)' ELSE IFNULL(MID([SAMPLING_RUN_FIGURE_RPT_PERIOD], LEN([SAMPLING_RUN_FIGURE_RPT_PERIOD]) - 18, 2) + '/' + MID([SAMPLING_RUN_FIGURE_RPT_PERIOD], LEN([SAMPLING_RUN_FIGURE_RPT_PERIOD]) - 15, 2) + '/' + MID([SAMPLING_RUN_FIGURE_RPT_PERIOD], LEN([SAMPLING_RUN_FIGURE_RPT_PERIOD]) - 23, 4), 'No report period') END
+```
+
+#### Calculated field: Newest report (Run figures)
+
+Uses Sampling run figures. True for the newest batch of what the cards have picked. With **(All)** on **Report start** that is the newest report of the run type; with a date picked it is the newest batch of that date. It works only when the **Run type**, **Report start** and **Report end** filters are in context.
+
+```
+ENDSWITH([Report start (Run figures)], '(Latest Batch)')
 ```
 
 #### Calculated field: Report end (Run figures)
@@ -1600,7 +1648,7 @@ IF [SAMPLING_RUN_FIGURE_RUN_KEY] = { FIXED [SAMPLING_RUN_FIGURE_RPT_RUN_TY] : MA
 Uses Sampling run figures. The values of its **Report end** card: the report end date, with the batch ID when the period has more than one batch.
 
 ```
-IF ISNULL([SAMPLING_RUN_FIGURE_RPT_END_DT]) THEN 'No report period, batch ' + [SAMPLING_RUN_FIGURE_RUN_KEY] ELSEIF { FIXED [SAMPLING_RUN_FIGURE_RPT_RUN_TY], [SAMPLING_RUN_FIGURE_RPT_PERIOD] : COUNTD([SAMPLING_RUN_FIGURE_RUN_KEY]) } > 1 THEN RIGHT([SAMPLING_RUN_FIGURE_RPT_PERIOD], 10) + ', batch ' + [SAMPLING_RUN_FIGURE_RUN_KEY] ELSE RIGHT([SAMPLING_RUN_FIGURE_RPT_PERIOD], 10) END
+IF ISNULL([SAMPLING_RUN_FIGURE_RPT_END_DT]) THEN 'No report period, batch ' + [SAMPLING_RUN_FIGURE_RUN_KEY] ELSEIF { FIXED [SAMPLING_RUN_FIGURE_RPT_RUN_TY], [SAMPLING_RUN_FIGURE_RPT_PERIOD] : COUNTD([SAMPLING_RUN_FIGURE_RUN_KEY]) } > 1 THEN MID([SAMPLING_RUN_FIGURE_RPT_PERIOD], LEN([SAMPLING_RUN_FIGURE_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([SAMPLING_RUN_FIGURE_RPT_PERIOD], 2) + '/' + MID([SAMPLING_RUN_FIGURE_RPT_PERIOD], LEN([SAMPLING_RUN_FIGURE_RPT_PERIOD]) - 9, 4) + ', batch ' + [SAMPLING_RUN_FIGURE_RUN_KEY] ELSE MID([SAMPLING_RUN_FIGURE_RPT_PERIOD], LEN([SAMPLING_RUN_FIGURE_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([SAMPLING_RUN_FIGURE_RPT_PERIOD], 2) + '/' + MID([SAMPLING_RUN_FIGURE_RPT_PERIOD], LEN([SAMPLING_RUN_FIGURE_RPT_PERIOD]) - 9, 4) END
 ```
 
 #### Sheet: Targets and caps
@@ -1615,8 +1663,8 @@ Tables: Sampling run figures.
 1. Drag `SAMPLING_RUN_FIGURE_RULE_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**) onto **Detail** on the Marks card.
 1. Drag `SAMPLING_RUN_FIGURE_RUN_CURR_IND` onto **Filters**, tick only **1**, OK.
 1. Drag `SAMPLING_RUN_FIGURE_KIND` onto **Filters**, tick every value except **Parent bucket**, OK.
-1. Drag `SAMPLING_RUN_FIGURE_RPT_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
-1. Drag `Report start (Run figures)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Run figures)` onto **Filters**, **All**, OK.
+1. Drag `SAMPLING_RUN_FIGURE_RPT_RUN_TY` onto **Filters**, tick only **Weekly**, OK, then right-click it, **Add to Context**.
+1. Drag `Report start (Run figures)` and `Report end (Run figures)` onto **Filters**, **All**, OK, then right-click each, **Add to Context**. Drag `Newest report (Run figures)` onto **Filters**, tick only **True**, OK.
 1. Double-click the title and type: **Targets and caps** *(bold, 12)*, then on the same line *click a bucket to filter the cases* *(size 9, grey)*
 
 #### Dashboard: 4 Weekly sample
@@ -1651,7 +1699,7 @@ Size **1600 x 3626**. Header text: **Weekly sample** *(size 18, bold, white)*, t
 | Sheet **Engine checks** (Standard) | 24 | 3242 | 1552 | 360 |
 
 
-Filter cards: select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field. On the card's arrow choose **Single Value (dropdown)** and **Only Relevant Values**. On the **Run type** cards also untick **Customize > Show "All" Value**, so one run type is always picked. Rename the cards **Run type**, **Report start** and **Report end**, and **Apply to Worksheets > Selected Worksheets**: every sheet that reads the same table (the same **Run type** field). Each section lists only the run types and report dates its own table holds.
+Filter cards: select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field. On the card's arrow choose **Single Value (dropdown)**. On the **Run type** cards choose **All Values in Database**; on **Report start** and **Report end** choose **All Values in Context**. On the run type cards that open on **Weekly** also untick **Customize > Show "All" Value**. Rename the cards **Run type**, **Report start** and **Report end**, and **Apply to Worksheets > Selected Worksheets**: every sheet that reads the same table (the same **Run type** field). Each section lists only the run types and report dates its own table holds.
 
 **Check step 12:** open **Targets and caps**: it shows data. Open **4 Weekly sample**: every item shows data. Save (**Ctrl+S**).
 
@@ -1661,10 +1709,18 @@ Add `09_Batches.sql` as in 2.2: drop it next to **Sampling runs** and rename it 
 
 #### Calculated field: Report start (Batches)
 
-Uses Request batches. The values of its **Report start** card: *Latest* for the newest batch of each run type, *No report period* when the batch has no dates in RequestControl, otherwise the report start date.
+Uses Request batches. The values of its **Report start** card: the report start date, with *(Latest Batch)* after it for the newest batch of each run type, or *No report period* when the batch has no dates in RequestControl.
 
 ```
-IF [REQUEST_BATCH_BTCH_ID] = { FIXED [REQUEST_BATCH_RPT_RUN_TY] : MAX(IF [REQUEST_BATCH_RPT_END_DT] = { FIXED [REQUEST_BATCH_RPT_RUN_TY] : MAX([REQUEST_BATCH_RPT_END_DT]) } OR ISNULL({ FIXED [REQUEST_BATCH_RPT_RUN_TY] : MAX([REQUEST_BATCH_RPT_END_DT]) }) THEN [REQUEST_BATCH_BTCH_ID] END) } THEN 'Latest' ELSEIF ISNULL([REQUEST_BATCH_RPT_END_DT]) THEN 'No report period' ELSE LEFT(RIGHT([REQUEST_BATCH_RPT_PERIOD], 24), 10) END
+IF [REQUEST_BATCH_BTCH_ID] = { FIXED [REQUEST_BATCH_RPT_RUN_TY] : MAX(IF [REQUEST_BATCH_RPT_END_DT] = { FIXED [REQUEST_BATCH_RPT_RUN_TY] : MAX([REQUEST_BATCH_RPT_END_DT]) } OR ISNULL({ FIXED [REQUEST_BATCH_RPT_RUN_TY] : MAX([REQUEST_BATCH_RPT_END_DT]) }) THEN [REQUEST_BATCH_BTCH_ID] END) } THEN IFNULL(MID([REQUEST_BATCH_RPT_PERIOD], LEN([REQUEST_BATCH_RPT_PERIOD]) - 18, 2) + '/' + MID([REQUEST_BATCH_RPT_PERIOD], LEN([REQUEST_BATCH_RPT_PERIOD]) - 15, 2) + '/' + MID([REQUEST_BATCH_RPT_PERIOD], LEN([REQUEST_BATCH_RPT_PERIOD]) - 23, 4), 'No report period') + ' (Latest Batch)' ELSE IFNULL(MID([REQUEST_BATCH_RPT_PERIOD], LEN([REQUEST_BATCH_RPT_PERIOD]) - 18, 2) + '/' + MID([REQUEST_BATCH_RPT_PERIOD], LEN([REQUEST_BATCH_RPT_PERIOD]) - 15, 2) + '/' + MID([REQUEST_BATCH_RPT_PERIOD], LEN([REQUEST_BATCH_RPT_PERIOD]) - 23, 4), 'No report period') END
+```
+
+#### Calculated field: Newest report (Batches)
+
+Uses Request batches. True for the newest batch of what the cards have picked. With **(All)** on **Report start** that is the newest report of the run type; with a date picked it is the newest batch of that date. It works only when the **Run type**, **Report start** and **Report end** filters are in context.
+
+```
+ENDSWITH([Report start (Batches)], '(Latest Batch)')
 ```
 
 #### Calculated field: Report end (Batches)
@@ -1672,7 +1728,7 @@ IF [REQUEST_BATCH_BTCH_ID] = { FIXED [REQUEST_BATCH_RPT_RUN_TY] : MAX(IF [REQUES
 Uses Request batches. The values of its **Report end** card: the report end date, with the batch ID when the period has more than one batch.
 
 ```
-IF ISNULL([REQUEST_BATCH_RPT_END_DT]) THEN 'No report period, batch ' + [REQUEST_BATCH_BTCH_ID] ELSEIF { FIXED [REQUEST_BATCH_RPT_RUN_TY], [REQUEST_BATCH_RPT_PERIOD] : COUNTD([REQUEST_BATCH_BTCH_ID]) } > 1 THEN RIGHT([REQUEST_BATCH_RPT_PERIOD], 10) + ', batch ' + [REQUEST_BATCH_BTCH_ID] ELSE RIGHT([REQUEST_BATCH_RPT_PERIOD], 10) END
+IF ISNULL([REQUEST_BATCH_RPT_END_DT]) THEN 'No report period, batch ' + [REQUEST_BATCH_BTCH_ID] ELSEIF { FIXED [REQUEST_BATCH_RPT_RUN_TY], [REQUEST_BATCH_RPT_PERIOD] : COUNTD([REQUEST_BATCH_BTCH_ID]) } > 1 THEN MID([REQUEST_BATCH_RPT_PERIOD], LEN([REQUEST_BATCH_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([REQUEST_BATCH_RPT_PERIOD], 2) + '/' + MID([REQUEST_BATCH_RPT_PERIOD], LEN([REQUEST_BATCH_RPT_PERIOD]) - 9, 4) + ', batch ' + [REQUEST_BATCH_BTCH_ID] ELSE MID([REQUEST_BATCH_RPT_PERIOD], LEN([REQUEST_BATCH_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([REQUEST_BATCH_RPT_PERIOD], 2) + '/' + MID([REQUEST_BATCH_RPT_PERIOD], LEN([REQUEST_BATCH_RPT_PERIOD]) - 9, 4) END
 ```
 
 #### Sheet: Batches
@@ -1684,8 +1740,8 @@ Tables: Request batches.
 1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text**. On the **Measure Values** card drag every pill off, then drag in, in this order: `SUM(REQUEST_BATCH_SOURCE_CNT)`, `SUM(REQUEST_BATCH_CLOSED_SOURCE_CNT)`, `SUM(REQUEST_BATCH_SELECTED_CNT)`.
 1. Right-click each column header, **Edit Alias...**: **Sources**, **Sources closed**, **Batch selected**.
 1. Sort `REQUEST_BATCH_BTCH_ID`: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers this is by value), **Descending**, close.
-1. Drag `REQUEST_BATCH_RPT_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
-1. Drag `Report start (Batches)` onto **Filters**, tick only **Latest**, OK. Drag `Report end (Batches)` onto **Filters**, **All**, OK.
+1. Drag `REQUEST_BATCH_RPT_RUN_TY` onto **Filters**, tick only **Weekly**, OK, then right-click it, **Add to Context**.
+1. Drag `Report start (Batches)` and `Report end (Batches)` onto **Filters**, **All**, OK, then right-click each, **Add to Context**. Drag `Newest report (Batches)` onto **Filters**, tick only **True**, OK.
 1. Double-click the title and type: **Batches** *(bold, 12)*, then on the same line *and whether each was sampled* *(size 9, grey)*
 
 **Check step 13:** open **Batches**: it shows data. Save (**Ctrl+S**).
@@ -1703,7 +1759,7 @@ Tables: Sampling revalidation.
 1. Drag `Measure Names` onto **Columns** and `Measure Values` onto **Text**. On the **Measure Values** card drag every pill off, then drag in, in this order: `SUM(SAMPLING_REVALIDATION_ORIG_SELECTED_CNT)`, `SUM(SAMPLING_REVALIDATION_REPLAY_SELECTED_CNT)`, `SUM(SAMPLING_REVALIDATION_SAME_CNT)`, `SUM(SAMPLING_REVALIDATION_ONLY_ORIG_CNT)`, `SUM(SAMPLING_REVALIDATION_ONLY_REPLAY_CNT)`, `SUM(SAMPLING_REVALIDATION_MISSING_CNT)`, `SUM(SAMPLING_REVALIDATION_DAYS_TO_SIGNOFF)`.
 1. Right-click each column header, **Edit Alias...**: **Original**, **Replay**, **Same**, **Only original**, **Only replay**, **Missing**, **Days to sign-off**.
 1. Drag `ATTR(SAMPLING_REVALIDATION_DIFF_TXT)` (right-click the pill: **Attribute**) onto **Tooltip** on the Marks card.
-1. Drag `SAMPLING_REVALIDATION_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
+1. Drag `SAMPLING_REVALIDATION_RUN_TY` onto **Filters**, tick only **Weekly**, OK.
 1. Double-click the title and type: **Revalidation and sign-off** *(bold, 12)*, then on the same line *every six months* *(size 9, grey)*
 
 **Check step 14:** open **Revalidation**: it shows data. Save (**Ctrl+S**).
@@ -1759,7 +1815,7 @@ Tables: Retention.
 1. On the Marks card choose **Text**.
 1. Drag `SUM(RETENTION_ROW_CNT)` onto **Text** on the Marks card.
 1. Sort `RETENTION_DATA_YEAR`, `RETENTION_RPT_START_DT` and `RETENTION_BTCH_ID`, each the same way: click the pill's arrow, **Sort**, Sort By **Alphabetic** (for numbers and dates this is by value), **Descending**, close.
-1. Drag `RETENTION_RUN_TY` onto **Filters**, tick only **WKLY**, OK.
+1. Drag `RETENTION_RUN_TY` onto **Filters**, tick only **Weekly**, OK.
 1. Double-click the title and type: **10-year retention** *(bold, 12)*, then on the same line *rows kept per batch* *(size 9, grey)*
 
 One row is one batch; the years group the batches. The year is the year of the batch's report start (the date of its rows when RequestControl has no report period for it). Refinement reports are not counted here: each one covers several runs, so it belongs to no single batch.
@@ -1824,7 +1880,7 @@ Size **1600 x 3504**. Header text: **Operations and configuration** *(size 18, b
 
 Controls: select any sheet on the dashboard, its arrow (**More options**), **Parameters**, and pick the parameter; on the card's arrow choose the style shown.
 
-Filter cards: select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field. On the card's arrow choose **Single Value (dropdown)** and **Only Relevant Values**. On the **Run type** cards also untick **Customize > Show "All" Value**, so one run type is always picked. Rename the cards **Run type**, **Report start** and **Report end**, and **Apply to Worksheets > Selected Worksheets**: every sheet that reads the same table (the same **Run type** field). Each section lists only the run types and report dates its own table holds.
+Filter cards: select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field. On the card's arrow choose **Single Value (dropdown)**. On the **Run type** cards choose **All Values in Database**; on **Report start** and **Report end** choose **All Values in Context**. On the run type cards that open on **Weekly** also untick **Customize > Show "All" Value**. Rename the cards **Run type**, **Report start** and **Report end**, and **Apply to Worksheets > Selected Worksheets**: every sheet that reads the same table (the same **Run type** field). Each section lists only the run types and report dates its own table holds.
 
 **Check step 17:** open **Retention**: it shows data. Open **6 Operations and configuration**: every item shows data. Save (**Ctrl+S**).
 
@@ -1853,10 +1909,9 @@ Size **1600 x 830**. Header text: **Start here** *(size 18, bold, white)*, then 
 | Blank object, background `#257de0` | 1203 | 420 | 373 | 6 |
 | Text: **5 Sample metrics and CPT trends** / *From universe to sample, top CPT codes and their trends, and changes over the alert threshold.* | 24 | 426 | 373 | 120 |
 | Text: **6 Operations and configuration** / *Runs on schedule, batches, six-monthly revalidation and sign-off, rule refinement, 10-year retention and the sampling rules.* | 417 | 426 | 373 | 120 |
-| Text: **7 Rule exceptions** / *Every exception of the GRE rule you clicked on page 3, with all columns of its record.* | 810 | 426 | 373 | 120 |
-| Text: **8 Authorization records** / *Every ODAG1 record of the run type and report you pick. Page 9 opens the records behind a number you click.* | 1203 | 426 | 373 | 120 |
+| Text: **7 Records behind a number** / *Opens when you click a number on pages 1 to 5. It lists the records that number counts.* | 810 | 426 | 373 | 120 |
 | Text: **How to read the pages** | 24 | 570 | 1552 | 28 |
-| Text: **Which report you see** / *Universe and exceptions open on the newest daily report, then weekly, monthly, ad hoc. Sampling opens on weekly. Latest is the newest report of the run type; pick an older report start to open another. Every count is for one report; trends cover the scheduled runs of the run type picked.* | 24 | 604 | 373 | 200 |
+| Text: **Which report you see** / *Universe and exceptions open on the newest daily report, then weekly, monthly, ad hoc. Sampling opens on weekly. Report start marks the newest report (Latest Batch); (All) shows it too. Pick another date to open an older report. Every count is for one report; trends cover the scheduled runs of the run type picked.* | 24 | 604 | 373 | 200 |
 | Text: **What you can click** / *Click a bar, rule or bucket to filter the list beside it. Click a record or case to show its full ODAG1 record. Choose Show these records on any number to list the records behind it. Change is against the prior period of the same run type.* | 417 | 604 | 373 | 200 |
 | Text: **What the colors mean** / *Blue is the universe, orange is exceptions, green is the sample, purple is operations. Red marks a data validation error, a failed rule or a change over the alert threshold. Yellow is a compliance flag, violet is timeliness. Darker cells hold more records. Each chart has its legend below it.* | 810 | 604 | 373 | 200 |
 | Text: **Export the data** / *On Tableau Server click Download on the page, then Crosstab, pick the list, then Excel or CSV. In Tableau Desktop click the list, then Worksheet > Export > Crosstab to Excel. The file holds what your filters and clicks show. It can contain member data: save it only where that is allowed.* | 1203 | 604 | 373 | 200 |
@@ -1883,7 +1938,7 @@ In the ready workbook the fields have short names: Part 10 lists them next to th
 | 3 | 1 Overview | Go to Sheet | Sample KPIs | Select | 4 Weekly sample |  | Open the weekly sample |
 | 4 | 1 Overview | Go to Sheet | Universe trends | Select | 5 Sample metrics and CPT trends |  | Open sample metrics (universe trends) |
 | 5 | 1 Overview | Go to Sheet | Risk trends | Select | 3 Universe risks and errors |  | Open risks and errors (trends) |
-| 6 | 1 Overview | Go to Sheet | Sample trends | Select | 5 Sample metrics and CPT trends |  | Open sample metrics (sample trends) |
+| 6 | 1 Overview | Go to Sheet | Sample trends | Select | 4 Weekly sample |  | Open the weekly sample (trends) |
 | 7 | 2 Universe data | Filter | Determination by request type | Select | Every universe row | All fields | Filter rows by cell |
 | 8 | 3 Universe risks and errors | Change Parameter | Risk and error list | Select | Selected record | GRE_EXCEPTION_RECORD_KEY | Show ODAG1 record (risk) |
 | 9 | 3 Universe risks and errors | Filter | GRE results by rule | Select | Risk and error list | Selected fields: GRE_RESULT_RULE_ID = GRE_EXCEPTION_RULE_ID | Filter risks by rule |
@@ -1900,16 +1955,14 @@ In the ready workbook the fields have short names: Part 10 lists them next to th
 | 20 | 6 Operations and configuration | Go to Sheet | Run log | Menu | 4 Weekly sample |  | Open the weekly sample for this run |
 | 21 | 6 Operations and configuration | Filter | Refinement | Select | Sampling rules | Selected fields: SAMPLING_REFINEMENT_RULE_ID = SAMPLING_RULE_ID | Show this rule |
 | 22 | 6 Operations and configuration | Filter | Sampling rules | Menu | Targets and caps (on 4 Weekly sample) | Selected fields: SAMPLING_RULE_ID = SAMPLING_RUN_FIGURE_RULE_ID | Show run figures for this rule |
-| 23 | 3 Universe risks and errors | Filter | GRE results by rule | Menu | Rule exceptions (on 7 Rule exceptions) | Selected fields: GRE_RESULT_RULE_ID = GRE_EXCEPTION_RULE_ID | Show this rule's exceptions |
-| 24 | 3 Universe risks and errors | Filter | GRE rules | Menu | Rule exceptions (on 7 Rule exceptions) | Selected fields: GRE_RULE_ID = GRE_EXCEPTION_RULE_ID | Show this rule's exceptions |
-| 25 | 1 Overview | Filter | Universe KPIs, Risk KPIs, Sample KPIs, Universe trends, Risk trends, Sample trends | Menu | Authorization records (on 9 Records behind a number) | All fields; clearing: **Exclude all values** | Show these records |
-| 26 | 2 Universe data | Filter | Universe KPIs, Authorization KPIs, Determination by request type, Days to decision, Universe pulls | Menu | Authorization records (on 9 Records behind a number) | All fields; clearing: **Exclude all values** | Show these records |
-| 27 | 3 Universe risks and errors | Filter | Risk KPIs, Results by type, GRE results by rule, Risk and error list, Risk trends, Severity trends by run type, Exceptions by service type, Top failing rules by period | Menu | Authorization records (on 9 Records behind a number) | All fields; clearing: **Exclude all values** | Show these records |
-| 28 | 4 Weekly sample | Filter | Sample KPIs, Sample mix, Case list, Exceptions on sampled cases, Engine checks, Sample vs universe | Menu | Authorization records (on 9 Records behind a number) | All fields; clearing: **Exclude all values** | Show these records |
-| 29 | 5 Sample metrics and CPT trends | Filter | Universe funnel, Universe by area, Top CPT codes, Universe trends, Sample trends | Menu | Authorization records (on 9 Records behind a number) | All fields; clearing: **Exclude all values** | Show these records |
-| 30 | 5 Sample metrics and CPT trends | Filter | CPT trends | Select | Authorization records (on 9 Records behind a number) | All fields; clearing: **Exclude all values** | Open the records of this CPT count |
-| 31 | 3 Universe risks and errors | Change Parameter | ODAG1 record | Select | Selected record | UNIVERSE_ODAG1_RECORD_KEY | Show only this record (risks) |
-| 32 | 4 Weekly sample | Change Parameter | ODAG1 record | Select | Selected record | UNIVERSE_ODAG1_RECORD_KEY | Show only this record (sample) |
+| 23 | 1 Overview | Filter | Universe KPIs, Risk KPIs, Sample KPIs, Universe trends, Risk trends, Sample trends | Menu | Authorization records (on 7 Records behind a number) | All fields; clearing: **Exclude all values** | Show these records |
+| 24 | 2 Universe data | Filter | Universe KPIs, Authorization KPIs, Determination by request type, Days to decision, Universe pulls | Menu | Authorization records (on 7 Records behind a number) | All fields; clearing: **Exclude all values** | Show these records |
+| 25 | 3 Universe risks and errors | Filter | Risk KPIs, Results by type, GRE results by rule, Risk and error list, Risk trends, Severity trends by run type, Exceptions by service type, Top failing rules by period | Menu | Authorization records (on 7 Records behind a number) | All fields; clearing: **Exclude all values** | Show these records |
+| 26 | 4 Weekly sample | Filter | Sample KPIs, Sample mix, Case list, Exceptions on sampled cases, Engine checks, Sample vs universe | Menu | Authorization records (on 7 Records behind a number) | All fields; clearing: **Exclude all values** | Show these records |
+| 27 | 5 Sample metrics and CPT trends | Filter | Universe funnel, Universe by area, Top CPT codes | Menu | Authorization records (on 7 Records behind a number) | All fields; clearing: **Exclude all values** | Show these records |
+| 28 | 5 Sample metrics and CPT trends | Filter | CPT trends | Select | Authorization records (on 7 Records behind a number) | All fields; clearing: **Exclude all values** | Open the records of this CPT count |
+| 29 | 3 Universe risks and errors | Change Parameter | ODAG1 record | Select | Selected record | UNIVERSE_ODAG1_RECORD_KEY | Show only this record (risks) |
+| 30 | 4 Weekly sample | Change Parameter | ODAG1 record | Select | Selected record | UNIVERSE_ODAG1_RECORD_KEY | Show only this record (sample) |
 
 How you use them:
 
@@ -1918,13 +1971,12 @@ How you use them:
     - Before any click, *ODAG1 record* lists the 100 records of the newest batch (daily first) with the most exceptions, and its title says so. It does not follow the run type picked on the dashboard. Click a record, there or in a list, and the title changes to that record; click it again to go back to the 100.
 - **Universe data.** On **2 Universe data**, set the run type, report start and report end; click a cell of *Determination by request type* to list just those rows. *Universe pulls* lists every batch of the run type: to open an older one, pick its report start on the card.
 - **One batch at a time.** Pick the run type, report start and report end of a section: every sheet of that section follows, on every dashboard.
-- **Rule to its exceptions.** On **3 Universe risks and errors**, right-click (or hover) a rule in *GRE results by rule* or *GRE rules* and choose **Show this rule's exceptions**: **7 Rule exceptions** opens with every exception of that rule and every column of each record from ODAG1 data.
-- **Any number to its records.** On dashboards 1 to 5, click a number, bar or trend point and choose **Show these records** in its tooltip (or right-click it): **9 Records behind a number** opens with the ODAG1 records behind it, with every column. On *CPT trends* a plain click opens them.
+- **Any number to its records.** On dashboards 1 to 5, click a number, bar or trend point and choose **Show these records** in its tooltip (or right-click it): **7 Records behind a number** opens with the ODAG1 records behind it, with every column. On *CPT trends* a plain click opens them.
     - The records follow the run type, report period and groups of the mark: a cell of *Determination by request type* opens that request type and determination, a rule opens the records that failed it, a bar of *Sample mix* opens the sampled cases of that area.
     - A KPI opens every record of its batch (*Risk KPIs*: every record with an exception; *Sample KPIs*: every sampled case), not only the part a percentage measures. For the denied records, click **Denied** in *Determination by request type*.
     - Exception sheets count exceptions and the page lists records, so a record with three exceptions is three there and one here. An exception with no record key has no record to show.
     - CPT counts use the first code of each record, so a record can list other codes after it.
-    - The records follow the mark, not the filters set by clicking another sheet. If one report start has several batches and you picked one in **Report end**, the page shows all the batches of that report start; *Universe pulls* and the KPI rows always open one batch.
+    - The records follow the mark, not the filters set by clicking another sheet. Each mark opens the one batch it counts.
     - Not linked, because they do not count authorization records: *Targets and caps* (click a bucket to filter *Case list*, then open the case), *Run trends*, and dashboard 6.
 - **Rules.** Right-click a sampling rule (6 Operations and configuration) to see its targets and caps on 4 Weekly sample; click a GRE rule to filter its results; click a refinement finding to show its rule.
 
@@ -1945,13 +1997,13 @@ Why this does not run out of spool:
 
 Then hide the sheets and check:
 
-1. Right-click each dashboard tab, **Hide All Sheets** (already done in the ready workbook). Only the 10 dashboards remain as tabs; the sheets are still in the workbook (right-click a dashboard item, **Go to Sheet** to edit one).
+1. Right-click each dashboard tab, **Hide All Sheets** (already done in the ready workbook). Only the 8 dashboards remain as tabs; the sheets are still in the workbook (right-click a dashboard item, **Go to Sheet** to edit one).
 2. Drag the dashboard tabs into the order 0 to 8 and save.
 3. Open **1 Overview**: the three KPI rows and trends show data. Click a KPI row: its dashboard opens (once the Part 6 actions are added).
 4. Open **2 Universe data**: the KPIs show the newest daily batch (or weekly, monthly, then ad hoc when there is no daily one). Change the **Run type**, **Report start** and **Report end** cards: every sheet changes (**Universe pulls** follows only the run type and lists all its batches). Click a cell of *Determination by request type*: the rows below filter.
-5. Open **3 Universe risks and errors**, pick a run type and report dates, click a risk: the ODAG1 record changes. Click a rule in *GRE results by rule*: the list filters to it. Right-click it and choose **Show this rule's exceptions**: **7 Rule exceptions** opens with its exceptions and their ODAG1 records.
+5. Open **3 Universe risks and errors**, pick a run type and report dates, click a risk: the ODAG1 record changes. Click a rule in *GRE results by rule*: the list filters to it. Click an exception: its full ODAG1 record shows below.
 6. Open **4 Weekly sample**: the KPIs show the latest batch of the run type picked. Click a case: its ODAG1 rows show at the bottom.
-7. Open **5 Sample metrics and CPT trends**, move **Alert threshold (% change)**: the aberration colours change. Click a CPT code: CPT trends filters. Click a count in CPT trends: **9 Records behind a number** opens with that many records.
+7. Open **5 Sample metrics and CPT trends**, move **Alert threshold (% change)**: the aberration colours change. Click a CPT code: CPT trends filters. Click a count in CPT trends: **7 Records behind a number** opens with that many records.
 8. Open **6 Operations and configuration**, pick a run type: the run log and the batches show its latest batch.
 9. If a sheet shows a red error, open it (**Go to Sheet**) and check its pills against its step in Part 4. If the GRE sheets are empty, check that HSABC_V has rows whose rule_group starts with UMCM1, and that the Run type card lists the run type you picked. If the universe tab is empty, check that RequestControl has rows for project UMCM, table ODAG1, for that run type.
 10. **File > Save**, close Tableau, and open the file again to make sure it opens cleanly.
@@ -1980,9 +2032,9 @@ From *Clinical Audit Sample Optimization* (Phase 1, HealthSpring UM).
 | 4.03 Sample output by Friday 3pm CT: prioritized cases, functional area, clinical auditor, universe risks | 4 Weekly sample, 6 Operations and configuration | Case list (the engine's priority order, with risk level and number of exceptions), Exceptions on sampled cases, Sample KPIs, Engine checks, ODAG1 record, Run log (Delivery on time or late) |
 | 4.04 Runs every Friday | 6 Operations and configuration | Run log, Batches |
 | 5 Queue in the audit tool | not a dashboard item | stretch requirement, outside Tableau |
-| 7.01 Shared dashboards | all | the 6 dashboards, with 1 Overview showing everything together |
-| 7.02 Aberrations over x% vs prior period of the same run type | 5 Sample metrics and CPT trends, 3 Universe risks and errors | Run trends, Universe trends, Risk trends, Severity trends by run type (Alert threshold slider) |
-| 7.03, 7.04 Trends and frequency of high-risk errors | 5 Sample metrics and CPT trends, 3 Universe risks and errors | Severity trends by run type, Top failing rules by period, Risk trends, CPT trends, Sample trends |
+| 7.01 Shared dashboards | all | dashboards 1 to 7, with 1 Overview showing everything together |
+| 7.02 Aberrations over x% vs prior period of the same run type | 1 Overview, 5 Sample metrics and CPT trends, 3 Universe risks and errors | Run trends, Universe trends, Risk trends, Severity trends by run type (Alert threshold slider) |
+| 7.03, 7.04 Trends and frequency of high-risk errors | 5 Sample metrics and CPT trends, 3 Universe risks and errors, 1 Overview | Severity trends by run type, Top failing rules by period, Risk trends, CPT trends, Sample trends |
 | 8.01 to 8.03 Revalidation, human checkpoints, refinement | 6 Operations and configuration | Revalidation, Run log (finalized by, overrides), Refinement |
 | 9 Scalable | 6 Operations and configuration, 3 Universe risks and errors | Sampling rules, GRE rules (configuration, not code) |
 | 10.01, 10.02 Configurable frequency and case mix | 6 Operations and configuration, 4 Weekly sample | Run log (run type), Sampling rules, Targets and caps |
@@ -2012,9 +2064,7 @@ Crosstab download works only after you publish the workbook to Tableau Server or
 | Every authorization record of a report | 2 Universe data | Every universe row |
 | Only some of them (for example denied, expedited) | 2 Universe data | click a cell of Determination by request type, then Every universe row |
 | Records with exceptions | 3 Universe risks and errors | Risk and error list |
-| Every exception of one rule, with the full record | 7 Rule exceptions | Rule exceptions |
-| Every record of a run type | 8 Authorization records | Every universe row |
-| The records behind any number | 9 Records behind a number | Authorization records |
+| The records behind any number | 7 Records behind a number | Authorization records |
 | The sampled cases | 4 Weekly sample | Case list |
 | Exceptions on the sampled cases | 4 Weekly sample | Exceptions on sampled cases |
 
