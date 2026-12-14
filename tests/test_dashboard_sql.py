@@ -433,6 +433,11 @@ def test_a_clicked_rule_filters_the_exceptions_and_the_rule_library():
     assert clicks[("Risk and error list", risks)] == ["ODAG1 record"]
 
 
+def test_the_workbook_uses_only_actions_tableau_loads():
+    assert {a.tag for a in _root().find("actions")} == {"action"}
+    assert "nav-action" not in TWB.read_text()
+
+
 def test_clicks_open_the_records_behind_them():
     clicks = {(s, t): sheets for _, _, s, k, t, sheets in _actions() if k == "on-select"}
     assert clicks[("Determination by request type", "1 All records")] == ["All records"]
