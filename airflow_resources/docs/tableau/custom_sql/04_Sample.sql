@@ -23,7 +23,8 @@ SELECT
     sample_rows.Smp_Target_Cnt AS SAMPLE_TARGET_CNT,
     sample_rows.Smp_Exception_Cnt AS SAMPLE_EXCEPTION_CNT,
     sample_rows.Smp_Compliance_Cnt AS SAMPLE_COMPLIANCE_CNT,
-    sample_rows.Smp_Serious_Cnt AS SAMPLE_SERIOUS_CNT,
+    sample_rows.Smp_Timeliness_Cnt AS SAMPLE_TIMELINESS_CNT,
+    sample_rows.Smp_Validation_Cnt AS SAMPLE_VALIDATION_CNT,
     sample_rows.Smp_Decision_Cnt AS SAMPLE_DECISION_CNT
 FROM (
     SELECT
@@ -52,7 +53,8 @@ FROM (
         sample_with_run.Target_Cnt AS Smp_Target_Cnt,
         sample_with_run.Exception_Cnt AS Smp_Exception_Cnt,
         sample_with_run.Compliance_Cnt AS Smp_Compliance_Cnt,
-        sample_with_run.Serious_Cnt AS Smp_Serious_Cnt,
+        sample_with_run.Timeliness_Cnt AS Smp_Timeliness_Cnt,
+        sample_with_run.Validation_Cnt AS Smp_Validation_Cnt,
         sample_with_run.Decision_Cnt AS Smp_Decision_Cnt
     FROM (
         SELECT
@@ -97,7 +99,8 @@ FROM (
             sampling_run.Target_Cnt,
             CAST(COALESCE(case_exception.Exception_Cnt, 0) AS INTEGER) AS Exception_Cnt,
             CAST(COALESCE(case_exception.Compliance_Cnt, 0) AS INTEGER) AS Compliance_Cnt,
-            CAST(COALESCE(case_exception.Serious_Cnt, 0) AS INTEGER) AS Serious_Cnt,
+            CAST(COALESCE(case_exception.Timeliness_Cnt, 0) AS INTEGER) AS Timeliness_Cnt,
+            CAST(COALESCE(case_exception.Validation_Cnt, 0) AS INTEGER) AS Validation_Cnt,
             CAST(COALESCE(case_exception.Decision_Cnt, 0) AS INTEGER) AS Decision_Cnt
         FROM (
             SELECT
@@ -220,7 +223,8 @@ FROM (
                 exception_row.Exc_Record_Key,
                 COUNT(*) AS Exception_Cnt,
                 SUM(CASE WHEN INDEX(exception_row.Exc_Severity, 'COMPLIANCE') BETWEEN 1 AND 9999 THEN 1 ELSE 0 END) AS Compliance_Cnt,
-                SUM(CASE WHEN INDEX(exception_row.Exc_Severity, 'VALIDATION') BETWEEN 1 AND 9999 OR INDEX(exception_row.Exc_Severity, 'TIMELI') BETWEEN 1 AND 9999 THEN 1 ELSE 0 END) AS Serious_Cnt,
+                SUM(CASE WHEN INDEX(exception_row.Exc_Severity, 'TIMELI') BETWEEN 1 AND 9999 THEN 1 ELSE 0 END) AS Timeliness_Cnt,
+                SUM(CASE WHEN INDEX(exception_row.Exc_Severity, 'VALIDATION') BETWEEN 1 AND 9999 THEN 1 ELSE 0 END) AS Validation_Cnt,
                 SUM(CASE WHEN INDEX(exception_row.Exc_Rule_Nm, 'DECISION') BETWEEN 1 AND 9999 OR INDEX(exception_row.Exc_Rule_Nm, 'DETERMINATION') BETWEEN 1 AND 9999 OR INDEX(exception_row.Exc_Element, 'DECISION') BETWEEN 1 AND 9999 OR INDEX(exception_row.Exc_Element, 'DETERMINATION') BETWEEN 1 AND 9999 OR INDEX(exception_row.Exc_Element, 'DETRMTN') BETWEEN 1 AND 9999 THEN 1 ELSE 0 END) AS Decision_Cnt
             FROM (
                 SELECT

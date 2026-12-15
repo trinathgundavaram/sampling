@@ -158,8 +158,8 @@ def test_the_workbook_has_every_sheet_dashboard_parameter_and_calculation():
     _, ds = _tables()
     calcs = [c for c in ds.findall("column") if c.find("calculation") is not None]
     sheets = [w.get("name") for w in root.find("worksheets")]
-    assert len(params.findall("column")) == 9
-    assert len(calcs) == 97
+    assert len(params.findall("column")) == 8
+    assert len(calcs) == 112
     assert len(sheets) == 43
     assert [d.get("name") for d in root.find("dashboards")] == [
         "0 Start here", "1 All records", "2 All exceptions", "3 All samples", "4 Overview", "5 Universe data",
@@ -747,6 +747,8 @@ def _filters(sheet):
 
 
 def _opens_on(run_type_field):
+    if run_type_field in ("Calculation_065", "Calculation_066"):
+        return ("member", '"Daily"')
     return ("level-members", None) if run_type_field.startswith("Calculation_") else ("member", '"WKLY"')
 
 
@@ -793,7 +795,8 @@ def test_every_filter_card_lists_only_what_goes_with_the_others():
         several = d.get("name")[:2] in ("1 ", "2 ", "3 ")
         for z in d.iter("zone"):
             if z.get("type") == "filter":
-                assert z.get("values") == "relevant", (d.get("name"), z.get("param"))
+                opens_daily = z.get("param").endswith(("Calculation_065:nk]", "Calculation_066:nk]"))
+                assert z.get("values") == ("database" if opens_daily else "relevant"), (d.get("name"), z.get("param"))
                 field = z.get("param").split(":")[1]
                 if field in SECTIONS or field in FIRST:
                     assert z.get("mode") == "dropdown", (d.get("name"), field)
@@ -802,7 +805,8 @@ def test_every_filter_card_lists_only_what_goes_with_the_others():
     for w in root.find("worksheets"):
         for f in w.iter("filter"):
             if f.get("filter-group"):
-                assert f[0].get("{http://www.tableausoftware.com/xml/user}ui-domain") == "relevant", (w.get("name"), f.get("column"))
+                opens_daily = f.get("column").endswith(("Calculation_065:nk]", "Calculation_066:nk]"))
+                assert f[0].get("{http://www.tableausoftware.com/xml/user}ui-domain") == ("database" if opens_daily else "relevant"), (w.get("name"), f.get("column"))
 
 
 def test_the_list_pages_filter_by_run_type_dates_batch_and_search():
@@ -958,7 +962,7 @@ def test_severity_trends_cover_daily_weekly_and_monthly_runs():
     rows = w.find("table/rows").text
     assert rows.startswith("([federated.odag1_sampling].[none:GRE_EXCEPTION_RPT_RUN_TY:nk] / (")
     assert "[sum:GRE_EXCEPTION_CNT:qk]" in rows and "[usr:Calculation_063:qk]" in rows
-    assert w.find("table/panes/pane/encodings/color").get("column") == "[federated.odag1_sampling].[none:GRE_EXCEPTION_SEVERITY:nk]"
+    assert w.find("table/panes/pane/encodings/color").get("column") == "[federated.odag1_sampling].[none:Calculation_136:nk]"
     assert _filters(w)["Calculation_040"][0].get("member") == "true"
     assert not {"GRE_EXCEPTION_RPT_RUN_TY", "Calculation_066"} & set(_filters(w))
 
@@ -1303,7 +1307,7 @@ def test_the_kpis_and_the_case_list_read_one_table_each():
 
 def test_sampled_cases_carry_their_exception_counts():
     text = _sql("04_Sample.sql")
-    for col in ("SAMPLE_EXCEPTION_CNT", "SAMPLE_COMPLIANCE_CNT", "SAMPLE_SERIOUS_CNT", "SAMPLE_DECISION_CNT"):
+    for col in ("SAMPLE_EXCEPTION_CNT", "SAMPLE_COMPLIANCE_CNT", "SAMPLE_TIMELINESS_CNT", "SAMPLE_VALIDATION_CNT", "SAMPLE_DECISION_CNT"):
         assert f" AS {col}" in text, col
     assert "GROUP BY 1, 2) case_exception ON case_exception.Exc_Run_Key = TRIM(sample_flags.SMPL_RUN_KEY)" in text
     assert "Calculation_092" in ET.tostring(_sheet("Sample mix KPIs"), encoding="unicode")
@@ -1503,3 +1507,53 @@ def test_the_data_source_lists_no_pill_of_a_field_that_is_gone():
         names = {c.get("name") for c in d.findall("column")}
         for i in d.findall("column-instance"):
             assert i.get("column") in names, (d.get("name"), i.get("column"))
+
+
+def test_default_sorts_name_only_fields_that_exist():
+    for d in _root().find("datasources"):
+        names = {c.get("name") for c in d.findall("column")} | {m.get("key") for m in d.iter("map")}
+        for s in d.iter("manual-sort"):
+            field = re.fullmatch(r"\[\w+:(.+):\w+\]", s.get("column"))[1]
+            assert f"[{field}]" in names, (d.get("name"), field)
+
+
+def test_risk_follows_the_priority_of_requirement_2_04():
+    calcs = _calcs()
+    assert calcs["Risk level"].startswith("CASE [Calculation_135] WHEN 'Timeliness' THEN 'Critical' WHEN 'Decision Making Error' THEN 'Critical' WHEN 'Data Validation Error' THEN 'High' WHEN 'Compliance Flag' THEN 'Medium'")
+    order = [calcs["Risk category"].index(w) for w in ("'TIMELI'", "'DETRMTN'", "'VALIDATION'", "'COMPLIANCE'")]
+    assert order == sorted(order)
+    assert calcs["Record risk"].startswith("IF [Calculation_031] >= 1 OR [Calculation_064] >= 1 THEN 'Critical'\nELSEIF [Calculation_134] >= 1 THEN 'High'\nELSEIF [Calculation_030] >= 1 THEN 'Medium'")
+    assert calcs["Risk order"] == "[Calculation_031] * 1000000 + [Calculation_064] * 10000 + [Calculation_134] * 100 + [Calculation_030]"
+    assert calcs["Case risk"].startswith("IF [SAMPLE_TIMELINESS_CNT] >= 1 OR [SAMPLE_DECISION_CNT] >= 1 THEN 'Critical' ELSEIF [SAMPLE_VALIDATION_CNT] >= 1 THEN 'High'")
+    assert "Parameter 9]" not in TWB.read_text() and "High-risk" not in TWB.read_text()
+
+
+def test_risk_charts_count_by_risk_level():
+    level = "[federated.odag1_sampling].[none:Calculation_136:nk]"
+    by_type = _sheet("Results by type")
+    assert by_type.find("table/rows").text.endswith("/ [federated.odag1_sampling].[:Measure Names])")
+    members = [g.get("member") for g in _filters(by_type)["Measure Names]"].iter("groupfilter") if g.get("member")]
+    assert members == [f'"[federated.odag1_sampling].[usr:Calculation_{n}:qk]"' for n in ("145", "146", "147", "148")]
+    calcs = _calcs()
+    assert calcs["Data validation error exceptions"] == "SUM(IF CONTAINS(UPPER([GRE_EXCEPTION_SEVERITY]), 'VALIDATION') THEN [GRE_EXCEPTION_CNT] ELSE 0 END)"
+    assert calcs["Compliance flag exceptions"] == "SUM(IF CONTAINS(UPPER([GRE_EXCEPTION_SEVERITY]), 'COMPLIANCE') THEN [GRE_EXCEPTION_CNT] ELSE 0 END)"
+    for n in ("Severity trends by run type", "Risk trends"):
+        assert level in {c.get("column") for c in _sheet(n).iter("color")}, n
+    kpis = ET.tostring(_sheet("Risk KPIs"), encoding="unicode")
+    assert all(f"usr:Calculation_{c}:qk" in kpis for c in ("034", "137", "138"))
+
+
+def test_changes_asked_for_on_the_record_pages():
+    calcs = _calcs()
+    for c in ("Matches the search (ODAG1)", "Matches the search (Exceptions)", "Matches the search (Sample)"):
+        assert "IFNULL(MIN([UNIVERSE_ODAG1_REQUEST_TYPE]), '')), UPPER(TRIM(" in calcs[c], c
+    assert calcs["Medical necessity denial %"] == "[Calculation_077] / COUNT([UNIVERSE_ODAG1_RECORD_KEY])"
+    mix = ET.tostring(_sheet("Authorization KPIs"), encoding="unicode")
+    assert "usr:Calculation_139:qk" in mix and "usr:Calculation_077:qk" not in mix
+    area = _sheet("Universe by area")
+    assert area.find("table/cols").text == "[federated.odag1_sampling].[:Measure Names]"
+    members = [g.get("member") for g in _filters(area)["Measure Names]"].iter("groupfilter") if g.get("member")]
+    assert members == [f'"[federated.odag1_sampling].[usr:Calculation_{n}:qk]"' for n in ("140", "141", "142", "143", "144")]
+    assert calcs["Dismissed (ODAG1)"] == "SUM(IF [UNIVERSE_ODAG1_DETERMINATION] = 'Dismissed' THEN 1 ELSE 0 END)"
+    days = ET.tostring(_sheet("Days to decision"), encoding="unicode")
+    assert "Average days from request to decision" in days and "Late (failed a GRE timeliness rule)" in days
