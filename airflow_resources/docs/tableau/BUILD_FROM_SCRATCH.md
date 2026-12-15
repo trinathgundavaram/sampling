@@ -1,6 +1,6 @@
 # ODAG1 Sampling dashboard: build it from scratch in Tableau
 
-The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: two data sources (**ODAG1 Sampling** with 15 tables and **ODAG1 Retention** with the Retention table), 9 parameters, 97 calculated fields, 43 worksheets, 38 click actions and **11 dashboards**, listed below. It opens on **0 Start here**.
+The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: two data sources (**ODAG1 Sampling** with 15 tables and **ODAG1 Retention** with the Retention table), 8 parameters, 112 calculated fields, 43 worksheets, 38 click actions and **11 dashboards**, listed below. It opens on **0 Start here**.
 
 **Quick start: use the ready workbook**
 
@@ -47,7 +47,7 @@ The dashboards:
 | 3 All samples | Every sampled case of one or several reports, with its full ODAG1 record and its exceptions |
 | 4 Overview | Universe, exception and sample KPIs and trends |
 | 5 Universe data | Determinations, decision times, areas, record trends and every report received |
-| 6 Universe risks and errors | Exceptions by severity, service type and rule, the records behind them, trends and the rule library |
+| 6 Universe risks and errors | Exceptions by risk level, service type and rule, the records behind them, trends and the rule library |
 | 7 Weekly sample | Sample by area, cases to audit, targets and caps |
 | 8 Sample metrics and CPT trends | Universe to sample, sample against universe, universe checks, CPT codes, run trend |
 | 9 Operations and configuration | Sampling runs, GRE runs, batches, revalidation, refinement, retention, sampling rules |
@@ -140,7 +140,7 @@ Sampling may run for any run type. No query is limited to one run type. `01_Univ
 
 **One set of cards per page.** Each page has one set of **Run type**, **Report start** and **Report end** cards at the top, and every sheet under it follows. **4 Overview** has three sets (ODAG1 data, GRE exceptions, Sampling), and **9 Operations and configuration** has one per log, because those are separate tables.
 
-- **Run type** reads **Daily**, **Weekly**, **Monthly** or **Ad hoc**. Records and exceptions open on **(All)**, which shows the first run type that has data in that order. Sampling opens on **Weekly**. On the sampling fields the names are aliases: right-click each field ending in `RUN_TY`, **Aliases...**.
+- **Run type** reads **Daily**, **Weekly**, **Monthly** or **Ad hoc**. Records and exceptions open on **Daily**, the newest daily report; their **Run type** cards use **All Values in Database**, so every run type is always listed. Sampling opens on **Weekly**. On the sampling fields the names are aliases: right-click each field ending in `RUN_TY`, **Aliases...**.
 - **Report start** lists the start dates; the newest of each run type reads **(Latest Batch)**. **(All)** shows that newest report. Pick another date to open an older one.
 - **Report end** lists the end dates. When one period has several batches, each is listed with its batch ID.
 - Spellings are cleaned in the queries: `Daily`, `DAILY` and `DLY` all count as Daily, and so on.
@@ -151,7 +151,7 @@ Sampling may run for any run type. No query is limited to one run type. `01_Univ
 
 ### 3.1 Create the parameters
 
-Create all 9 parameters now, before Part 4. Go to **Sheet 1**. In the Data pane click the arrow at the top, **Create Parameter...**, and create these.
+Create all 8 parameters now, before Part 4. Go to **Sheet 1**. In the Data pane click the arrow at the top, **Create Parameter...**, and create these.
 
 | Name | Data type | Current value | Allowable values | Settings |
 |---|---|---|---|---|
@@ -159,7 +159,6 @@ Create all 9 parameters now, before Part 4. Go to **Sheet 1**. In the Data pane 
 | Delivery deadline hour (Friday, CT) | Integer | 15 | Range | Minimum 0, Maximum 23, Step size 1 |
 | Show records | String | No | List | Type these values, one per row: No, Yes |
 | Color bars by | String | Determination | List | Type these values, one per row: Determination, Standard or expedited |
-| High-risk compliance flags | Integer | 3 | Range | Minimum 1, Maximum 20, Step size 1 |
 | Trend by | String | Report period | List | Type these values, one per row: Report period, Month, Quarter, Year |
 | Reports shown | String | Newest report | List | Type these values, one per row: Newest report, Every report picked |
 | Search | String | (leave empty) | All |  |
@@ -171,7 +170,7 @@ The run type, report start and report end are not parameters: each section picks
 - **Search**: one box for the record lists. It finds an authorization ID, member ID, name, CPT code or contract.
 - **Alert threshold (% change)**: a trend bar turns red when the count moves more than this from the prior report of the same run type. 0.2 is 20%.
 - **Trend by** adds reports up into months, quarters or years. **Split trend by** picks the lines of *Record trends*.
-- **High-risk compliance flags**: a record with at least this many compliance flags is high risk. Any data validation error or timeliness result is always high risk.
+- **Risk** has no parameter: Timeliness and Decision Making Errors are **Critical**, Data Validation Errors **High**, Compliance Flags **Medium** (requirement 2.04, in that priority order).
 - **Show records**: Yes loads page 10. No keeps it from loading every record.
 - **Late** has no parameter: a record is late when it failed a GRE timeliness rule.
 
@@ -218,7 +217,7 @@ Each step adds one table to the data source, then the calculated fields and shee
 4. Drag each item in, then on the **Layout** tab type its **Position** (x, y) and **Size** (w, h).
 5. Each sheet: on its title bar arrow choose the **Fit** named in the table. **Entire View** squeezes every row into the box, so use it only for KPIs and charts: a long list turns into a grey block or overlapping text. **Standard** is for every list: it keeps the rows and columns at their own size and scrolls down and sideways, so the numbers never turn into `###` and the list never shows blank. **Fit Width** is only for short bar lists.
     - If a heading is cut (`UNIVERS..`), drag the right edge of that heading on the sheet itself until it shows. If a KPI shows `####`, its box is too narrow: widen it.
-6. **Cards.** Select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field; for a parameter, **Parameters**. On the card's arrow choose the style shown and **Only Relevant Values**, so every filter narrows the others. The same run type and report cards are shared: **Apply to Worksheets > Selected Worksheets** and tick every sheet that has the same filter (its section lists them).
+6. **Cards.** Select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field; for a parameter, **Parameters**. On the card's arrow choose the style shown and **Only Relevant Values**, so every filter narrows the others. The one exception is the **Run type** card of records and exceptions: choose **All Values in Database**, so it always lists every run type. The same run type and report cards are shared: **Apply to Worksheets > Selected Worksheets** and tick every sheet that has the same filter (its section lists them).
 7. A sheet can sit on more than one dashboard (for example the KPI rows): drag the same sheet in again.
 
 Every dashboard has the same header: a text object at x **0**, y **0**, w **1600**, h **56** with a dark background (`#17233f`), the page name *(size 18, bold, white)* and what it covers *(size 10)* on the same line. Items start 24 pixels from the left and have 20 pixels between them. The right end of the header is for the **Download** button (the part on exporting).
@@ -423,10 +422,10 @@ CASE [Split trend by] WHEN 'Standard or expedited' THEN [UNIVERSE_ODAG1_PROCESSI
 
 #### Calculated field: Matches the search (ODAG1)
 
-True when the authorization ID, member ID, name, CPT code or contract contains what is typed in **Search**. An empty box keeps every row.
+True when the authorization ID, member ID, name, CPT code, contract or request type contains what is typed in **Search**. An empty box keeps every row.
 
 ```
-IFNULL([Search], '') = '' OR CONTAINS(UPPER(IFNULL(MIN([UNIVERSE_ODAG1_AUTHZN_ID]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_MBR_ID]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_MBR_FRST_NM]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_MBR_LAST_NM]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_CPT_PROC_CD]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_CNTRCT_NUM]), '')), UPPER(TRIM([Search])))
+IFNULL([Search], '') = '' OR CONTAINS(UPPER(IFNULL(MIN([UNIVERSE_ODAG1_AUTHZN_ID]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_MBR_ID]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_MBR_FRST_NM]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_MBR_LAST_NM]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_CPT_PROC_CD]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_CNTRCT_NUM]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_REQUEST_TYPE]), '')), UPPER(TRIM([Search])))
 ```
 
 #### Calculated field: First 100 rows
@@ -445,7 +444,7 @@ Tables: Universe ODAG1. On **1 All records**.
 1. **Rows:** drag, in this order, `UNIVERSE_ODAG1_RUN_TY`, `UNIVERSE_ODAG1_RPT_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `UNIVERSE_ODAG1_RPT_END_DT` (right-click the pill: **Exact Date**, then **Discrete**), `UNIVERSE_ODAG1_BTCH_ID`, `UNIVERSE_ODAG1_RECORD_KEY`, `UNIVERSE_ODAG1_AUTHZN_ID`, `UNIVERSE_ODAG1_SRC_DATA_KEY` (if it turns green, right-click it: **Dimension**, then **Discrete**), `UNIVERSE_ODAG1_MBR_FRST_NM`, `UNIVERSE_ODAG1_MBR_LAST_NM`, `UNIVERSE_ODAG1_MBR_ID`, `UNIVERSE_ODAG1_CNTRCT_NUM`, `UNIVERSE_ODAG1_PBP_NUM`, `UNIVERSE_ODAG1_FDR_NM`, `UNIVERSE_ODAG1_AUTHZN_REQ_DT`, `UNIVERSE_ODAG1_AUTHZN_REQ_DT_TM`, `UNIVERSE_ODAG1_AOR_NOTFTN_RCPT_DT`, `UNIVERSE_ODAG1_AOR_NOTFTN_RCPT_DT_TM`, `UNIVERSE_ODAG1_DETRMTN_NOTFTN_DT`, `UNIVERSE_ODAG1_DETRMTN_NOTFTN_DT_TM`, `UNIVERSE_ODAG1_MBR_ORAL_NOTFTN_DT`, `UNIVERSE_ODAG1_MBR_ORAL_NOTFTN_DT_TM`, `UNIVERSE_ODAG1_MBR_WRTN_NOTFTN_DT`, `UNIVERSE_ODAG1_MBR_WRTN_NOTFTN_DT_TM`, `UNIVERSE_ODAG1_PROV_WRTN_NOTFTN_DT`, `UNIVERSE_ODAG1_EFFUATION_DT`, `UNIVERSE_ODAG1_AUTHZN_REQ_DETRMTN_TY`, `UNIVERSE_ODAG1_AUTHZN_REQ_STD_OR_EXPDT_IND`, `UNIVERSE_ODAG1_AUTHZN_REQ_EXPDT_PROCS_STD_IND`, `UNIVERSE_ODAG1_TIMEFRAME_EXT_IND`, `UNIVERSE_ODAG1_PART_B_DRUG_REQ_IND`, `UNIVERSE_ODAG1_REQSTR_TY_CD`, `UNIVERSE_ODAG1_ISS_DESC`, `UNIVERSE_ODAG1_REQ_DENY_FOR_LACK_OF_MED_NECTY_IND`, `UNIVERSE_ODAG1_SVC_CTGRY_CD`, `UNIVERSE_ODAG1_AUTHZN_STAT_RSN_DESC`, `UNIVERSE_ODAG1_AUTHZN_STAT_RSN`, `UNIVERSE_ODAG1_REQ_PROV_TY`, `UNIVERSE_ODAG1_SVC_PROV_TY`, `UNIVERSE_ODAG1_CPT_PROC_CD`, `UNIVERSE_ODAG1_DISCHRG_ICD_DIAG_CD`, `UNIVERSE_ODAG1_AUTHZN_REVW_TY`, `UNIVERSE_ODAG1_AUTHZN_REVSN_NUM` (if it turns green, right-click it: **Dimension**, then **Discrete**), `UNIVERSE_ODAG1_UNVRS_VRSN_CD`, `UNIVERSE_ODAG1_FILE_NM`, `UNIVERSE_ODAG1_ETL_LOAD_DT_TM` (right-click the pill: **Exact Date**, then **Discrete**), `UNIVERSE_ODAG1_ETL_LAST_UPDT_DT_TM` (right-click the pill: **Exact Date**, then **Discrete**).
 1. On the Marks card choose **Text**.
 1. Drag `CNT(UNIVERSE_ODAG1_RECORD_KEY)` onto **Text**.
-1. Drag `Run type (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
+1. Drag `Run type (ODAG1)` onto **Filters**, tick only **Daily**, OK, then right-click it, **Add to Context**.
 1. Drag `Report start (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report end (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
@@ -469,7 +468,7 @@ Tables: Universe ODAG1. On **4 Overview**, **5 Universe data**.
 1. On the **Measure Values** card drag every pill off, then drag in, in this order: `CNT(UNIVERSE_ODAG1_RECORD_KEY)`, `COUNTD(UNIVERSE_ODAG1_AUTHZN_ID)` (right-click the pill: **Measure > Count (Distinct)**).
 1. Right-click each header, **Edit Alias...**: `CNT(UNIVERSE_ODAG1_RECORD_KEY)` **ODAG1 rows**, `COUNTD(UNIVERSE_ODAG1_AUTHZN_ID)` **Authorizations**.
 1. Click **Text** on the Marks card, **...**, select all, font size **18**, **bold**, OK. Set **Fit** (toolbar) to **Entire View**.
-1. Drag `Run type (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
+1. Drag `Run type (ODAG1)` onto **Filters**, tick only **Daily**, OK, then right-click it, **Add to Context**.
 1. Drag `Report start (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report end (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report to show (ODAG1)` onto **Filters**, tick only **True**, OK.
@@ -485,10 +484,10 @@ Tables: Universe ODAG1. On **4 Overview**, **5 Universe data**.
 1. On the Marks card choose **Automatic**.
 1. Drag `Measure Values` onto **Label**.
 1. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Detail**.
-1. On the **Measure Values** card drag every pill off, then drag in, in this order: `Approved %`, `Denied %`, `Dismissed %`, `Standard %`, `Expedited %`, `Part B %`, `Extension %`, `Out-of-network %`, `Medical necessity denials`.
+1. On the **Measure Values** card drag every pill off, then drag in, in this order: `Approved %`, `Denied %`, `Dismissed %`, `Standard %`, `Expedited %`, `Part B %`, `Extension %`, `Out-of-network %`, `Medical necessity denial %`.
 1. Right-click each header, **Edit Alias...**: `Approved %` **Approved %**, `Dismissed %` **Dismissed %**, `Standard %` **Standard %**.
 1. Click **Text** on the Marks card, **...**, select all, font size **18**, **bold**, OK. Set **Fit** (toolbar) to **Entire View**.
-1. Drag `Run type (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
+1. Drag `Run type (ODAG1)` onto **Filters**, tick only **Daily**, OK, then right-click it, **Add to Context**.
 1. Drag `Report start (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report end (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report to show (ODAG1)` onto **Filters**, tick only **True**, OK.
@@ -505,7 +504,7 @@ Tables: Universe ODAG1. On **5 Universe data**.
 1. Drag `CNT(UNIVERSE_ODAG1_RECORD_KEY)` onto **Color**.
 1. Drag `CNT(UNIVERSE_ODAG1_RECORD_KEY)` onto **Label**.
 1. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Detail**.
-1. Drag `Run type (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
+1. Drag `Run type (ODAG1)` onto **Filters**, tick only **Daily**, OK, then right-click it, **Add to Context**.
 1. Drag `Report start (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report end (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report to show (ODAG1)` onto **Filters**, tick only **True**, OK.
@@ -523,7 +522,7 @@ Tables: Universe ODAG1. On **5 Universe data**.
 1. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Detail**.
 1. On the **Measure Values** card drag every pill off, then drag in, in this order: `CNT(UNIVERSE_ODAG1_RECORD_KEY)`, `COUNTD(UNIVERSE_ODAG1_AUTHZN_ID)` (right-click the pill: **Measure > Count (Distinct)**), `Approved %`, `Denied %`, `Dismissed %`.
 1. Right-click each header, **Edit Alias...**: `CNT(UNIVERSE_ODAG1_RECORD_KEY)` **ODAG1 rows**, `COUNTD(UNIVERSE_ODAG1_AUTHZN_ID)` **Authorizations**, `Approved %` **Approved %**, `Dismissed %` **Dismissed %**.
-1. Drag `Run type (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
+1. Drag `Run type (ODAG1)` onto **Filters**, tick only **Daily**, OK, then right-click it, **Add to Context**.
 1. Drag `Run type to show (ODAG1)` onto **Filters**, tick only **True**, OK.
 1. Sort `UNIVERSE_ODAG1_RPT_START_DT`: click the pill's arrow, **Sort**, Sort By **Alphabetic**, **Descending**, close.
 1. Double-click the title and type: **Reports received** *(bold, 12)*, then on the same line *every report of the run type picked* *(size 9, grey)*
@@ -648,12 +647,20 @@ Uses GRE exceptions.
 { FIXED [GRE_EXCEPTION_RUN_KEY], [GRE_EXCEPTION_RECORD_KEY] : SUM(IF CONTAINS(UPPER([GRE_EXCEPTION_SEVERITY]), 'COMPLIANCE') THEN [GRE_EXCEPTION_CNT] ELSE 0 END) }
 ```
 
-#### Calculated field: Errors and timeliness (record)
+#### Calculated field: Timeliness results (record)
 
-Uses GRE exceptions.
+Uses GRE exceptions. The record's Timeliness results in the batch.
 
 ```
-{ FIXED [GRE_EXCEPTION_RUN_KEY], [GRE_EXCEPTION_RECORD_KEY] : SUM(IF CONTAINS(UPPER([GRE_EXCEPTION_SEVERITY]), 'VALIDATION') OR CONTAINS(UPPER([GRE_EXCEPTION_SEVERITY]), 'TIMELI') THEN [GRE_EXCEPTION_CNT] ELSE 0 END) }
+{ FIXED [GRE_EXCEPTION_RUN_KEY], [GRE_EXCEPTION_RECORD_KEY] : SUM(IF CONTAINS(UPPER([GRE_EXCEPTION_SEVERITY]), 'TIMELI') THEN [GRE_EXCEPTION_CNT] ELSE 0 END) }
+```
+
+#### Calculated field: Data validation errors (record)
+
+Uses GRE exceptions. The record's Data Validation Errors in the batch.
+
+```
+{ FIXED [GRE_EXCEPTION_RUN_KEY], [GRE_EXCEPTION_RECORD_KEY] : SUM(IF CONTAINS(UPPER([GRE_EXCEPTION_SEVERITY]), 'VALIDATION') THEN [GRE_EXCEPTION_CNT] ELSE 0 END) }
 ```
 
 #### Calculated field: Decision results (record)
@@ -664,30 +671,147 @@ Uses GRE exceptions. Counts the results of the record whose rule name or element
 { FIXED [GRE_EXCEPTION_RUN_KEY], [GRE_EXCEPTION_RECORD_KEY] : SUM(IF CONTAINS(UPPER([GRE_EXCEPTION_RULE_NM]), 'DECISION') OR CONTAINS(UPPER([GRE_EXCEPTION_RULE_NM]), 'DETERMINATION') OR CONTAINS(UPPER([GRE_EXCEPTION_ELEMENT_NAME]), 'DECISION') OR CONTAINS(UPPER([GRE_EXCEPTION_ELEMENT_NAME]), 'DETERMINATION') OR CONTAINS(UPPER([GRE_EXCEPTION_ELEMENT_NAME]), 'DETRMTN') THEN [GRE_EXCEPTION_CNT] ELSE 0 END) }
 ```
 
-#### Calculated field: Record risk
+#### Calculated field: Risk category
 
-Uses GRE exceptions.
+Uses GRE exceptions. The category of one exception, in priority order. A rule with more than one severity takes the first that applies, so each exception has one category.
 
 ```
-IF [Errors and timeliness (record)] >= 1 OR [Decision results (record)] >= 1 OR [Compliance flags (record)] >= [High-risk compliance flags] THEN 'High'
+IF CONTAINS(UPPER([GRE_EXCEPTION_SEVERITY]), 'TIMELI') THEN 'Timeliness'
+ELSEIF CONTAINS(UPPER([GRE_EXCEPTION_RULE_NM]), 'DECISION') OR CONTAINS(UPPER([GRE_EXCEPTION_RULE_NM]), 'DETERMINATION') OR CONTAINS(UPPER([GRE_EXCEPTION_ELEMENT_NAME]), 'DECISION') OR CONTAINS(UPPER([GRE_EXCEPTION_ELEMENT_NAME]), 'DETERMINATION') OR CONTAINS(UPPER([GRE_EXCEPTION_ELEMENT_NAME]), 'DETRMTN') THEN 'Decision Making Error'
+ELSEIF CONTAINS(UPPER([GRE_EXCEPTION_SEVERITY]), 'VALIDATION') THEN 'Data Validation Error'
+ELSEIF CONTAINS(UPPER([GRE_EXCEPTION_SEVERITY]), 'COMPLIANCE') THEN 'Compliance Flag'
+ELSE 'Other' END
+```
+
+#### Calculated field: Risk level
+
+Uses GRE exceptions. The risk level of one exception: Timeliness and Decision Making Errors are **Critical**, Data Validation Errors **High**, Compliance Flags **Medium** (requirement 2.04, in that priority order). Right-click the field, **Default Properties > Sort**, **Manual**: Critical, High, Medium, Low.
+
+```
+CASE [Risk category] WHEN 'Timeliness' THEN 'Critical' WHEN 'Decision Making Error' THEN 'Critical' WHEN 'Data Validation Error' THEN 'High' WHEN 'Compliance Flag' THEN 'Medium' ELSE 'Low' END
+```
+
+#### Calculated field: Record risk
+
+Uses GRE exceptions. The risk of a record is its worst exception: Timeliness and Decision Making Errors are **Critical**, Data Validation Errors **High**, Compliance Flags **Medium** (requirement 2.04, in that priority order).
+
+```
+IF [Timeliness results (record)] >= 1 OR [Decision results (record)] >= 1 THEN 'Critical'
+ELSEIF [Data validation errors (record)] >= 1 THEN 'High'
 ELSEIF [Compliance flags (record)] >= 1 THEN 'Medium'
 ELSE 'Low' END
 ```
 
 #### Calculated field: Risk order
 
+Uses GRE exceptions. Sorts the list: timeliness results first, then decision making errors, data validation errors and compliance flags.
+
+```
+[Timeliness results (record)] * 1000000 + [Decision results (record)] * 10000 + [Data validation errors (record)] * 100 + [Compliance flags (record)]
+```
+
+#### Calculated field: Critical records
+
 Uses GRE exceptions.
 
 ```
-[Errors and timeliness (record)] * 1000 + [Decision results (record)] * 100 + [Compliance flags (record)]
+COUNTD(IF [Record risk] = 'Critical' THEN [GRE_EXCEPTION_RECORD_KEY] END)
 ```
 
-#### Calculated field: High-risk records
+#### Calculated field: High records
 
 Uses GRE exceptions.
 
 ```
 COUNTD(IF [Record risk] = 'High' THEN [GRE_EXCEPTION_RECORD_KEY] END)
+```
+
+#### Calculated field: Medium records
+
+Uses GRE exceptions.
+
+```
+COUNTD(IF [Record risk] = 'Medium' THEN [GRE_EXCEPTION_RECORD_KEY] END)
+```
+
+#### Calculated field: Medical necessity denial %
+
+Uses Universe ODAG1. Medical necessity denials as a share of all the records of the report, like the other columns of Authorization mix. Right-click the field, **Default Properties > Number Format > Percentage**, 1 decimal.
+
+```
+[Medical necessity denials] / COUNT([UNIVERSE_ODAG1_RECORD_KEY])
+```
+
+#### Calculated field: Approved (ODAG1)
+
+Uses Universe ODAG1. A column of Universe by area. It shows 0 when there are none, so the column is always there. Right-click the field, **Default Properties > Number Format > Number (Custom)**, 0 decimals.
+
+```
+SUM(IF [UNIVERSE_ODAG1_DETERMINATION] = 'Approved' THEN 1 ELSE 0 END)
+```
+
+#### Calculated field: Denied (ODAG1)
+
+Uses Universe ODAG1. A column of Universe by area. Right-click the field, **Default Properties > Number Format > Number (Custom)**, 0 decimals.
+
+```
+SUM(IF [UNIVERSE_ODAG1_DETERMINATION] = 'Denied' THEN 1 ELSE 0 END)
+```
+
+#### Calculated field: Dismissed (ODAG1)
+
+Uses Universe ODAG1. A column of Universe by area: it shows 0 when the report has no dismissed records, so the Dismissed column is always there. Right-click the field, **Default Properties > Number Format > Number (Custom)**, 0 decimals.
+
+```
+SUM(IF [UNIVERSE_ODAG1_DETERMINATION] = 'Dismissed' THEN 1 ELSE 0 END)
+```
+
+#### Calculated field: Missing determination (ODAG1)
+
+Uses Universe ODAG1. A column of Universe by area: records with no determination. Right-click the field, **Default Properties > Number Format > Number (Custom)**, 0 decimals.
+
+```
+SUM(IF [UNIVERSE_ODAG1_DETERMINATION] = 'Missing' THEN 1 ELSE 0 END)
+```
+
+#### Calculated field: Other determination (ODAG1)
+
+Uses Universe ODAG1. A column of Universe by area: records whose determination is not Approved, Denied or Dismissed. Right-click the field, **Default Properties > Number Format > Number (Custom)**, 0 decimals.
+
+```
+SUM(IF [UNIVERSE_ODAG1_DETERMINATION] = 'Other' THEN 1 ELSE 0 END)
+```
+
+#### Calculated field: Timeliness exceptions
+
+Uses GRE exceptions. A bar of Exceptions by risk (Critical). Every exception whose severity contains Timeliness, also when the rule has a second severity. Right-click the field, **Default Properties > Number Format > Number (Custom)**, 0 decimals.
+
+```
+SUM(IF CONTAINS(UPPER([GRE_EXCEPTION_SEVERITY]), 'TIMELI') THEN [GRE_EXCEPTION_CNT] ELSE 0 END)
+```
+
+#### Calculated field: Decision making error exceptions
+
+Uses GRE exceptions. A bar of Exceptions by risk (Critical): exceptions whose rule name or element name is about the decision. Right-click the field, **Default Properties > Number Format > Number (Custom)**, 0 decimals.
+
+```
+SUM(IF CONTAINS(UPPER([GRE_EXCEPTION_RULE_NM]), 'DECISION') OR CONTAINS(UPPER([GRE_EXCEPTION_RULE_NM]), 'DETERMINATION') OR CONTAINS(UPPER([GRE_EXCEPTION_ELEMENT_NAME]), 'DECISION') OR CONTAINS(UPPER([GRE_EXCEPTION_ELEMENT_NAME]), 'DETERMINATION') OR CONTAINS(UPPER([GRE_EXCEPTION_ELEMENT_NAME]), 'DETRMTN') THEN [GRE_EXCEPTION_CNT] ELSE 0 END)
+```
+
+#### Calculated field: Data validation error exceptions
+
+Uses GRE exceptions. A bar of Exceptions by risk (High). A rule with severity *Compliance Flag, Data Validation Error* counts here and under Compliance flag exceptions. Right-click the field, **Default Properties > Number Format > Number (Custom)**, 0 decimals.
+
+```
+SUM(IF CONTAINS(UPPER([GRE_EXCEPTION_SEVERITY]), 'VALIDATION') THEN [GRE_EXCEPTION_CNT] ELSE 0 END)
+```
+
+#### Calculated field: Compliance flag exceptions
+
+Uses GRE exceptions. A bar of Exceptions by risk (Medium). Right-click the field, **Default Properties > Number Format > Number (Custom)**, 0 decimals.
+
+```
+SUM(IF CONTAINS(UPPER([GRE_EXCEPTION_SEVERITY]), 'COMPLIANCE') THEN [GRE_EXCEPTION_CNT] ELSE 0 END)
 ```
 
 #### Calculated field: Report end (Exceptions)
@@ -748,10 +872,10 @@ MIN(IF [First run type (Exceptions)] THEN 1 ELSE 0 END) = 1
 
 #### Calculated field: Matches the search (Exceptions)
 
-True when the authorization ID, member ID, name, CPT code or contract contains what is typed in **Search**. An empty box keeps every row.
+True when the authorization ID, member ID, name, CPT code, contract or request type contains what is typed in **Search**. An empty box keeps every row.
 
 ```
-IFNULL([Search], '') = '' OR CONTAINS(UPPER(IFNULL(MIN([GRE_EXCEPTION_SRC_KEY_VALUE]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_AUTHZN_ID]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_MBR_ID]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_MBR_FRST_NM]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_MBR_LAST_NM]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_CPT_PROC_CD]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_CNTRCT_NUM]), '')), UPPER(TRIM([Search])))
+IFNULL([Search], '') = '' OR CONTAINS(UPPER(IFNULL(MIN([GRE_EXCEPTION_SRC_KEY_VALUE]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_AUTHZN_ID]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_MBR_ID]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_MBR_FRST_NM]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_MBR_LAST_NM]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_CPT_PROC_CD]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_CNTRCT_NUM]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_REQUEST_TYPE]), '')), UPPER(TRIM([Search])))
 ```
 
 #### Sheet: All exceptions
@@ -764,7 +888,7 @@ Tables: GRE exceptions, Universe ODAG1. On **2 All exceptions**.
 1. Drag `Record risk` onto **Color**.
 1. Drag `SUM(GRE_EXCEPTION_CNT)` onto **Text**.
 1. Drag `ATTR(GRE_EXCEPTION_BUSINESS_RULE)` (right-click the pill: **Attribute**) onto **Tooltip**.
-1. Drag `Run type (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
+1. Drag `Run type (Exceptions)` onto **Filters**, tick only **Daily**, OK, then right-click it, **Add to Context**.
 1. Drag `Report start (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report end (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `GRE_EXCEPTION_RUN_KEY` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
@@ -786,10 +910,10 @@ Tables: GRE exceptions. On **4 Overview**.
 1. On the Marks card choose **Automatic**.
 1. Drag `Measure Values` onto **Label**.
 1. Drag `GRE_EXCEPTION_RUN_KEY` onto **Detail**.
-1. On the **Measure Values** card drag every pill off, then drag in, in this order: `SUM(GRE_EXCEPTION_CNT)`, `COUNTD(GRE_EXCEPTION_RECORD_KEY)` (right-click the pill: **Measure > Count (Distinct)**), `Exception rate`, `High-risk records`, `COUNTD(GRE_EXCEPTION_RULE_ID)` (right-click the pill: **Measure > Count (Distinct)**).
-1. Right-click each header, **Edit Alias...**: `SUM(GRE_EXCEPTION_CNT)` **Exceptions**, `COUNTD(GRE_EXCEPTION_RECORD_KEY)` **Records with exceptions**, `High-risk records` **High-risk records**, `COUNTD(GRE_EXCEPTION_RULE_ID)` **Rules with exceptions**.
+1. On the **Measure Values** card drag every pill off, then drag in, in this order: `SUM(GRE_EXCEPTION_CNT)`, `COUNTD(GRE_EXCEPTION_RECORD_KEY)` (right-click the pill: **Measure > Count (Distinct)**), `Exception rate`, `Critical records`, `High records`, `Medium records`, `COUNTD(GRE_EXCEPTION_RULE_ID)` (right-click the pill: **Measure > Count (Distinct)**).
+1. Right-click each header, **Edit Alias...**: `SUM(GRE_EXCEPTION_CNT)` **Exceptions**, `COUNTD(GRE_EXCEPTION_RECORD_KEY)` **Records with exceptions**, `Critical records` **Critical records**, `High records` **High records**, `Medium records` **Medium records**, `COUNTD(GRE_EXCEPTION_RULE_ID)` **Rules with exceptions**.
 1. Click **Text** on the Marks card, **...**, select all, font size **18**, **bold**, OK. Set **Fit** (toolbar) to **Entire View**.
-1. Drag `Run type (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
+1. Drag `Run type (Exceptions)` onto **Filters**, tick only **Daily**, OK, then right-click it, **Add to Context**.
 1. Drag `Report start (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report end (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report to show (Exceptions)` onto **Filters**, tick only **True**, OK.
@@ -812,7 +936,7 @@ Tables: GRE exceptions, Universe ODAG1. On **4 Overview**.
 1. Right-click `Records change vs prior period`, **Compute Using > Table (across)**.
 1. Right-click `Aberration (Universe)`, **Compute Using > Table (across)** for it and the fields inside it (**Edit Table Calculation**).
 1. Drag `Scheduled run type (ODAG1)` onto **Filters**, tick only **True**, OK.
-1. Drag `Run type (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
+1. Drag `Run type (ODAG1)` onto **Filters**, tick only **Daily**, OK, then right-click it, **Add to Context**.
 1. Drag `Run type to show (ODAG1)` onto **Filters**, tick only **True**, OK.
 1. Double-click each axis and type its title: `CNT(UNIVERSE_ODAG1_RECORD_KEY)` **Records**, `Records change vs prior period` **Change**, `Denied %` **Denied %**, `Dismissed %` **Dismissed %**, `Late %` **Late %**, `Trend date (ODAG1)` **Report start date**. Right-click the date axis, **Format > Scale > Dates**, and type `mm/dd/yy`.
 1. Double-click the title and type: **Universe trend** *(bold, 12)*, then on the same line *records, change, denied, dismissed and late rates* *(size 9, grey)*
@@ -823,12 +947,12 @@ Tables: GRE exceptions. On **4 Overview**.
 
 1. Create a new worksheet and rename its tab **Risk trends**.
 1. **Columns:** `Trend date (Exceptions)` (right-click the pill: the second **Day**, so it is green and continuous).
-1. **Rows:** drag, in this order, `SUM(GRE_EXCEPTION_CNT)`, `High-risk records`, `Risk change vs prior period`.
+1. **Rows:** drag, in this order, `SUM(GRE_EXCEPTION_CNT)`, `Critical records`, `Risk change vs prior period`.
 1. On the Marks card (the **All** tab) choose **Line**.
 1. Drag `GRE_EXCEPTION_RPT_RUN_TY` onto **Detail** (the **All** tab).
 1. Drag `Scheduled run type (Exceptions)` onto **Detail** (the **All** tab).
 1. On the Marks card (the tab of `SUM(GRE_EXCEPTION_CNT)`) choose **Bar**.
-1. Drag `GRE_EXCEPTION_SEVERITY` onto **Color** (the tab of `SUM(GRE_EXCEPTION_CNT)`).
+1. Drag `Risk level` onto **Color** (the tab of `SUM(GRE_EXCEPTION_CNT)`).
 1. Drag `GRE_EXCEPTION_RPT_RUN_TY` onto **Detail** (the tab of `SUM(GRE_EXCEPTION_CNT)`).
 1. Drag `Scheduled run type (Exceptions)` onto **Detail** (the tab of `SUM(GRE_EXCEPTION_CNT)`).
 1. On the Marks card (the tab of `Risk change vs prior period`) choose **Bar**.
@@ -838,9 +962,9 @@ Tables: GRE exceptions. On **4 Overview**.
 1. Right-click `Risk change vs prior period`, **Compute Using > Table (across)**.
 1. Right-click `Aberration (Exceptions)`, **Compute Using > Table (across)** for it and the fields inside it (**Edit Table Calculation**).
 1. Drag `Scheduled run type (Exceptions)` onto **Filters**, tick only **True**, OK.
-1. Drag `Run type (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
+1. Drag `Run type (Exceptions)` onto **Filters**, tick only **Daily**, OK, then right-click it, **Add to Context**.
 1. Drag `Run type to show (Exceptions)` onto **Filters**, tick only **True**, OK.
-1. Double-click each axis and type its title: `SUM(GRE_EXCEPTION_CNT)` **Exceptions**, `High-risk records` **High-risk records**, `Risk change vs prior period` **Change**, `Trend date (Exceptions)` **Report start date**. Right-click the date axis, **Format > Scale > Dates**, and type `mm/dd/yy`.
+1. Double-click each axis and type its title: `SUM(GRE_EXCEPTION_CNT)` **Exceptions**, `Critical records` **Critical records**, `Risk change vs prior period` **Change**, `Trend date (Exceptions)` **Report start date**. Right-click the date axis, **Format > Scale > Dates**, and type `mm/dd/yy`.
 1. Double-click the title and type: **Exception trend** *(bold, 12)*, then on the same line *red = change over the alert threshold* *(size 9, grey)*
 
 #### Sheet: Days to decision
@@ -854,8 +978,9 @@ Tables: GRE exceptions, Universe ODAG1. On **5 Universe data**.
 1. Drag `Measure Values` onto **Label**.
 1. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Detail**.
 1. On the **Measure Values** card drag every pill off, then drag in, in this order: `CNT(UNIVERSE_ODAG1_RECORD_KEY)`, `AVG(UNIVERSE_ODAG1_DECISION_DAYS)` (right-click the pill: **Measure > Average**), `MAX(UNIVERSE_ODAG1_DECISION_DAYS)` (right-click the pill: **Measure > Maximum**), `Late (GRE timeliness rules)`, `Late %`.
-1. Right-click each header, **Edit Alias...**: `CNT(UNIVERSE_ODAG1_RECORD_KEY)` **ODAG1 rows**, `AVG(UNIVERSE_ODAG1_DECISION_DAYS)` **Average days**, `MAX(UNIVERSE_ODAG1_DECISION_DAYS)` **Longest days**.
-1. Drag `Run type (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
+1. Right-click each header, **Edit Alias...**: `CNT(UNIVERSE_ODAG1_RECORD_KEY)` **ODAG1 rows**, `AVG(UNIVERSE_ODAG1_DECISION_DAYS)` **Avg days**, `MAX(UNIVERSE_ODAG1_DECISION_DAYS)` **Max days**, `Late (GRE timeliness rules)` **Late**. Short names keep the headers from being cut.
+1. Drag each of the five pills of the **Measure Values** card onto **Tooltip** as well. Click **Tooltip** on the Marks card and replace the text with these lines, inserting each field with **Insert**: `<UNIVERSE_ODAG1_RUN_TY> <UNIVERSE_ODAG1_PROCESSING>`, then *ODAG1 rows*, *Average days from request to decision*, *Longest days from request to decision*, *Late (failed a GRE timeliness rule)* and *Late % (late records out of all records)*, each followed by its field. Hovering over any number then shows every header in full.
+1. Drag `Run type (ODAG1)` onto **Filters**, tick only **Daily**, OK, then right-click it, **Add to Context**.
 1. Drag `Report start (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report end (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report to show (ODAG1)` onto **Filters**, tick only **True**, OK.
@@ -866,19 +991,21 @@ Tables: GRE exceptions, Universe ODAG1. On **5 Universe data**.
 Tables: GRE exceptions, Universe ODAG1. On **5 Universe data**.
 
 1. Create a new worksheet and rename its tab **Universe by area**.
-1. **Columns:** `UNIVERSE_ODAG1_DETERMINATION`.
+1. **Columns:** `Measure Names`.
 1. **Rows:** drag, in this order, `UNIVERSE_ODAG1_RUN_TY`, `UNIVERSE_ODAG1_SERVICE_AREA`.
 1. On the Marks card choose **Square**.
-1. Drag `CNT(UNIVERSE_ODAG1_RECORD_KEY)` onto **Color**.
-1. Drag `CNT(UNIVERSE_ODAG1_RECORD_KEY)` onto **Label**.
+1. Drag `Measure Values` onto **Color**.
+1. Drag `Measure Values` onto **Label**.
 1. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Detail**.
+1. On the **Measure Values** card drag every pill off, then drag in, in this order: `Approved (ODAG1)`, `Denied (ODAG1)`, `Dismissed (ODAG1)`, `Missing determination (ODAG1)`, `Other determination (ODAG1)`. Each column is a count of its own, so **Dismissed** shows 0 instead of disappearing when the report has none.
+1. Right-click each header, **Edit Alias...**: **Approved records**, **Denied records**, **Dismissed records**, **No determination**, **Other determination**.
 1. Drag `AVG(UNIVERSE_ODAG1_DECISION_DAYS)` (right-click the pill: **Measure > Average**) onto **Tooltip**.
 1. Drag `Late %` onto **Tooltip**.
-1. Drag `Run type (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
+1. Drag `Run type (ODAG1)` onto **Filters**, tick only **Daily**, OK, then right-click it, **Add to Context**.
 1. Drag `Report start (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report end (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report to show (ODAG1)` onto **Filters**, tick only **True**, OK.
-1. Sort `UNIVERSE_ODAG1_SERVICE_AREA`: click the pill's arrow, **Sort**, Sort By **Field**, **Descending**, `CNT(UNIVERSE_ODAG1_RECORD_KEY)`, close.
+1. Sort `UNIVERSE_ODAG1_SERVICE_AREA`: click the pill's arrow, **Sort**, Sort By **Field**, **Descending**, `Approved (ODAG1)`, close.
 1. Double-click the title and type: **Universe by area** *(bold, 12)*, then on the same line *click a cell to list its records* *(size 9, grey)*
 
 #### Sheet: Record trends
@@ -893,7 +1020,7 @@ Tables: GRE exceptions, Universe ODAG1. On **5 Universe data**.
 1. Drag `UNIVERSE_ODAG1_RUN_TY` onto **Detail**.
 1. Drag `Scheduled run type (ODAG1)` onto **Detail**.
 1. Drag `Scheduled run type (ODAG1)` onto **Filters**, tick only **True**, OK.
-1. Drag `Run type (ODAG1)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
+1. Drag `Run type (ODAG1)` onto **Filters**, tick only **Daily**, OK, then right-click it, **Add to Context**.
 1. Drag `Run type to show (ODAG1)` onto **Filters**, tick only **True**, OK.
 1. Double-click each axis and type its title: `CNT(UNIVERSE_ODAG1_RECORD_KEY)` **Records**, `AVG(UNIVERSE_ODAG1_DECISION_DAYS)` **Days to decision**, `Late %` **Late %**, `Trend date (ODAG1)` **Report start date**. Right-click the date axis, **Format > Scale > Dates**, and type `mm/dd/yy`.
 1. Double-click the title and type: **Record trend** *(bold, 12)*, then on the same line *pick the lines with Split trend by* *(size 9, grey)*
@@ -903,25 +1030,21 @@ Tables: GRE exceptions, Universe ODAG1. On **5 Universe data**.
 Tables: GRE exceptions. On **6 Universe risks and errors**.
 
 1. Create a new worksheet and rename its tab **Results by type**.
-1. **Columns:** `SUM(GRE_EXCEPTION_CNT)`, `COUNTD(GRE_EXCEPTION_RECORD_KEY)` (right-click the pill: **Measure > Count (Distinct)**).
-1. **Rows:** drag, in this order, `GRE_EXCEPTION_RPT_RUN_TY`, `GRE_EXCEPTION_SEVERITY`.
-1. On the Marks card (the **All** tab) choose **Bar**.
-1. Drag `GRE_EXCEPTION_SEVERITY` onto **Color** (the **All** tab).
-1. Drag `GRE_EXCEPTION_RUN_KEY` onto **Detail** (the **All** tab).
-1. On the Marks card (the tab of `SUM(GRE_EXCEPTION_CNT)`) choose **Bar**.
-1. Drag `GRE_EXCEPTION_SEVERITY` onto **Color** (the tab of `SUM(GRE_EXCEPTION_CNT)`).
-1. Drag `SUM(GRE_EXCEPTION_CNT)` onto **Label** (the tab of `SUM(GRE_EXCEPTION_CNT)`).
-1. Drag `GRE_EXCEPTION_RUN_KEY` onto **Detail** (the tab of `SUM(GRE_EXCEPTION_CNT)`).
-1. On the Marks card (the tab of `COUNTD(GRE_EXCEPTION_RECORD_KEY)`) choose **Bar**.
-1. Drag `GRE_EXCEPTION_SEVERITY` onto **Color** (the tab of `COUNTD(GRE_EXCEPTION_RECORD_KEY)`).
-1. Drag `COUNTD(GRE_EXCEPTION_RECORD_KEY)` (right-click the pill: **Measure > Count (Distinct)**) onto **Label** (the tab of `COUNTD(GRE_EXCEPTION_RECORD_KEY)`).
-1. Drag `GRE_EXCEPTION_RUN_KEY` onto **Detail** (the tab of `COUNTD(GRE_EXCEPTION_RECORD_KEY)`).
-1. Drag `Run type (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
+1. **Columns:** `Measure Values`.
+1. **Rows:** drag, in this order, `GRE_EXCEPTION_RPT_RUN_TY`, `Measure Names`.
+1. On the Marks card choose **Bar**.
+1. Drag `Measure Names` onto **Color**.
+1. Drag `Measure Values` onto **Label**.
+1. Drag `GRE_EXCEPTION_RUN_KEY` onto **Detail**.
+1. On the **Measure Values** card drag every pill off, then drag in, in this order: `Timeliness exceptions`, `Decision making error exceptions`, `Data validation error exceptions`, `Compliance flag exceptions`. An exception counts under every type it has, so a rule with two severities adds to both bars, and the bars can add up to more than the exceptions.
+1. Right-click each header, **Edit Alias...**: **Critical: Timeliness**, **Critical: Decision Making Error**, **High: Data Validation Error**, **Medium: Compliance Flag**.
+1. Click **Color**, **Edit Colors...**: Critical: Timeliness `#c92a2a`, Critical: Decision Making Error `#8f1d1d`, High: Data Validation Error `#f47230`, Medium: Compliance Flag `#f2a600`.
+1. Drag `Run type (Exceptions)` onto **Filters**, tick only **Daily**, OK, then right-click it, **Add to Context**.
 1. Drag `Report start (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report end (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report to show (Exceptions)` onto **Filters**, tick only **True**, OK.
-1. Double-click each axis and type its title: `SUM(GRE_EXCEPTION_CNT)` **Exceptions**, `COUNTD(GRE_EXCEPTION_RECORD_KEY)` **Records**.
-1. Double-click the title and type: **Exceptions by severity** *(bold, 12)*, then on the same line *click a bar to filter the list* *(size 9, grey)*
+1. Double-click the axis and type its title: **Exceptions**.
+1. Double-click the title and type: **Exceptions by risk** *(bold, 12)*, then on the same line *an exception counts under each type it has* *(size 9, grey)*
 
 #### Sheet: Exceptions by service type
 
@@ -935,7 +1058,7 @@ Tables: GRE exceptions, Universe ODAG1. On **6 Universe risks and errors**.
 1. Drag `SUM(GRE_EXCEPTION_CNT)` onto **Label**.
 1. Drag `GRE_EXCEPTION_RUN_KEY` onto **Detail**.
 1. Drag `COUNTD(GRE_EXCEPTION_RECORD_KEY)` (right-click the pill: **Measure > Count (Distinct)**) onto **Tooltip**.
-1. Drag `Run type (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
+1. Drag `Run type (Exceptions)` onto **Filters**, tick only **Daily**, OK, then right-click it, **Add to Context**.
 1. Drag `Report start (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report end (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report to show (Exceptions)` onto **Filters**, tick only **True**, OK.
@@ -946,7 +1069,7 @@ Tables: GRE exceptions, Universe ODAG1. On **6 Universe risks and errors**.
 Tables: GRE exceptions, Universe ODAG1. On **6 Universe risks and errors**.
 
 1. Create a new worksheet and rename its tab **Risk and error list**.
-1. **Rows:** drag, in this order, `Risk order` (if it turns green, right-click it: **Dimension**, then **Discrete**), `Record risk`, `GRE_EXCEPTION_RECORD_KEY`, `GRE_EXCEPTION_SEVERITY`, `GRE_EXCEPTION_DGR_NBR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GRE_EXCEPTION_RULE_NM`, `GRE_EXCEPTION_ELEMENT_NAME`, `GRE_EXCEPTION_SRC_KEY_VALUE`, `GRE_EXCEPTION_LOAD_DT` (right-click the pill: **Exact Date**, then **Discrete**).
+1. **Rows:** drag, in this order, `Risk order` (if it turns green, right-click it: **Dimension**, then **Discrete**), `Record risk`, `GRE_EXCEPTION_RECORD_KEY`, `Risk category`, `GRE_EXCEPTION_SEVERITY`, `GRE_EXCEPTION_DGR_NBR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GRE_EXCEPTION_RULE_NM`, `GRE_EXCEPTION_ELEMENT_NAME`, `GRE_EXCEPTION_SRC_KEY_VALUE`, `GRE_EXCEPTION_LOAD_DT` (right-click the pill: **Exact Date**, then **Discrete**).
 1. On the Marks card choose **Text**.
 1. Drag `Record risk` onto **Color**.
 1. Drag `SUM(GRE_EXCEPTION_CNT)` onto **Text**.
@@ -954,7 +1077,7 @@ Tables: GRE exceptions, Universe ODAG1. On **6 Universe risks and errors**.
 1. Drag `GRE_EXCEPTION_RPT_RUN_TY` onto **Detail**.
 1. Drag `GRE_EXCEPTION_RUN_KEY` onto **Detail**.
 1. Drag `ATTR(GRE_EXCEPTION_BUSINESS_RULE)` (right-click the pill: **Attribute**) onto **Tooltip**.
-1. Drag `Run type (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
+1. Drag `Run type (Exceptions)` onto **Filters**, tick only **Daily**, OK, then right-click it, **Add to Context**.
 1. Drag `Report start (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report end (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `GRE_EXCEPTION_SEVERITY` onto **Filters**, **All**, OK.
@@ -976,7 +1099,7 @@ Tables: GRE exceptions, Universe ODAG1. On **6 Universe risks and errors**.
 1. Drag `UNIVERSE_ODAG1_BTCH_ID` onto **Detail**.
 1. Drag `GRE_EXCEPTION_RUN_KEY` onto **Detail**.
 1. Right-click `First 100 rows`, **Compute Using > Table (down)**.
-1. Drag `Run type (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
+1. Drag `Run type (Exceptions)` onto **Filters**, tick only **Daily**, OK, then right-click it, **Add to Context**.
 1. Drag `Report start (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report end (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report to show (Exceptions)` onto **Filters**, tick only **True**, OK.
@@ -993,17 +1116,17 @@ Tables: GRE exceptions. On **6 Universe risks and errors**.
 1. **Columns:** `Trend date (Exceptions)` (right-click the pill: the second **Day**, so it is green and continuous).
 1. **Rows:** drag, in this order, `GRE_EXCEPTION_RPT_RUN_TY`, `SUM(GRE_EXCEPTION_CNT)`, `COUNTD(GRE_EXCEPTION_RECORD_KEY)` (right-click the pill: **Measure > Count (Distinct)**), `Risk change vs prior period`.
 1. On the Marks card (the **All** tab) choose **Line**.
-1. Drag `GRE_EXCEPTION_SEVERITY` onto **Color** (the **All** tab).
+1. Drag `Risk level` onto **Color** (the **All** tab).
 1. Drag `Scheduled run type (Exceptions)` onto **Detail** (the **All** tab).
 1. On the Marks card (the tab of `Risk change vs prior period`) choose **Bar**.
 1. Drag `Aberration (Exceptions)` onto **Color** (the tab of `Risk change vs prior period`).
-1. Drag `GRE_EXCEPTION_SEVERITY` onto **Detail** (the tab of `Risk change vs prior period`).
+1. Drag `Risk level` onto **Detail** (the tab of `Risk change vs prior period`).
 1. Drag `Scheduled run type (Exceptions)` onto **Detail** (the tab of `Risk change vs prior period`).
 1. Right-click `Risk change vs prior period`, **Compute Using > Table (across)**.
 1. Right-click `Aberration (Exceptions)`, **Compute Using > Table (across)** for it and the fields inside it (**Edit Table Calculation**).
 1. Drag `Scheduled run type (Exceptions)` onto **Filters**, tick only **True**, OK.
 1. Double-click each axis and type its title: `SUM(GRE_EXCEPTION_CNT)` **Exceptions**, `COUNTD(GRE_EXCEPTION_RECORD_KEY)` **Records**, `Risk change vs prior period` **Change**, `Trend date (Exceptions)` **Report start date**. Right-click the date axis, **Format > Scale > Dates**, and type `mm/dd/yy`.
-1. Double-click the title and type: **Severity by run type** *(bold, 12)*, then on the same line *one exception = one record failing one rule* *(size 9, grey)*
+1. Double-click the title and type: **Risk level by run type** *(bold, 12)*, then on the same line *one exception = one record failing one rule* *(size 9, grey)*
 
 #### Sheet: Top failing rules by period
 
@@ -1021,7 +1144,7 @@ Tables: GRE exceptions. On **6 Universe risks and errors**.
 1. Drag `ATTR(GRE_EXCEPTION_BUSINESS_RULE)` (right-click the pill: **Attribute**) onto **Tooltip**.
 1. Drag `GRE_EXCEPTION_DGR_NBR` onto **Filters**, tab **Top**, **By formula**, Top **15**, and paste `SUM(IF [First run type (Exceptions)] THEN [GRE_EXCEPTION_CNT] ELSE 0 END)`, OK.
 1. Drag `Scheduled run type (Exceptions)` onto **Filters**, tick only **True**, OK, then right-click it, **Add to Context**.
-1. Drag `Run type (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
+1. Drag `Run type (Exceptions)` onto **Filters**, tick only **Daily**, OK, then right-click it, **Add to Context**.
 1. Drag `Run type to show (Exceptions)` onto **Filters**, tick only **True**, OK.
 1. Sort `GRE_EXCEPTION_DGR_NBR`: click the pill's arrow, **Sort**, Sort By **Field**, **Descending**, `SUM(GRE_EXCEPTION_CNT)`, close.
 1. Double-click the title and type: **Top 15 failing rules** *(bold, 12)*, then on the same line *DGR number; hover for the rule, click for the library* *(size 9, grey)*
@@ -1061,7 +1184,7 @@ Size **1600 x 2612**. Header text: **Universe data** *(size 18, bold, white)*, t
 | Color legend **Record key** of **Determination by request type** | 24 | 752 | 766 | 54 |
 | Sheet **Days to decision** (Entire View) | 810 | 452 | 766 | 354 |
 | Sheet **Universe by area** (Entire View) | 24 | 826 | 1552 | 460 |
-| Color legend **Record key** of **Universe by area** | 24 | 1286 | 1552 | 54 |
+| Color legend **Measure Values** of **Universe by area** | 24 | 1286 | 1552 | 54 |
 | Parameter control **Trend by** (Compact list) | 24 | 1360 | 240 | 56 |
 | Parameter control **Split trend by** (Compact list) | 284 | 1360 | 240 | 56 |
 | Text object: *The trend follows the run type picked at the top and covers every report of it.* | 544 | 1360 | 1032 | 56 |
@@ -1112,7 +1235,7 @@ Tables: GRE exceptions, GRE results. On **6 Universe risks and errors**.
 1. Drag `ATTR(GRE_RESULT_THRESHOLD_PCT_USED)` (right-click the pill: **Attribute**) onto **Tooltip**.
 1. Drag `SUM(GRE_RESULT_TOTAL_RECORDS)` onto **Tooltip**.
 1. Drag `ATTR(GRE_RESULT_ERROR_MESSAGE)` (right-click the pill: **Attribute**) onto **Tooltip**.
-1. Drag `Run type (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
+1. Drag `Run type (Exceptions)` onto **Filters**, tick only **Daily**, OK, then right-click it, **Add to Context**.
 1. Drag `Report start (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report end (Exceptions)` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
 1. Drag `Report to show (Exceptions)` onto **Filters**, tick only **True**, OK.
@@ -1129,10 +1252,9 @@ Size **1600 x 4494**. Header text: **Universe risks and errors** *(size 18, bold
 | Filter card `Run type (Exceptions)` (Single value (dropdown)) on **Results by type**, titled **Run type** | 24 | 76 | 240 | 56 |
 | Filter card `Report start (Exceptions)` (Single value (dropdown)) on **Results by type**, titled **Report start** | 284 | 76 | 240 | 56 |
 | Filter card `Report end (Exceptions)` (Single value (dropdown)) on **Results by type**, titled **Report end** | 544 | 76 | 240 | 56 |
-| Parameter control **High-risk compliance flags** (Slider) | 804 | 76 | 240 | 56 |
-| Text object: *Records with this many compliance flags, or any error, count as high risk.* | 1064 | 76 | 512 | 56 |
+| Text object: *Risk in priority order: Timeliness and Decision Making Errors are Critical, Data Validation Errors High, Compliance Flags Medium.* | 804 | 76 | 772 | 56 |
 | Sheet **Results by type** (Entire View) | 24 | 152 | 766 | 420 |
-| Color legend **Exception severity** of **Results by type** | 24 | 572 | 766 | 72 |
+| Color legend **Measure Names** of **Results by type** | 24 | 572 | 766 | 72 |
 | Sheet **Exceptions by service type** (Entire View) | 810 | 152 | 766 | 420 |
 | Color legend **Exception count** of **Exceptions by service type** | 810 | 572 | 766 | 72 |
 | Sheet **GRE results by rule** (Standard) | 24 | 664 | 1552 | 520 |
@@ -1149,7 +1271,7 @@ Size **1600 x 4494**. Header text: **Universe risks and errors** *(size 18, bold
 | Parameter control **Alert threshold (% change)** (Slider) | 284 | 2348 | 240 | 56 |
 | Text object: *Severity by run type always shows daily, weekly and monthly.* | 544 | 2348 | 1032 | 56 |
 | Sheet **Severity trends by run type** (Entire View) | 24 | 2424 | 1552 | 760 |
-| Color legend **Exception severity** of **Severity trends by run type** | 24 | 3184 | 1000 | 72 |
+| Color legend **Risk level** of **Severity trends by run type** | 24 | 3184 | 1000 | 72 |
 | Color legend **Aberration (Exceptions)** of **Severity trends by run type** | 1024 | 3184 | 552 | 72 |
 | Sheet **Top failing rules by period** (Standard) | 24 | 3276 | 1552 | 520 |
 | Color legend **Exception count** of **Top failing rules by period** | 24 | 3796 | 1552 | 54 |
@@ -1358,10 +1480,10 @@ SUM(IF [SAMPLE_EXCEPTION_CNT] >= 1 THEN 1 ELSE 0 END)
 
 #### Calculated field: Case risk
 
-Uses Sample only. The risk level of a sampled case, by the same rules as Record risk, from the exception counts that `04_Sample.sql` brings with each case.
+Uses Sample only. The risk level of a sampled case, by the same priority as Record risk (Timeliness and Decision Making Errors are **Critical**, Data Validation Errors **High**, Compliance Flags **Medium** (requirement 2.04, in that priority order)), from the exception counts that `04_Sample.sql` brings with each case. A case whose exceptions fit none of these is Low.
 
 ```
-IF [SAMPLE_SERIOUS_CNT] >= 1 OR [SAMPLE_DECISION_CNT] >= 1 OR [SAMPLE_COMPLIANCE_CNT] >= [High-risk compliance flags] THEN 'High' ELSEIF [SAMPLE_COMPLIANCE_CNT] >= 1 THEN 'Medium' ELSEIF [SAMPLE_EXCEPTION_CNT] >= 1 THEN 'Low' ELSE 'No exceptions' END
+IF [SAMPLE_TIMELINESS_CNT] >= 1 OR [SAMPLE_DECISION_CNT] >= 1 THEN 'Critical' ELSEIF [SAMPLE_VALIDATION_CNT] >= 1 THEN 'High' ELSEIF [SAMPLE_COMPLIANCE_CNT] >= 1 THEN 'Medium' ELSEIF [SAMPLE_EXCEPTION_CNT] >= 1 THEN 'Low' ELSE 'No exceptions' END
 ```
 
 #### Calculated field: Exceptions on the case
@@ -1462,10 +1584,10 @@ SUM(IF [SAMPLE_FUNCTIONAL_AREA] = 'Part B' THEN 1 ELSE 0 END)
 
 #### Calculated field: Matches the search (Sample)
 
-True when the authorization ID, member ID, name, CPT code or contract contains what is typed in **Search**. An empty box keeps every row.
+True when the authorization ID, member ID, name, CPT code, contract or request type contains what is typed in **Search**. An empty box keeps every row.
 
 ```
-IFNULL([Search], '') = '' OR CONTAINS(UPPER(IFNULL(MIN([SAMPLE_CASE_KEY]), '') + ' ' + IFNULL(MIN([SAMPLE_CPT_LIST]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_AUTHZN_ID]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_MBR_ID]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_MBR_FRST_NM]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_MBR_LAST_NM]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_CPT_PROC_CD]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_CNTRCT_NUM]), '')), UPPER(TRIM([Search])))
+IFNULL([Search], '') = '' OR CONTAINS(UPPER(IFNULL(MIN([SAMPLE_CASE_KEY]), '') + ' ' + IFNULL(MIN([SAMPLE_CPT_LIST]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_AUTHZN_ID]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_MBR_ID]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_MBR_FRST_NM]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_MBR_LAST_NM]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_CPT_PROC_CD]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_CNTRCT_NUM]), '') + ' ' + IFNULL(MIN([UNIVERSE_ODAG1_REQUEST_TYPE]), '')), UPPER(TRIM([Search])))
 ```
 
 #### Sheet: All samples
@@ -1667,7 +1789,7 @@ Size **1600 x 1980**. Header text: **Overview** *(size 18, bold, white)*, then o
 | Sheet **Risk trends** (Entire View) | 548 | 1130 | 504 | 700 |
 | Sheet **Sample trends** (Entire View) | 1072 | 1130 | 504 | 700 |
 | Color legend **Aberration (Universe)** of **Universe trends** | 24 | 1830 | 504 | 126 |
-| Color legend **Exception severity** of **Risk trends** | 548 | 1830 | 302 | 126 |
+| Color legend **Risk level** of **Risk trends** | 548 | 1830 | 302 | 126 |
 | Color legend **Aberration (Exceptions)** of **Risk trends** | 850 | 1830 | 202 | 126 |
 | Color legend **Area group** of **Sample trends** | 1072 | 1830 | 252 | 126 |
 | Color legend **Sample determination** of **Sample trends** | 1324 | 1830 | 252 | 126 |
@@ -2217,7 +2339,7 @@ Size **1600 x 978**. Header text: **Start here** *(size 18, bold, white)*, then 
 | Blank object, background `#257de0` | 24 | 416 | 373 | 6 |
 | Text object: **5 Universe data** *Determinations, request types, decision times and areas of one report, their trends, and every report received.* | 24 | 422 | 373 | 110 |
 | Blank object, background `#f47230` | 417 | 416 | 373 | 6 |
-| Text object: **6 Universe risks and errors** *Exceptions by severity, rule and service type, the records behind them, their trends and the rule library.* | 417 | 422 | 373 | 110 |
+| Text object: **6 Universe risks and errors** *Exceptions by risk level, rule and service type, the records behind them, their trends and the rule library.* | 417 | 422 | 373 | 110 |
 | Blank object, background `#00b894` | 810 | 416 | 373 | 6 |
 | Text object: **7 Weekly sample** *Sample by area, the cases to audit in priority order, and targets and caps.* | 810 | 422 | 373 | 110 |
 | Blank object, background `#00b894` | 1203 | 416 | 373 | 6 |
@@ -2315,7 +2437,7 @@ Then hide the sheets and check:
 7. Open **6 Universe risks and errors**, pick a run type and a date: every sheet follows. Click a DGR number: the list and the rule library show that rule. Click an exception: its record shows below.
 8. Open **7 Weekly sample** and click a case: **3 All samples** opens on it.
 9. Open **8 Sample metrics and CPT trends** and **9 Operations and configuration**: each section shows data. The logs on page 9 keep their own filters, because they are separate tables.
-10. Pick a run type and look at the other cards: they list only what goes with it. If a card lists everything, click its arrow and choose **Only Relevant Values**.
+10. Pick a run type and look at the other cards: they list only what goes with it. If a card lists everything, click its arrow and choose **Only Relevant Values** (not the records and exceptions **Run type** cards, which list every run type).
 11. If a sheet shows a red error, open it (**Go to Sheet**) and check its pills against this guide. If the GRE sheets are empty, check that HSABC_V has rows whose rule_group starts with UMCM1.
 12. Before putting the workbook in git, save it over `ODAG1_Sampling_Dashboard.twb` and take the server name out (PowerShell):
 
@@ -2405,7 +2527,8 @@ Do this last, when every sheet works. The ready workbook already has it.
 | Severity | COMPLIANCE FLAG `#f2a600`, COMPLIANCE FLAG, TIMELINESS `#257de0`, TIMELINESS, COMPLIANCE FLAG `#257de0`, DATA VALIDATION ERROR `#ec4647`, TIMELINESS `#6a4ce2` |
 | Determination | Approved `#257de0`, Denied `#f47230`, Dismissed `#6a4ce2`, Missing `#9aa5bb`, Other `#f2a600` |
 | Rule result status | PASS `#257de0`, PASSED `#257de0`, SUCCESS `#257de0`, WARN `#f2a600`, WARNING `#f2a600`, FAIL `#ec4647`, FAILED `#ec4647`, ERROR `#6a4ce2`, ERRORED `#6a4ce2` |
-| Record risk | High `#c92a2a`, Medium `#a35f00`, Low `#6b7690` |
+| Record risk, Risk level | Critical `#c92a2a`, High `#f47230`, Medium `#f2a600`, Low `#6b7690` |
+| Case risk | as Record risk, and No exceptions `#9aa5bb` |
 | Aberration fields | Over threshold `#ec4647`, Within threshold `#b9c6dc` |
 | Sample status | Selected `#00b894`, Not selected `#b9c6dc`, Excluded `#9aa5bb`, Replaced `#f47230`, Skipped `#f2a600`, Prior selection `#6a4ce2` |
 | Exclusion check | - `#257de0`, Agrees `#00b894`, Differs `#ec4647` |
@@ -2496,7 +2619,8 @@ Do this last, when every sheet works. The ready workbook already has it.
 | SAMPLE_TARGET_CNT | Sample target count |
 | SAMPLE_EXCEPTION_CNT | Sample exception count |
 | SAMPLE_COMPLIANCE_CNT | Compliance flag count |
-| SAMPLE_SERIOUS_CNT | Validation or timeliness count |
+| SAMPLE_TIMELINESS_CNT | Timeliness result count |
+| SAMPLE_VALIDATION_CNT | Data validation error count |
 | SAMPLE_DECISION_CNT | Decision rule count |
 | SAMPLE_CASE_CNT | Sample case count |
 | SAMPLE_CASE_SELECTION_STAT | Selection status |
