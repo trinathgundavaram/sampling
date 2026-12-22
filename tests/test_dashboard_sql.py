@@ -105,6 +105,7 @@ SAMPLE_TILES = ["Sample determination KPIs", "Sample processing KPIs", "Sample n
                 "Sample exception KPIs"]
 RISK_TILES = ["Timeliness KPIs", "Decision making error KPIs", "Data validation error KPIs", "Compliance flag KPIs"]
 COMPARISON = "10 Daily vs weekly vs monthly"
+PERIODS = "11 Counts by report period"
 HEADER = "Data as of"
 LISTS = {"Calculation_042": "Calculation_106", "Calculation_043": "Calculation_107", "Calculation_044": "Calculation_108"}
 RUN_TYPE_SHOWS = {"Calculation_065": "Calculation_115", "Calculation_066": "Calculation_116", "Calculation_068": "Calculation_117"}
@@ -177,11 +178,11 @@ def test_the_workbook_has_every_sheet_dashboard_parameter_and_calculation():
     sheets = [w.get("name") for w in root.find("worksheets")]
     assert len(params.findall("column")) == 8
     assert len(calcs) == 115
-    assert len(sheets) == 77
+    assert len(sheets) == 87
     assert [d.get("name") for d in root.find("dashboards")] == [
         "1 All records", "2 All exceptions", "3 All samples", "4 Overview", "5 Universe data",
         "6 Universe risks and errors", "7 Weekly sample", "8 Sample metrics and CPT trends",
-        "9 Operations and configuration", COMPARISON]
+        "9 Operations and configuration", COMPARISON, PERIODS]
     on_dashboards = {z.get("name") for d in root.find("dashboards") for z in d.iter("zone")
                      if z.get("name") and z.get("type") is None}
     assert on_dashboards == set(sheets)
@@ -338,7 +339,7 @@ def test_every_sheet_dashboard_and_window_carries_the_id_tableau_tracks_it_by():
     ids = {}
     for e in list(root.find("worksheets")) + list(root.find("dashboards")):
         ids[e.get("name")] = e.find("simple-id").get("uuid")
-    assert len(set(ids.values())) == len(ids) == 87
+    assert len(set(ids.values())) == len(ids) == 98
     for w in root.find("windows"):
         assert w.find("simple-id").get("uuid") == ids[w.get("name")], w.get("name")
 
@@ -1172,9 +1173,9 @@ def test_the_guides_have_a_section_for_every_sheet():
 
 def test_every_metric_can_open_the_records_behind_it():
     boards = {d.get("name"): {z.get("name") for z in d.iter("zone") if z.get("name") and z.get("type") is None} for d in _root().find("dashboards")}
-    lists = set(RECORD_LISTS) | {"Case list", "Compared records", "Figure cases"}
+    lists = set(RECORD_LISTS) | {"Case list", "Compared records", "Figure cases", "Period record list", "Period exception list"}
     explained = {"4 Overview": set(), "5 Universe data": set(), "6 Universe risks and errors": {"GRE rules", "ODAG1 record"},
-                 "7 Weekly sample": {"Exceptions of a case"}, "8 Sample metrics and CPT trends": set(), COMPARISON: set()}
+                 "7 Weekly sample": {"Exceptions of a case"}, "8 Sample metrics and CPT trends": set(), COMPARISON: set(), PERIODS: set()}
     for d, rest in explained.items():
         opens = {s for b, sources, target, _ in _actions() if b == d and set(target) <= lists for s in sources}
         assert opens == boards[d] - lists - rest - {HEADER}, d
@@ -1199,7 +1200,8 @@ def test_a_records_list_shows_one_report_and_at_most_1000_rows():
         assert not [x for x in rows + detail if f"[{x}]" not in formula], n
     empties = [target for _, _, target, empty in _actions() if empty == "none"]
     assert [t[0] for t in empties] == ["Overview records", "Overview exceptions", "Overview samples", "Universe records", "Risk and error list",
-                                       "Figure cases", "Universe sample records", "Compared records"]
+                                       "Figure cases", "Universe sample records", "Compared records", "Period record list",
+                                       "Period exception list"]
 
 
 def test_every_query_reads_the_last_13_months_except_the_settings_and_retention():
@@ -1704,3 +1706,22 @@ def test_a_click_on_any_target_cap_or_reason_lists_its_cases():
         assert kind in sql, kind
     assert "LIKE 'Over cap ' || TRIM(run_stat.Stat_Nm) || ':%'" in sql and "': bucket '" in sql
     assert _only_true(_sheet("Figure cases"), "Calculation_165")
+
+
+def test_the_period_page_shows_daily_weekly_and_monthly_counts_side_by_side():
+    sheets = {w.get("name"): w for w in _root().find("worksheets")}
+    calcs = {c.get("caption"): c.find("calculation").get("formula") for c in _compare().findall("column") if c.find("calculation") is not None}
+    ids = {c.get("name")[1:-1]: c.get("caption") for c in _compare().findall("column")}
+    pairs = {"Monthly": {"Daily to monthly", "Weekly to monthly"}, "Weekly": {"Daily to weekly"}}
+    for s in ("records", "exceptions", "records with exceptions", "denied records"):
+        for period, kinds in pairs.items():
+            sheet = sheets[f"{period} {s}"]
+            view = sheet.find("table/view")
+            pair = next(f for f in view.findall("filter") if f.get("column").endswith("[none:RUN_TYPE_COMPARE_PAIR:nk]"))
+            assert {g.get("member").strip('"') for g in pair.iter("groupfilter") if g.get("function") == "member"} == kinds
+            shown = [ids[re.search(r"usr:(\w+):", b.text).group(1)] for b in view.find("manual-sort").iter("bucket")]
+            wanted = ["Daily", "Weekly", "Monthly", "Monthly vs daily", "Monthly vs weekly"] if period == "Monthly" else ["Daily", "Weekly", "Weekly vs daily"]
+            assert shown == [f"{w} {s}" for w in wanted], (period, s)
+            assert view.find("natural-sort").get("direction") == "DESC"
+        for w in ("Daily", "Weekly", "Monthly"):
+            assert calcs[f"{w} {s}"].startswith("IFNULL("), (w, s)

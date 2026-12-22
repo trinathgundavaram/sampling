@@ -1,6 +1,6 @@
 # ODAG1 Sampling dashboard: build it from scratch in Tableau
 
-The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: three data sources (**ODAG1 Sampling** with 16 tables, **ODAG1 Retention** with the Retention table and **ODAG1 Run type comparison** with the comparison table), 8 parameters, 125 calculated fields, 77 worksheets, 13 click actions and **10 dashboards**, listed below. It opens on **1 All records**. The dashboards hold the last 13 months; only the **Retention** sheet counts every year.
+The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: three data sources (**ODAG1 Sampling** with 16 tables, **ODAG1 Retention** with the Retention table and **ODAG1 Run type comparison** with the comparison table), 8 parameters, 149 calculated fields, 87 worksheets, 15 click actions and **11 dashboards**, listed below. It opens on **1 All records**. The dashboards hold the last 13 months; only the **Retention** sheet counts every year.
 
 **Quick start: use the ready workbook**
 
@@ -50,6 +50,7 @@ The dashboards:
 | 8 Sample metrics and CPT trends | Universe to sample, sample against universe, universe checks, CPT codes, run trend |
 | 9 Operations and configuration | Sampling runs, GRE runs, batches, revalidation, refinement, retention, sampling rules |
 | 10 Daily vs weekly vs monthly | What changes from daily to weekly to monthly reports: exceptions fixed, still open or new, and records added or changed |
+| 11 Counts by report period | Daily, weekly and monthly counts side by side for each report period: records, exceptions, records with exceptions and denied records |
 
 ## Part 1: Before you start
 
@@ -197,7 +198,7 @@ Each step adds one table to the data source, then the calculated fields and shee
 | 14 | Sampling rules | Sampling rules |  |
 | 15 | Sampling refinement | Refinement, Data check |  |
 | 16 | Retention | Retention | 9 Operations and configuration |
-| 17 | Run type comparison | Comparison KPIs, Exceptions by outcome, Records by outcome, Records earlier and later, Exceptions per 100 records, Fixed exceptions trend, Rules by outcome, Areas by outcome, Decision changes, Compared records | 10 Daily vs weekly vs monthly |
+| 17 | Run type comparison | Comparison KPIs, Exceptions by outcome, Records by outcome, Records earlier and later, Exceptions per 100 records, Fixed exceptions trend, Rules by outcome, Areas by outcome, Decision changes, Compared records, Monthly records, Monthly exceptions, Monthly records with exceptions, Monthly denied records, Weekly records, Weekly exceptions, Weekly records with exceptions, Weekly denied records, Period record list, Period exception list | 10 Daily vs weekly vs monthly, 11 Counts by report period |
 
 ### 4.1 Rules for every step
 
@@ -432,7 +433,7 @@ MIN([UNIVERSE_ODAG1_REPORT_RANK]) = MIN({ EXCLUDE [UNIVERSE_ODAG1_RUN_TY], [UNIV
 
 #### Sheet: Data as of
 
-Tables: Universe ODAG1. On **1 All records**, **2 All exceptions**, **3 All samples**, **4 Overview**, **5 Universe data**, **6 Universe risks and errors**, **7 Weekly sample**, **8 Sample metrics and CPT trends**, **9 Operations and configuration**, **10 Daily vs weekly vs monthly**.
+Tables: Universe ODAG1. On **1 All records**, **2 All exceptions**, **3 All samples**, **4 Overview**, **5 Universe data**, **6 Universe risks and errors**, **7 Weekly sample**, **8 Sample metrics and CPT trends**, **9 Operations and configuration**, **10 Daily vs weekly vs monthly**, **11 Counts by report period**.
 
 1. Create a new worksheet and rename its tab **Data as of**.
 1. On the Marks card choose **Text**.
@@ -2896,7 +2897,7 @@ The **ODAG1 Run type comparison** data source reads `18_Run_type_comparison.sql`
 - **Not in later report**: the record itself is missing from the later report, so nobody can say it was fixed.
 - **Rule not run**: the rule did not run on the later report.
 
-When a date was sent several times, the batch loaded last counts. A weekly report is compared with a month only when all its dates are inside that month.
+When a date was sent several times, the batch loaded last counts. A weekly report that crosses a month end is compared with both months: its records count in a month only when that monthly report has them too.
 
 #### Calculated field: Records
 
@@ -2976,6 +2977,198 @@ Uses Run type comparison. Before a click the list shows the newest later report;
 
 ```
 MIN([RUN_TYPE_COMPARE_END_DT]) = MIN({ EXCLUDE [RUN_TYPE_COMPARE_ROW_KIND], [RUN_TYPE_COMPARE_START_DT], [RUN_TYPE_COMPARE_END_DT], [RUN_TYPE_COMPARE_AUTHZN_ID], [RUN_TYPE_COMPARE_REVSN_NUM], [RUN_TYPE_COMPARE_SERVICE_AREA], [RUN_TYPE_COMPARE_EARLIER_DETERMINATION], [RUN_TYPE_COMPARE_LATER_DETERMINATION], [RUN_TYPE_COMPARE_RECORD_OUTCOME], [RUN_TYPE_COMPARE_EXCEPTION_OUTCOME], [RUN_TYPE_COMPARE_RISK_LEVEL], [RUN_TYPE_COMPARE_RISK_CATEGORY], [RUN_TYPE_COMPARE_DGR_NBR], [RUN_TYPE_COMPARE_RULE_NM], [RUN_TYPE_COMPARE_ELEMENT_NAME], [RUN_TYPE_COMPARE_PAIR], [RUN_TYPE_COMPARE_LATER_BTCH_ID], [RUN_TYPE_COMPARE_RECORD_KEY], [RUN_TYPE_COMPARE_RULE_ID] : MAX([RUN_TYPE_COMPARE_END_DT]) })
+```
+
+#### Calculated field: Daily records
+
+Uses Run type comparison. A record is counted once, even when several daily or weekly reports of the period have it. Empty when the period has no daily report.
+
+```
+IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN [RUN_TYPE_COMPARE_EARLIER_RECORD_CNT] END), SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN [RUN_TYPE_COMPARE_EARLIER_RECORD_CNT] END))
+```
+
+#### Calculated field: Weekly records
+
+Uses Run type comparison. A record is counted once, even when several daily or weekly reports of the period have it. Empty when the period has no weekly report.
+
+```
+IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN [RUN_TYPE_COMPARE_LATER_RECORD_CNT] END), SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' THEN [RUN_TYPE_COMPARE_EARLIER_RECORD_CNT] END))
+```
+
+#### Calculated field: Monthly records
+
+Uses Run type comparison. A record is counted once, even when several daily or weekly reports of the period have it. Empty when the period has no monthly report.
+
+```
+IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN [RUN_TYPE_COMPARE_LATER_RECORD_CNT] END), SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' THEN [RUN_TYPE_COMPARE_LATER_RECORD_CNT] END))
+```
+
+#### Calculated field: Weekly vs daily records
+
+Uses Run type comparison. Weekly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
+
+```
+[Weekly records] - [Daily records]
+```
+
+#### Calculated field: Monthly vs daily records
+
+Uses Run type comparison. Monthly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
+
+```
+[Monthly records] - [Daily records]
+```
+
+#### Calculated field: Monthly vs weekly records
+
+Uses Run type comparison. Monthly count minus the weekly count of the same dates. Number format **+#,##0;-#,##0**.
+
+```
+[Monthly records] - [Weekly records]
+```
+
+#### Calculated field: Daily exceptions
+
+Uses Run type comparison. The same record failing the same rule is counted once, even when several reports of the period have it. Empty when the period has no daily report.
+
+```
+IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN [RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT] END), SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN [RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT] END))
+```
+
+#### Calculated field: Weekly exceptions
+
+Uses Run type comparison. The same record failing the same rule is counted once, even when several reports of the period have it. Empty when the period has no weekly report.
+
+```
+IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN [RUN_TYPE_COMPARE_LATER_EXCEPTION_CNT] END), SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' THEN [RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT] END))
+```
+
+#### Calculated field: Monthly exceptions
+
+Uses Run type comparison. The same record failing the same rule is counted once, even when several reports of the period have it. Empty when the period has no monthly report.
+
+```
+IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN [RUN_TYPE_COMPARE_LATER_EXCEPTION_CNT] END), SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' THEN [RUN_TYPE_COMPARE_LATER_EXCEPTION_CNT] END))
+```
+
+#### Calculated field: Weekly vs daily exceptions
+
+Uses Run type comparison. Weekly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
+
+```
+[Weekly exceptions] - [Daily exceptions]
+```
+
+#### Calculated field: Monthly vs daily exceptions
+
+Uses Run type comparison. Monthly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
+
+```
+[Monthly exceptions] - [Daily exceptions]
+```
+
+#### Calculated field: Monthly vs weekly exceptions
+
+Uses Run type comparison. Monthly count minus the weekly count of the same dates. Number format **+#,##0;-#,##0**.
+
+```
+[Monthly exceptions] - [Weekly exceptions]
+```
+
+#### Calculated field: Daily records with exceptions
+
+Uses Run type comparison. A record is counted once, however many rules it failed. Empty when the period has no daily report.
+
+```
+IFNULL((IF SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN 1 ELSE 0 END) >= 1 THEN COUNTD(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' AND [RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT] = 1 THEN [RUN_TYPE_COMPARE_RECORD_KEY] END) END), (IF SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN 1 ELSE 0 END) >= 1 THEN COUNTD(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' AND [RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT] = 1 THEN [RUN_TYPE_COMPARE_RECORD_KEY] END) END))
+```
+
+#### Calculated field: Weekly records with exceptions
+
+Uses Run type comparison. A record is counted once, however many rules it failed. Empty when the period has no weekly report.
+
+```
+IFNULL((IF SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN 1 ELSE 0 END) >= 1 THEN COUNTD(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' AND [RUN_TYPE_COMPARE_LATER_EXCEPTION_CNT] = 1 THEN [RUN_TYPE_COMPARE_RECORD_KEY] END) END), (IF SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' THEN 1 ELSE 0 END) >= 1 THEN COUNTD(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' AND [RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT] = 1 THEN [RUN_TYPE_COMPARE_RECORD_KEY] END) END))
+```
+
+#### Calculated field: Monthly records with exceptions
+
+Uses Run type comparison. A record is counted once, however many rules it failed. Empty when the period has no monthly report.
+
+```
+IFNULL((IF SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN 1 ELSE 0 END) >= 1 THEN COUNTD(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' AND [RUN_TYPE_COMPARE_LATER_EXCEPTION_CNT] = 1 THEN [RUN_TYPE_COMPARE_RECORD_KEY] END) END), (IF SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' THEN 1 ELSE 0 END) >= 1 THEN COUNTD(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' AND [RUN_TYPE_COMPARE_LATER_EXCEPTION_CNT] = 1 THEN [RUN_TYPE_COMPARE_RECORD_KEY] END) END))
+```
+
+#### Calculated field: Weekly vs daily records with exceptions
+
+Uses Run type comparison. Weekly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
+
+```
+[Weekly records with exceptions] - [Daily records with exceptions]
+```
+
+#### Calculated field: Monthly vs daily records with exceptions
+
+Uses Run type comparison. Monthly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
+
+```
+[Monthly records with exceptions] - [Daily records with exceptions]
+```
+
+#### Calculated field: Monthly vs weekly records with exceptions
+
+Uses Run type comparison. Monthly count minus the weekly count of the same dates. Number format **+#,##0;-#,##0**.
+
+```
+[Monthly records with exceptions] - [Weekly records with exceptions]
+```
+
+#### Calculated field: Daily denied records
+
+Uses Run type comparison. Records whose determination is Denied, each counted once. Empty when the period has no daily report.
+
+```
+IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN (IF [RUN_TYPE_COMPARE_EARLIER_DETERMINATION] = 'Denied' THEN [RUN_TYPE_COMPARE_EARLIER_RECORD_CNT] ELSE 0 END) END), SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN (IF [RUN_TYPE_COMPARE_EARLIER_DETERMINATION] = 'Denied' THEN [RUN_TYPE_COMPARE_EARLIER_RECORD_CNT] ELSE 0 END) END))
+```
+
+#### Calculated field: Weekly denied records
+
+Uses Run type comparison. Records whose determination is Denied, each counted once. Empty when the period has no weekly report.
+
+```
+IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN (IF [RUN_TYPE_COMPARE_LATER_DETERMINATION] = 'Denied' THEN [RUN_TYPE_COMPARE_LATER_RECORD_CNT] ELSE 0 END) END), SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' THEN (IF [RUN_TYPE_COMPARE_EARLIER_DETERMINATION] = 'Denied' THEN [RUN_TYPE_COMPARE_EARLIER_RECORD_CNT] ELSE 0 END) END))
+```
+
+#### Calculated field: Monthly denied records
+
+Uses Run type comparison. Records whose determination is Denied, each counted once. Empty when the period has no monthly report.
+
+```
+IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN (IF [RUN_TYPE_COMPARE_LATER_DETERMINATION] = 'Denied' THEN [RUN_TYPE_COMPARE_LATER_RECORD_CNT] ELSE 0 END) END), SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' THEN (IF [RUN_TYPE_COMPARE_LATER_DETERMINATION] = 'Denied' THEN [RUN_TYPE_COMPARE_LATER_RECORD_CNT] ELSE 0 END) END))
+```
+
+#### Calculated field: Weekly vs daily denied records
+
+Uses Run type comparison. Weekly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
+
+```
+[Weekly denied records] - [Daily denied records]
+```
+
+#### Calculated field: Monthly vs daily denied records
+
+Uses Run type comparison. Monthly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
+
+```
+[Monthly denied records] - [Daily denied records]
+```
+
+#### Calculated field: Monthly vs weekly denied records
+
+Uses Run type comparison. Monthly count minus the weekly count of the same dates. Number format **+#,##0;-#,##0**.
+
+```
+[Monthly denied records] - [Weekly denied records]
 ```
 
 #### Sheet: Comparison KPIs
@@ -3154,6 +3347,167 @@ Tables: Run type comparison. On **10 Daily vs weekly vs monthly**.
 1. Drag `First 1,000 rows` onto **Filters**, tick only **True**, OK.
 1. Double-click the title and type: **Record detail** *(bold, 12)*, then on the same line *first 1,000 rows* *(size 9, grey)*
 
+#### Sheet: Monthly records
+
+Tables: Run type comparison. On **11 Counts by report period**.
+
+1. Create a new worksheet and rename its tab **Monthly records**.
+1. **Columns:** `Measure Names`.
+1. **Rows:** drag, in this order, `RUN_TYPE_COMPARE_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_END_DT` (right-click the pill: **Exact Date**, then **Discrete**).
+1. On the Marks card choose **Automatic**.
+1. Drag `Measure Values` onto **Label**.
+1. On the **Measure Values** card drag every pill off, then drag in, in this order: `Daily records`, `Weekly records`, `Monthly records`, `Monthly vs daily records`, `Monthly vs weekly records`.
+1. Right-click each header, **Edit Alias...**: `Daily records` **Daily records**, `Weekly records` **Weekly records**, `Monthly records` **Monthly records**, `Monthly vs daily records` **Monthly vs daily records**, `Monthly vs weekly records` **Monthly vs weekly records**.
+1. Right-click a number in the sheet, **Format...**, **Pane** tab, **Alignment > Horizontal**: **Right**.
+1. Drag `RUN_TYPE_COMPARE_PAIR` onto **Filters**, tick only **Daily to monthly**, **Weekly to monthly**, OK.
+1. Sort `RUN_TYPE_COMPARE_START_DT`: click the pill's arrow, **Sort**, Sort By **Alphabetic**, **Descending**, close.
+1. Double-click the title and type: **Records** *(bold, 12)*, then on the same line ** *(size 9, grey)*
+
+#### Sheet: Monthly exceptions
+
+Tables: Run type comparison. On **11 Counts by report period**.
+
+1. Create a new worksheet and rename its tab **Monthly exceptions**.
+1. **Columns:** `Measure Names`.
+1. **Rows:** drag, in this order, `RUN_TYPE_COMPARE_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_END_DT` (right-click the pill: **Exact Date**, then **Discrete**).
+1. On the Marks card choose **Automatic**.
+1. Drag `Measure Values` onto **Label**.
+1. On the **Measure Values** card drag every pill off, then drag in, in this order: `Daily exceptions`, `Weekly exceptions`, `Monthly exceptions`, `Monthly vs daily exceptions`, `Monthly vs weekly exceptions`.
+1. Right-click each header, **Edit Alias...**: `Daily exceptions` **Daily exceptions**, `Weekly exceptions` **Weekly exceptions**, `Monthly exceptions` **Monthly exceptions**, `Monthly vs daily exceptions` **Monthly vs daily exceptions**, `Monthly vs weekly exceptions` **Monthly vs weekly exceptions**.
+1. Right-click a number in the sheet, **Format...**, **Pane** tab, **Alignment > Horizontal**: **Right**.
+1. Drag `RUN_TYPE_COMPARE_PAIR` onto **Filters**, tick only **Daily to monthly**, **Weekly to monthly**, OK.
+1. Sort `RUN_TYPE_COMPARE_START_DT`: click the pill's arrow, **Sort**, Sort By **Alphabetic**, **Descending**, close.
+1. Double-click the title and type: **Exceptions** *(bold, 12)*, then on the same line ** *(size 9, grey)*
+
+#### Sheet: Monthly records with exceptions
+
+Tables: Run type comparison. On **11 Counts by report period**.
+
+1. Create a new worksheet and rename its tab **Monthly records with exceptions**.
+1. **Columns:** `Measure Names`.
+1. **Rows:** drag, in this order, `RUN_TYPE_COMPARE_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_END_DT` (right-click the pill: **Exact Date**, then **Discrete**).
+1. On the Marks card choose **Automatic**.
+1. Drag `Measure Values` onto **Label**.
+1. On the **Measure Values** card drag every pill off, then drag in, in this order: `Daily records with exceptions`, `Weekly records with exceptions`, `Monthly records with exceptions`, `Monthly vs daily records with exceptions`, `Monthly vs weekly records with exceptions`.
+1. Right-click each header, **Edit Alias...**: `Daily records with exceptions` **Daily records with exceptions**, `Weekly records with exceptions` **Weekly records with exceptions**, `Monthly records with exceptions` **Monthly records with exceptions**, `Monthly vs daily records with exceptions` **Monthly vs daily records with exceptions**, `Monthly vs weekly records with exceptions` **Monthly vs weekly records with exceptions**.
+1. Right-click a number in the sheet, **Format...**, **Pane** tab, **Alignment > Horizontal**: **Right**.
+1. Drag `RUN_TYPE_COMPARE_PAIR` onto **Filters**, tick only **Daily to monthly**, **Weekly to monthly**, OK.
+1. Sort `RUN_TYPE_COMPARE_START_DT`: click the pill's arrow, **Sort**, Sort By **Alphabetic**, **Descending**, close.
+1. Double-click the title and type: **Records with exceptions** *(bold, 12)*, then on the same line ** *(size 9, grey)*
+
+#### Sheet: Monthly denied records
+
+Tables: Run type comparison. On **11 Counts by report period**.
+
+1. Create a new worksheet and rename its tab **Monthly denied records**.
+1. **Columns:** `Measure Names`.
+1. **Rows:** drag, in this order, `RUN_TYPE_COMPARE_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_END_DT` (right-click the pill: **Exact Date**, then **Discrete**).
+1. On the Marks card choose **Automatic**.
+1. Drag `Measure Values` onto **Label**.
+1. On the **Measure Values** card drag every pill off, then drag in, in this order: `Daily denied records`, `Weekly denied records`, `Monthly denied records`, `Monthly vs daily denied records`, `Monthly vs weekly denied records`.
+1. Right-click each header, **Edit Alias...**: `Daily denied records` **Daily denied records**, `Weekly denied records` **Weekly denied records**, `Monthly denied records` **Monthly denied records**, `Monthly vs daily denied records` **Monthly vs daily denied records**, `Monthly vs weekly denied records` **Monthly vs weekly denied records**.
+1. Right-click a number in the sheet, **Format...**, **Pane** tab, **Alignment > Horizontal**: **Right**.
+1. Drag `RUN_TYPE_COMPARE_PAIR` onto **Filters**, tick only **Daily to monthly**, **Weekly to monthly**, OK.
+1. Sort `RUN_TYPE_COMPARE_START_DT`: click the pill's arrow, **Sort**, Sort By **Alphabetic**, **Descending**, close.
+1. Double-click the title and type: **Denied records** *(bold, 12)*, then on the same line ** *(size 9, grey)*
+
+#### Sheet: Weekly records
+
+Tables: Run type comparison. On **11 Counts by report period**.
+
+1. Create a new worksheet and rename its tab **Weekly records**.
+1. **Columns:** `Measure Names`.
+1. **Rows:** drag, in this order, `RUN_TYPE_COMPARE_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_END_DT` (right-click the pill: **Exact Date**, then **Discrete**).
+1. On the Marks card choose **Automatic**.
+1. Drag `Measure Values` onto **Label**.
+1. On the **Measure Values** card drag every pill off, then drag in, in this order: `Daily records`, `Weekly records`, `Weekly vs daily records`.
+1. Right-click each header, **Edit Alias...**: `Daily records` **Daily records**, `Weekly records` **Weekly records**, `Weekly vs daily records` **Weekly vs daily records**.
+1. Right-click a number in the sheet, **Format...**, **Pane** tab, **Alignment > Horizontal**: **Right**.
+1. Drag `RUN_TYPE_COMPARE_PAIR` onto **Filters**, tick only **Daily to weekly**, OK.
+1. Sort `RUN_TYPE_COMPARE_START_DT`: click the pill's arrow, **Sort**, Sort By **Alphabetic**, **Descending**, close.
+1. Double-click the title and type: **Records** *(bold, 12)*, then on the same line ** *(size 9, grey)*
+
+#### Sheet: Weekly exceptions
+
+Tables: Run type comparison. On **11 Counts by report period**.
+
+1. Create a new worksheet and rename its tab **Weekly exceptions**.
+1. **Columns:** `Measure Names`.
+1. **Rows:** drag, in this order, `RUN_TYPE_COMPARE_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_END_DT` (right-click the pill: **Exact Date**, then **Discrete**).
+1. On the Marks card choose **Automatic**.
+1. Drag `Measure Values` onto **Label**.
+1. On the **Measure Values** card drag every pill off, then drag in, in this order: `Daily exceptions`, `Weekly exceptions`, `Weekly vs daily exceptions`.
+1. Right-click each header, **Edit Alias...**: `Daily exceptions` **Daily exceptions**, `Weekly exceptions` **Weekly exceptions**, `Weekly vs daily exceptions` **Weekly vs daily exceptions**.
+1. Right-click a number in the sheet, **Format...**, **Pane** tab, **Alignment > Horizontal**: **Right**.
+1. Drag `RUN_TYPE_COMPARE_PAIR` onto **Filters**, tick only **Daily to weekly**, OK.
+1. Sort `RUN_TYPE_COMPARE_START_DT`: click the pill's arrow, **Sort**, Sort By **Alphabetic**, **Descending**, close.
+1. Double-click the title and type: **Exceptions** *(bold, 12)*, then on the same line ** *(size 9, grey)*
+
+#### Sheet: Weekly records with exceptions
+
+Tables: Run type comparison. On **11 Counts by report period**.
+
+1. Create a new worksheet and rename its tab **Weekly records with exceptions**.
+1. **Columns:** `Measure Names`.
+1. **Rows:** drag, in this order, `RUN_TYPE_COMPARE_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_END_DT` (right-click the pill: **Exact Date**, then **Discrete**).
+1. On the Marks card choose **Automatic**.
+1. Drag `Measure Values` onto **Label**.
+1. On the **Measure Values** card drag every pill off, then drag in, in this order: `Daily records with exceptions`, `Weekly records with exceptions`, `Weekly vs daily records with exceptions`.
+1. Right-click each header, **Edit Alias...**: `Daily records with exceptions` **Daily records with exceptions**, `Weekly records with exceptions` **Weekly records with exceptions**, `Weekly vs daily records with exceptions` **Weekly vs daily records with exceptions**.
+1. Right-click a number in the sheet, **Format...**, **Pane** tab, **Alignment > Horizontal**: **Right**.
+1. Drag `RUN_TYPE_COMPARE_PAIR` onto **Filters**, tick only **Daily to weekly**, OK.
+1. Sort `RUN_TYPE_COMPARE_START_DT`: click the pill's arrow, **Sort**, Sort By **Alphabetic**, **Descending**, close.
+1. Double-click the title and type: **Records with exceptions** *(bold, 12)*, then on the same line ** *(size 9, grey)*
+
+#### Sheet: Weekly denied records
+
+Tables: Run type comparison. On **11 Counts by report period**.
+
+1. Create a new worksheet and rename its tab **Weekly denied records**.
+1. **Columns:** `Measure Names`.
+1. **Rows:** drag, in this order, `RUN_TYPE_COMPARE_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_END_DT` (right-click the pill: **Exact Date**, then **Discrete**).
+1. On the Marks card choose **Automatic**.
+1. Drag `Measure Values` onto **Label**.
+1. On the **Measure Values** card drag every pill off, then drag in, in this order: `Daily denied records`, `Weekly denied records`, `Weekly vs daily denied records`.
+1. Right-click each header, **Edit Alias...**: `Daily denied records` **Daily denied records**, `Weekly denied records` **Weekly denied records**, `Weekly vs daily denied records` **Weekly vs daily denied records**.
+1. Right-click a number in the sheet, **Format...**, **Pane** tab, **Alignment > Horizontal**: **Right**.
+1. Drag `RUN_TYPE_COMPARE_PAIR` onto **Filters**, tick only **Daily to weekly**, OK.
+1. Sort `RUN_TYPE_COMPARE_START_DT`: click the pill's arrow, **Sort**, Sort By **Alphabetic**, **Descending**, close.
+1. Double-click the title and type: **Denied records** *(bold, 12)*, then on the same line ** *(size 9, grey)*
+
+#### Sheet: Period record list
+
+Tables: Run type comparison. On **11 Counts by report period**.
+
+1. Create a new worksheet and rename its tab **Period record list**.
+1. **Rows:** drag, in this order, `RUN_TYPE_COMPARE_PAIR`, `RUN_TYPE_COMPARE_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_END_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_AUTHZN_ID`, `RUN_TYPE_COMPARE_REVSN_NUM`, `RUN_TYPE_COMPARE_SERVICE_AREA`, `RUN_TYPE_COMPARE_EARLIER_DETERMINATION`, `RUN_TYPE_COMPARE_LATER_DETERMINATION`, `RUN_TYPE_COMPARE_RECORD_OUTCOME`.
+1. On the Marks card choose **Text**.
+1. Drag `Records` onto **Text**.
+1. Drag `RUN_TYPE_COMPARE_LATER_BTCH_ID` onto **Detail**.
+1. Drag `RUN_TYPE_COMPARE_RECORD_KEY` onto **Detail**.
+1. Right-click `First 1,000 rows`, **Compute Using > Table (down)**.
+1. Drag `RUN_TYPE_COMPARE_ROW_KIND` onto **Filters**, tick only **Record**, OK.
+1. Drag `Report to list` onto **Filters**, tick only **True**, OK.
+1. Drag `First 1,000 rows` onto **Filters**, tick only **True**, OK.
+1. Double-click the title and type: **Record detail** *(bold, 12)*, then on the same line *first 1,000 rows* *(size 9, grey)*
+
+#### Sheet: Period exception list
+
+Tables: Run type comparison. On **11 Counts by report period**.
+
+1. Create a new worksheet and rename its tab **Period exception list**.
+1. **Rows:** drag, in this order, `RUN_TYPE_COMPARE_PAIR`, `RUN_TYPE_COMPARE_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_END_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_AUTHZN_ID`, `RUN_TYPE_COMPARE_REVSN_NUM`, `RUN_TYPE_COMPARE_SERVICE_AREA`, `RUN_TYPE_COMPARE_EXCEPTION_OUTCOME`, `RUN_TYPE_COMPARE_RISK_LEVEL`, `RUN_TYPE_COMPARE_DGR_NBR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `RUN_TYPE_COMPARE_RULE_NM`, `RUN_TYPE_COMPARE_ELEMENT_NAME`.
+1. On the Marks card choose **Text**.
+1. Drag `Exceptions` onto **Text**.
+1. Drag `RUN_TYPE_COMPARE_LATER_BTCH_ID` onto **Detail**.
+1. Drag `RUN_TYPE_COMPARE_RECORD_KEY` onto **Detail**.
+1. Drag `RUN_TYPE_COMPARE_RULE_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**) onto **Detail**.
+1. Right-click `First 1,000 rows`, **Compute Using > Table (down)**.
+1. Drag `RUN_TYPE_COMPARE_ROW_KIND` onto **Filters**, tick only **Exception**, OK.
+1. Drag `Report to list` onto **Filters**, tick only **True**, OK.
+1. Drag `First 1,000 rows` onto **Filters**, tick only **True**, OK.
+1. Double-click the title and type: **Exception detail** *(bold, 12)*, then on the same line *first 1,000 rows* *(size 9, grey)*
+
 #### Dashboard: 10 Daily vs weekly vs monthly
 
 Size **1600 x 2856**. Header text: **Daily vs weekly vs monthly** *(size 18, bold, white)*
@@ -3184,11 +3538,34 @@ Size **1600 x 2856**. Header text: **Daily vs weekly vs monthly** *(size 18, bol
 | Text object: *Detail* | 24 | 2196 | 420 | 56 |
 | Sheet **Compared records** (Standard) | 24 | 2272 | 1552 | 560 |
 
-**Check step 17:** open **Comparison KPIs**, **Exceptions by outcome**, **Records by outcome**, **Records earlier and later**, **Exceptions per 100 records**, **Fixed exceptions trend**, **Rules by outcome**, **Areas by outcome**, **Decision changes**, **Compared records**: each shows data. Open **10 Daily vs weekly vs monthly**: every item shows data. Save (**Ctrl+S**).
+#### Dashboard: 11 Counts by report period
+
+Size **1600 x 2708**. Header text: **Counts by report period** *(size 18, bold, white)*
+
+| Item | x | y | w | h |
+|---|---|---|---|---|
+| Text object: *HealthSpring UM* | 960 | 0 | 180 | 56 |
+| Sheet **Data as of** (Entire View) | 1140 | 0 | 240 | 56 |
+| Blank object, background `#17233f` | 1380 | 0 | 220 | 56 |
+| Text object: *Monthly reports* | 24 | 76 | 1552 | 56 |
+| Sheet **Monthly records** (Fit Width) | 24 | 132 | 766 | 360 |
+| Sheet **Monthly exceptions** (Fit Width) | 810 | 132 | 766 | 360 |
+| Sheet **Monthly records with exceptions** (Fit Width) | 24 | 512 | 766 | 360 |
+| Sheet **Monthly denied records** (Fit Width) | 810 | 512 | 766 | 360 |
+| Text object: *Weekly reports* | 24 | 892 | 1552 | 56 |
+| Sheet **Weekly records** (Fit Width) | 24 | 948 | 766 | 360 |
+| Sheet **Weekly exceptions** (Fit Width) | 810 | 948 | 766 | 360 |
+| Sheet **Weekly records with exceptions** (Fit Width) | 24 | 1328 | 766 | 360 |
+| Sheet **Weekly denied records** (Fit Width) | 810 | 1328 | 766 | 360 |
+| Text object: *Detail* | 24 | 1708 | 420 | 56 |
+| Sheet **Period record list** (Standard) | 24 | 1784 | 1552 | 440 |
+| Sheet **Period exception list** (Standard) | 24 | 2244 | 1552 | 440 |
+
+**Check step 17:** open **Comparison KPIs**, **Exceptions by outcome**, **Records by outcome**, **Records earlier and later**, **Exceptions per 100 records**, **Fixed exceptions trend**, **Rules by outcome**, **Areas by outcome**, **Decision changes**, **Compared records**, **Monthly records**, **Monthly exceptions**, **Monthly records with exceptions**, **Monthly denied records**, **Weekly records**, **Weekly exceptions**, **Weekly records with exceptions**, **Weekly denied records**, **Period record list**, **Period exception list**: each shows data. Open **10 Daily vs weekly vs monthly**: every item shows data. Open **11 Counts by report period**: every item shows data. Save (**Ctrl+S**).
 
 ## Part 5: The actions (links between sheets)
 
-The ready workbook already has these 13 actions. Building by hand: open each dashboard, **Dashboard > Actions...**, **Add Action > Filter**, and create the ones listed for it. *Run on* **Select** fires on a click.
+The ready workbook already has these 15 actions. Building by hand: open each dashboard, **Dashboard > Actions...**, **Add Action > Filter**, and create the ones listed for it. *Run on* **Select** fires on a click.
 
 - *Source sheets*: the dashboard, with only the sheets named ticked. *Target sheets*: the same dashboard, with only the target ticked.
 - *Filter*: **All fields**.
@@ -3208,10 +3585,12 @@ The ready workbook already has these 13 actions. Building by hand: open each das
 | 11 | 3 All samples | Filter | All samples | Select | Exceptions on sampled cases | Show all values | Show the exceptions of this case |
 | 12 | 8 Sample metrics and CPT trends | Filter | Universe funnel, Sample vs universe, Engine checks, Top CPT codes, CPT trends, Run trends | Select | Universe sample records | Exclude all values | List the universe sample records |
 | 13 | 10 Daily vs weekly vs monthly | Filter | Comparison KPIs, Exceptions by outcome, Records by outcome, Records earlier and later, Exceptions per 100 records, Fixed exceptions trend, Rules by outcome, Areas by outcome, Decision changes | Select | Compared records | Exclude all values | List the compared records |
+| 14 | 11 Counts by report period | Filter | Monthly records, Monthly denied records, Weekly records, Weekly denied records | Select | Period record list | Exclude all values | List the records of the period |
+| 15 | 11 Counts by report period | Filter | Monthly exceptions, Monthly records with exceptions, Weekly exceptions, Weekly records with exceptions | Select | Period exception list | Exclude all values | List the exceptions of the period |
 
 How you use them:
 
-- **Any number to its records.** On pages 4 to 8 and on **10 Daily vs weekly vs monthly**, click a number, bar, cell or point: its records are listed at the bottom of the same page. Click it again to clear.
+- **Any number to its records.** On pages 4 to 8, 10 and 11, click a number, bar, cell or point: its records are listed at the bottom of the same page. Click it again to clear.
 - **Before the first click** a records list shows the newest report. After you clear a click it is empty until the next one. To open every page with empty lists, click one number on each page, click it again, and save the workbook.
 - **1,000 rows.** Each records list shows the first 1,000 rows of what you clicked. For everything use pages 1 to 3.
 - **Exceptions and records.** Exception sheets count exceptions and the records lists of the universe list records, so a record with three exceptions is three rows in one and one row in the other.
@@ -3239,8 +3618,8 @@ Why this does not run out of spool:
 
 Then hide the sheets and check:
 
-1. Right-click each dashboard tab, **Hide All Sheets** (already done in the ready workbook). Only the 10 dashboards remain as tabs.
-2. Drag the dashboard tabs into the order 1 to 10 and save.
+1. Right-click each dashboard tab, **Hide All Sheets** (already done in the ready workbook). Only the 11 dashboards remain as tabs.
+2. Drag the dashboard tabs into the order 1 to 11 and save.
 3. Open **1 All records**: the newest daily report is listed. Tick two report start dates and set **Reports shown** to *Every report picked*: both are listed. Type part of a member name in **Search**: the list narrows.
 4. Do the same on **2 All exceptions** and **3 All samples** (it opens on weekly).
 5. Open **4 Overview**: the numbers, tiles and trends show data. Click a number of each section: its records show at the bottom. Click it again. Move **Alert threshold (% change)**: the change bars change color.
@@ -3287,7 +3666,7 @@ Scope: the dashboards pull the sample for business validation, show the data exc
 
 Every list and chart can be exported, with the filters, parameters and clicks that are on the screen.
 
-**Add the Download button** (once per dashboard, 1 to 10; the ready workbook does not have it yet):
+**Add the Download button** (once per dashboard, 1 to 11; the ready workbook does not have it yet):
 
 1. Open the dashboard. From **Objects** (left pane) drag **Download** onto the header. If it lands in the layout, select it and tick **Floating**.
 2. **Layout** tab: x **1400**, y **10**, w **176**, h **36**.
@@ -3307,7 +3686,7 @@ Crosstab download works only after you publish the workbook to Tableau Server or
 | Every exception, with its full record | 2 All exceptions | All exceptions |
 | Every sampled case, with its full record | 3 All samples | All samples |
 | Exceptions on the sampled cases | 3 All samples | Exceptions on sampled cases |
-| The records behind a number you clicked, up to 1,000 rows | 4 to 8 and 10 | the list at the bottom of the page |
+| The records behind a number you clicked, up to 1,000 rows | 4 to 8, 10 and 11 | the list at the bottom of the page |
 
 *ODAG1 record* holds the first 100 records or the one you clicked, so it is not the sheet for a full export.
 
