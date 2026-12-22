@@ -1,6 +1,6 @@
 # ODAG1 Sampling dashboard: build it from scratch in Tableau
 
-The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: two data sources (**ODAG1 Sampling** with 16 tables and **ODAG1 Run type comparison** with the comparison table), 8 parameters, 149 calculated fields, 86 worksheets, 15 click actions and **11 dashboards**, listed below. It opens on **1 All records**. The dashboards hold the last 13 months.
+The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: two data sources (**ODAG1 Sampling** with 16 tables and **ODAG1 Run type comparison** with the comparison table), 8 parameters, 167 calculated fields, 86 worksheets, 15 click actions and **11 dashboards**, listed below. It opens on **1 All records**. The dashboards hold the last 13 months.
 
 **Quick start: use the ready workbook**
 
@@ -145,7 +145,7 @@ Sampling may run for any run type. No query is limited to one run type. `01_Univ
 - **Report end** lists the end dates. When one period has several batches, each is listed with its batch ID.
 - Spellings are cleaned in the queries: `Daily`, `DAILY` and `DLY` all count as Daily, and so on.
 - Trends compare a report with the one before it of the same run type, and leave ad hoc runs out. A daily trend opens on the last 30 days.
-- **13 months.** Every query keeps batches loaded since the first day of the month 13 months ago. Older reports stay in Teradata.
+- **13 months.** Every query on a table that grows reads only the days since the first day of the month 13 months ago: by load date, run start or report end. Older reports stay in Teradata.
 - **Batch** is a card of its own only on pages 1 to 3, where one or several can be ticked.
 
 ## Part 3: The parameters
@@ -238,6 +238,30 @@ Make it an extract now, so the sheets you build read a copy of the data instead 
 3. Go to **Sheet 1**. Tableau asks where to save the extract: save it in your Documents folder, not in the repository. Let it finish.
 
 From now on, each step that adds a table changes the data source. When you go back to a sheet, Tableau rebuilds the extract with the new table; let it finish before you build the step's sheets.
+
+#### Calculated field: UNIVERSE_ODAG1_RPT_PERIOD
+
+Uses Universe ODAG1.
+
+```
+[UNIVERSE_ODAG1_RUN_TY] + ' ' + STR(YEAR([UNIVERSE_ODAG1_RPT_START_DT])) + '-' + RIGHT('0' + STR(MONTH([UNIVERSE_ODAG1_RPT_START_DT])), 2) + '-' + RIGHT('0' + STR(DAY([UNIVERSE_ODAG1_RPT_START_DT])), 2) + ' to ' + STR(YEAR([UNIVERSE_ODAG1_RPT_END_DT])) + '-' + RIGHT('0' + STR(MONTH([UNIVERSE_ODAG1_RPT_END_DT])), 2) + '-' + RIGHT('0' + STR(DAY([UNIVERSE_ODAG1_RPT_END_DT])), 2)
+```
+
+#### Calculated field: UNIVERSE_ODAG1_RUN_TY_LABEL
+
+Uses Universe ODAG1.
+
+```
+CASE [UNIVERSE_ODAG1_RUN_TY] WHEN 'DLY' THEN '1 ' WHEN 'WKLY' THEN '2 ' WHEN 'MNTH' THEN '3 ' ELSE '4 ' END + [UNIVERSE_ODAG1_RUN_TY]
+```
+
+#### Calculated field: UNIVERSE_ODAG1_DECISION_DAYS
+
+Uses Universe ODAG1.
+
+```
+DATEDIFF('day', [UNIVERSE_ODAG1_REQUEST_DT], [UNIVERSE_ODAG1_DETERMINATION_DT])
+```
 
 #### Calculated field: Records change vs prior period
 
@@ -705,6 +729,22 @@ Size **1600 x 1206**. Header text: **Utilization Management Care Management** *(
 Add `13_GRE_exceptions.sql` as in 2.2: drop it next to **Universe ODAG1** and rename it **GRE exceptions**. Relationship (Universe ODAG1 field = GRE exceptions field), 2 pairs: `UNIVERSE_ODAG1_RECORD_KEY` = `GRE_EXCEPTION_RECORD_KEY`, then **Add more fields**: `UNIVERSE_ODAG1_BTCH_ID` = `GRE_EXCEPTION_RUN_KEY` (the GRE `run_key` is the batch ID).
 
 **GRE exceptions** is one row per ODAG1 record per GRE rule it failed. The GRE rules engine checks all ODAG1 data, not just the weekly sample, so the GRE tables hang off **Universe ODAG1**, linked by the record key: `GRE_EXCEPTION_RECORD_KEY` is the exception's `AUTHZN_ID` and `AUTHZN_REVSN_NUM`, read by name from its `src_key_value` and written the same way as `UNIVERSE_ODAG1_RECORD_KEY`: `AUTHZN_ID=...|AUTHZN_REVSN_NUM=...`. An exception whose rule has no such columns (the rules on the NAS file) simply matches no row.
+
+#### Calculated field: GRE_EXCEPTION_RPT_PERIOD
+
+Uses GRE exceptions.
+
+```
+[GRE_EXCEPTION_RPT_RUN_TY] + ' ' + STR(YEAR([GRE_EXCEPTION_RPT_START_DT])) + '-' + RIGHT('0' + STR(MONTH([GRE_EXCEPTION_RPT_START_DT])), 2) + '-' + RIGHT('0' + STR(DAY([GRE_EXCEPTION_RPT_START_DT])), 2) + ' to ' + STR(YEAR([GRE_EXCEPTION_RPT_END_DT])) + '-' + RIGHT('0' + STR(MONTH([GRE_EXCEPTION_RPT_END_DT])), 2) + '-' + RIGHT('0' + STR(DAY([GRE_EXCEPTION_RPT_END_DT])), 2)
+```
+
+#### Calculated field: GRE_EXCEPTION_RUN_TY_LABEL
+
+Uses GRE exceptions.
+
+```
+CASE [GRE_EXCEPTION_RPT_RUN_TY] WHEN 'DLY' THEN '1 ' WHEN 'WKLY' THEN '2 ' WHEN 'MNTH' THEN '3 ' ELSE '4 ' END + [GRE_EXCEPTION_RPT_RUN_TY]
+```
 
 #### Calculated field: Scheduled run type (Exceptions)
 
@@ -1490,6 +1530,14 @@ Size **1600 x 4564**. Header text: **Utilization Management Care Management** *(
 
 Add `14_GRE_rule_audit.sql` as in 2.2: drop it next to **GRE results** and rename it **GRE rule audit**. Relationship (GRE results field = GRE rule audit field): `GRE_RESULT_RUN_ID` = `GRE_RUN_ID`.
 
+#### Calculated field: GRE_RUN_RUN_TY_LABEL
+
+Uses GRE rule audit.
+
+```
+CASE [GRE_RUN_RPT_RUN_TY] WHEN 'DLY' THEN '1 ' WHEN 'WKLY' THEN '2 ' WHEN 'MNTH' THEN '3 ' ELSE '4 ' END + [GRE_RUN_RPT_RUN_TY]
+```
+
 #### Calculated field: Run type (GRE runs)
 
 Uses GRE rule audit. The values of its **Run type** card: **Daily**, **Weekly**, **Monthly**, **Ad hoc**, and **No run type** when RequestControl has no row for the batch. Right-click the field, **Default Properties > Sort > Manual**, and put them in that order.
@@ -1540,6 +1588,14 @@ Tables: GRE rule audit. On **9 Operations and configuration**.
 Add `01_Universe.sql` as in 2.2: drop it next to **Universe ODAG1** and rename it **Universe sample**. Relationship (Universe ODAG1 field = Universe sample field): `UNIVERSE_ODAG1_BTCH_ID` = `UNIVERSE_SAMPLE_BTCH_ID` and `UNIVERSE_ODAG1_AUTHZN_ID` = `UNIVERSE_SAMPLE_AUTHZN_ID` and `UNIVERSE_ODAG1_SRC_DATA_KEY` = `UNIVERSE_SAMPLE_SRC_DATA_KEY` and `UNIVERSE_ODAG1_AUTHZN_REVSN_NUM` = `UNIVERSE_SAMPLE_AUTHZN_REVSN_NUM`. In **Edit Relationship** click **Add more fields** until all the pairs are there.
 
 **Universe sample** is the current ODAG1 rows of every batch the sampling engine ran on, of any run type: the engine's input. From here on every table is about sampling and hangs off Universe.
+
+#### Calculated field: UNIVERSE_SAMPLE_RPT_PERIOD
+
+Uses Universe sample.
+
+```
+[UNIVERSE_SAMPLE_RUN_TY] + ' ' + STR(YEAR([UNIVERSE_SAMPLE_RPT_START_DT])) + '-' + RIGHT('0' + STR(MONTH([UNIVERSE_SAMPLE_RPT_START_DT])), 2) + '-' + RIGHT('0' + STR(DAY([UNIVERSE_SAMPLE_RPT_START_DT])), 2) + ' to ' + STR(YEAR([UNIVERSE_SAMPLE_RPT_END_DT])) + '-' + RIGHT('0' + STR(MONTH([UNIVERSE_SAMPLE_RPT_END_DT])), 2) + '-' + RIGHT('0' + STR(DAY([UNIVERSE_SAMPLE_RPT_END_DT])), 2)
+```
 
 #### Calculated field: Denial rate
 
@@ -1628,6 +1684,46 @@ Tables: Universe sample. On **8 Sample metrics and CPT trends**.
 ### Step 7: Sample
 
 Add `04_Sample.sql` as in 2.2: drop it next to **Universe sample** and rename it **Sample**. Relationship (Universe sample field = Sample field): `UNIVERSE_SAMPLE_BTCH_ID` = `SAMPLE_SMPL_RUN_KEY` and `UNIVERSE_SAMPLE_CASE_KEY` = `SAMPLE_CASE_KEY`. In **Edit Relationship** click **Add more fields** until both pairs are there: without the batch pair a case that is in several batches is counted once for each.
+
+#### Calculated field: SAMPLE_RPT_PERIOD
+
+Uses Sample.
+
+```
+[SAMPLE_RPT_RUN_TY] + ' ' + STR(YEAR([SAMPLE_RPT_START_DT])) + '-' + RIGHT('0' + STR(MONTH([SAMPLE_RPT_START_DT])), 2) + '-' + RIGHT('0' + STR(DAY([SAMPLE_RPT_START_DT])), 2) + ' to ' + STR(YEAR([SAMPLE_RPT_END_DT])) + '-' + RIGHT('0' + STR(MONTH([SAMPLE_RPT_END_DT])), 2) + '-' + RIGHT('0' + STR(DAY([SAMPLE_RPT_END_DT])), 2)
+```
+
+#### Calculated field: SAMPLE_AREA_GROUP
+
+Uses Sample.
+
+```
+CASE [SAMPLE_FUNCTIONAL_AREA] WHEN 'DME' THEN 'OP PAC' WHEN 'HHC' THEN 'OP PAC' WHEN 'OP Medical' THEN 'Medical' WHEN 'IP Medical' THEN 'Medical' ELSE [SAMPLE_FUNCTIONAL_AREA] END
+```
+
+#### Calculated field: SAMPLE_OON_IND
+
+Uses Sample.
+
+```
+IF [SAMPLE_NETWORK] = 'Out of network' THEN 1 ELSEIF NOT ISNULL([SAMPLE_NETWORK]) THEN 0 END
+```
+
+#### Calculated field: SAMPLE_NEEDS_CLINICAL_AUDITOR
+
+Uses Sample.
+
+```
+IF [SAMPLE_DETERMINATION] = 'Denied' THEN 'Yes' ELSEIF NOT ISNULL([SAMPLE_DETERMINATION]) THEN 'No' END
+```
+
+#### Calculated field: SAMPLE_AUDITOR_TYPE
+
+Uses Sample.
+
+```
+IF [SAMPLE_DETERMINATION] = 'Denied' THEN 'Clinical' ELSEIF NOT ISNULL([SAMPLE_DETERMINATION]) THEN 'Administrative' END
+```
 
 #### Calculated field: Clinical auditor cases
 
@@ -2316,6 +2412,30 @@ Tables: Selection, Universe sample. On **8 Sample metrics and CPT trends**.
 
 Add `02_Runs.sql` as in 2.2: drop it next to **Selection** and rename it **Sampling runs**. Relationship (Selection field = Sampling runs field): `SAMPLE_SELECTION_SMPL_RUN_ID` = `SAMPLING_RUN_SMPL_RUN_ID`.
 
+#### Calculated field: SAMPLING_RUN_RPT_PERIOD
+
+Uses Sampling runs.
+
+```
+[SAMPLING_RUN_RPT_RUN_TY] + ' ' + STR(YEAR([SAMPLING_RUN_RPT_START_DT])) + '-' + RIGHT('0' + STR(MONTH([SAMPLING_RUN_RPT_START_DT])), 2) + '-' + RIGHT('0' + STR(DAY([SAMPLING_RUN_RPT_START_DT])), 2) + ' to ' + STR(YEAR([SAMPLING_RUN_RPT_END_DT])) + '-' + RIGHT('0' + STR(MONTH([SAMPLING_RUN_RPT_END_DT])), 2) + '-' + RIGHT('0' + STR(DAY([SAMPLING_RUN_RPT_END_DT])), 2)
+```
+
+#### Calculated field: SAMPLING_RUN_DURATION_MIN
+
+Uses Sampling runs.
+
+```
+DATEDIFF('second', [SAMPLING_RUN_START_DTTS], [SAMPLING_RUN_END_DTTS]) / 60
+```
+
+#### Calculated field: SAMPLING_RUN_WEEKDAY
+
+Uses Sampling runs.
+
+```
+LEFT(DATENAME('weekday', [SAMPLING_RUN_START_DTTS]), 3)
+```
+
 #### Calculated field: Delivery deadline
 
 ```
@@ -2695,6 +2815,14 @@ Size **1600 x 3786**. Header text: **Utilization Management Care Management** *(
 
 Add `09_Batches.sql` as in 2.2: drop it next to **Sampling runs** and rename it **Request batches**. Relationship (Sampling runs field = Request batches field): `SAMPLING_RUN_SMPL_RUN_ID` = `REQUEST_BATCH_SMPL_RUN_ID`.
 
+#### Calculated field: REQUEST_BATCH_RPT_PERIOD
+
+Uses Request batches.
+
+```
+[REQUEST_BATCH_RPT_RUN_TY] + ' ' + STR(YEAR([REQUEST_BATCH_RPT_START_DT])) + '-' + RIGHT('0' + STR(MONTH([REQUEST_BATCH_RPT_START_DT])), 2) + '-' + RIGHT('0' + STR(DAY([REQUEST_BATCH_RPT_START_DT])), 2) + ' to ' + STR(YEAR([REQUEST_BATCH_RPT_END_DT])) + '-' + RIGHT('0' + STR(MONTH([REQUEST_BATCH_RPT_END_DT])), 2) + '-' + RIGHT('0' + STR(DAY([REQUEST_BATCH_RPT_END_DT])), 2)
+```
+
 #### Calculated field: Report start (Batches)
 
 Uses Request batches. The values of its **Report start** card: the report start date, with *(Latest Batch)* after it for the newest batch of each run type, or *No report period* when the batch has no dates in RequestControl.
@@ -2881,6 +3009,22 @@ The **ODAG1 Run type comparison** data source reads `18_Run_type_comparison.sql`
 - **Rule not run**: the rule did not run on the later report.
 
 When a date was sent several times, the batch loaded last counts. A weekly report that crosses a month end is compared with both months: its records count in a month only when that monthly report has them too.
+
+#### Calculated field: RUN_TYPE_COMPARE_PERIOD
+
+Uses Run type comparison.
+
+```
+RIGHT('0' + STR(MONTH([RUN_TYPE_COMPARE_START_DT])), 2) + '/' + RIGHT('0' + STR(DAY([RUN_TYPE_COMPARE_START_DT])), 2) + '/' + STR(YEAR([RUN_TYPE_COMPARE_START_DT])) + ' to ' + RIGHT('0' + STR(MONTH([RUN_TYPE_COMPARE_END_DT])), 2) + '/' + RIGHT('0' + STR(DAY([RUN_TYPE_COMPARE_END_DT])), 2) + '/' + STR(YEAR([RUN_TYPE_COMPARE_END_DT]))
+```
+
+#### Calculated field: RUN_TYPE_COMPARE_RISK_LEVEL
+
+Uses Run type comparison.
+
+```
+CASE [RUN_TYPE_COMPARE_RISK_CATEGORY] WHEN 'Timeliness' THEN 'Critical' WHEN 'Decision Making Error' THEN 'Critical' WHEN 'Data Validation Error' THEN 'High' WHEN 'Compliance Flag' THEN 'Medium' WHEN 'Other' THEN 'Low' END
+```
 
 #### Calculated field: Records
 
@@ -3597,7 +3741,9 @@ Publish the data source so Tableau Server refreshes it:
 
 Why this does not run out of spool:
 
-- Every query of **ODAG1 Sampling** reads one big table, with no cross join and no join between two big tables. Which report is newest, how many batches share a date and how many exceptions a record has are worked out in Teradata, so Tableau does not work them out on every click. `18_Run_type_comparison.sql` is the one query that compares the big tables with themselves, and only over batches whose dates match. The joins that used to run in Teradata (Universe to SampleSelection, Universe to the issue list) are now relationships, and Tableau does them inside the extract.
+- Every query of **ODAG1 Sampling** reads one big table, with no join between two big tables (only small lookups such as RequestControl and the GRE rules, the record count of each batch for the exception rate, and a list of 10 checks in `06_Universe_risks_and_errors.sql`). Which report is newest, how many batches share a date and how many exceptions a record has are worked out in Teradata, so Tableau does not work them out on every click. `18_Run_type_comparison.sql` is the one query that compares the big tables with themselves, and only over batches whose dates match. The joins that used to run in Teradata (Universe to SampleSelection, Universe to the issue list) are now relationships, and Tableau does them inside the extract.
+- Labels, report periods and day counts that need one row only are calculated fields in Tableau, so the queries send plain columns.
+- `06_Universe_risks_and_errors.sql` and `18_Run_type_comparison.sql` take a short number list from `SYS_CALENDAR.CALENDAR`. The Teradata account needs to read it.
 - **Logical tables** makes Tableau pull each table with its own query, so no query joins the tables.
 - The queries read the last 13 months, so the extract holds about a tenth of the 110 million rows of ten years. If the refresh of **Universe ODAG1** alone still reports *No more spool space*, the query itself is fine but the answer is bigger than your Teradata user's spool limit: ask the DBA to raise spool for the account that refreshes the extract.
 
@@ -3720,9 +3866,7 @@ Do this last, when every sheet works. The ready workbook already has it.
 | UNIVERSE_SAMPLE_FUNCTIONAL_AREA | Universe functional area |
 | UNIVERSE_SAMPLE_DETERMINATION | Universe determination |
 | UNIVERSE_SAMPLE_PROCESSING | Universe processing |
-| UNIVERSE_SAMPLE_TIMEFRAME_EXT_IND | Universe timeframe extension flag |
 | UNIVERSE_SAMPLE_CPT_FIRST | CPT code |
-| UNIVERSE_SAMPLE_DECISION_DAYS | Universe decision days |
 | UNIVERSE_SAMPLE_CASE_CNT | Universe case count |
 | UNIVERSE_SAMPLE_RUN_TY | Universe run type |
 | UNIVERSE_SAMPLE_RPT_START_DT | Universe report start date |
@@ -3770,7 +3914,6 @@ Do this last, when every sheet works. The ready workbook already has it.
 | UNIVERSE_ODAG1_FILE_NM | File name |
 | UNIVERSE_ODAG1_ETL_LOAD_DT_TM | ETL load date time |
 | UNIVERSE_ODAG1_ETL_LAST_UPDT_DT_TM | ETL last update date time |
-| UNIVERSE_ODAG1_SRC_DATA_KEY_TXT | Source data key (text) |
 | UNIVERSE_ODAG1_RUN_TY | Run type |
 | UNIVERSE_ODAG1_REQUEST_DT | Request date |
 | UNIVERSE_ODAG1_DETERMINATION_DT | Determination date |
@@ -3778,7 +3921,6 @@ Do this last, when every sheet works. The ready workbook already has it.
 | UNIVERSE_ODAG1_RPT_END_DT | Report end date |
 | UNIVERSE_ODAG1_RPT_VERSION | Version |
 | UNIVERSE_ODAG1_REQ_DT | ODAG1 request date |
-| SAMPLE_SRC_DATA_KEY | Sample source data key |
 | SAMPLE_SMPL_RUN_KEY | Sampling run |
 | SAMPLE_SMPL_ORDER_NBR | Order |
 | SAMPLE_SMPL_STRATUM_PATH | Sample stratum path |
@@ -3839,11 +3981,6 @@ Do this last, when every sheet works. The ready workbook already has it.
 | REQUEST_BATCH_SELECTED_CNT | Batch selected count |
 | REQUEST_BATCH_SAMPLED_STATUS | Sampled status |
 | GRE_RULE_ID | Rule ID |
-| GRE_RULE_NM | Rule name |
-| GRE_RULE_ACT_IND | Active |
-| GRE_RULE_GROUP | Group |
-| GRE_RULE_SEQ_NO | Rule sequence number |
-| GRE_RULE_SYNTAX | Syntax |
 | GRE_RULE_ELEMENT_NAME | Element name |
 | GRE_RULE_THRESHOLD_PCT | Threshold % |
 | GRE_RULE_SEVERITY | Rule severity |
@@ -3859,7 +3996,6 @@ Do this last, when every sheet works. The ready workbook already has it.
 | GRE_EXCEPTION_SEVERITY | Exception severity |
 | GRE_EXCEPTION_BUSINESS_RULE | Exception business rule |
 | GRE_EXCEPTION_LOAD_DT | Load date |
-| GRE_EXCEPTION_LOAD_DTTS | Load time |
 | GRE_EXCEPTION_CNT | Exception count |
 | GRE_RESULT_RUN_ID | Run ID |
 | GRE_RESULT_RULE_ID | Result rule ID |
@@ -3870,15 +4006,10 @@ Do this last, when every sheet works. The ready workbook already has it.
 | GRE_RESULT_THRESHOLD_PCT_USED | Threshold % used |
 | GRE_RESULT_STATUS | Result status |
 | GRE_RESULT_ERROR_MESSAGE | Error message |
-| GRE_RESULT_RULE_NM | Result rule name |
 | GRE_RESULT_DGR_NBR | Result DGR number |
 | GRE_RESULT_SEVERITY | Result severity |
 | GRE_RESULT_BUSINESS_RULE | Result business rule |
 | GRE_RESULT_RPT_RUN_TY | Result run type |
-| GRE_RESULT_RPT_END_DT | Result report end date |
-| GRE_RESULT_RPT_PERIOD | Result report period |
-| GRE_RESULT_RUN_TY_LABEL | Result run type label |
-| GRE_RESULT_RUN_STARTED_DTTS | Run started time |
 | GRE_RUN_ID | GRE run ID |
 | GRE_RUN_RULE_GROUP | Rule group |
 | GRE_RUN_KEY | GRE run key |
@@ -3911,7 +4042,6 @@ Do this last, when every sheet works. The ready workbook already has it.
 | SAMPLING_REVALIDATION_DAYS_TO_SIGNOFF | Days to signoff |
 | SAMPLING_RUN_FIGURE_SMPL_RUN_ID | Figure sample run ID |
 | SAMPLING_RUN_FIGURE_RUN_KEY | Figure run key |
-| SAMPLING_RUN_FIGURE_NM | Bucket or cap |
 | SAMPLING_RUN_FIGURE_RULE_ID | Figure rule ID |
 | SAMPLING_RUN_FIGURE_CANDIDATE_CNT | Candidate count |
 | SAMPLING_RUN_FIGURE_TARGET_CNT | Figure target count |
@@ -3920,9 +4050,7 @@ Do this last, when every sheet works. The ready workbook already has it.
 | SAMPLING_RUN_FIGURE_OVER_CNT | Over count |
 | SAMPLING_RUN_FIGURE_REPLACED_CNT | Replaced count |
 | SAMPLING_RUN_FIGURE_CASE_CNT | Figure case count |
-| SAMPLING_RUN_FIGURE_TXT | Figure |
 | SAMPLING_RUN_FIGURE_RUN_CURR_IND | Run current flag |
-| SAMPLING_RUN_FIGURE_SAMPLING_FRACTION | Sampling fraction |
 | SAMPLING_RUN_FIGURE_KIND | Figure kind |
 | SAMPLING_RULE_ID | Sampling rule ID |
 | SAMPLING_RULE_CLASS_CD | Class code |
@@ -3948,7 +4076,6 @@ Do this last, when every sheet works. The ready workbook already has it.
 | SAMPLING_REFINEMENT_REVIEW_STATUS | Review status |
 | UNIVERSE_SAMPLE_ISSUE_BTCH_ID | Check batch ID |
 | UNIVERSE_SAMPLE_ISSUE_AUTHZN_ID | Check authorization ID |
-| UNIVERSE_SAMPLE_ISSUE_SRC_DATA_KEY | Check source data key |
 | UNIVERSE_SAMPLE_ISSUE_CASE_KEY | Check case key |
 | UNIVERSE_SAMPLE_ISSUE_FUNCTIONAL_AREA | Check functional area |
 | UNIVERSE_SAMPLE_ISSUE_DETERMINATION | Check determination |
@@ -3961,10 +4088,7 @@ Do this last, when every sheet works. The ready workbook already has it.
 | SAMPLING_RUN_RPT_END_DT | Run report end date |
 | SAMPLING_RUN_RPT_RUN_TY | Run run type |
 | SAMPLING_RUN_RPT_PERIOD | Run report period |
-| SAMPLING_RUN_FIGURE_RPT_START_DT | Figure report start date |
-| SAMPLING_RUN_FIGURE_RPT_END_DT | Figure report end date |
 | SAMPLING_RUN_FIGURE_RPT_RUN_TY | Figure run type |
-| SAMPLING_RUN_FIGURE_RPT_PERIOD | Figure report period |
 | REQUEST_BATCH_RPT_START_DT | Batch report start date |
 | REQUEST_BATCH_RPT_END_DT | Batch report end date |
 | REQUEST_BATCH_RPT_RUN_TY | Batch report run type |
@@ -3989,7 +4113,6 @@ Do this last, when every sheet works. The ready workbook already has it.
 | GRE_EXCEPTION_RPT_PERIOD | Exception report period |
 | GRE_EXCEPTION_RUN_TY_LABEL | Exception run type label |
 | GRE_EXCEPTION_BATCH_RECORDS | Records checked |
-| UNIVERSE_SAMPLE_AREA_GROUP | Universe area group |
 | UNIVERSE_ODAG1_REPORT_RANK | Report rank |
 | UNIVERSE_ODAG1_NEWEST_LOAD_IND | Newest load flag |
 | UNIVERSE_ODAG1_PERIOD_BATCHES | Batches in the period |

@@ -28,6 +28,11 @@ def _compare():
     return next(d for d in _root().iter("datasource") if d.get("name") == "federated.odag1_compare")
 
 
+def _field(name):
+    _, ds = _tables()
+    return next(c.find("calculation").get("formula") for c in ds.findall("column") if c.get("name") == f"[{name}]")
+
+
 def _tables():
     ds = next(d for d in _root().iter("datasource") if d.get("name") == "federated.odag1_sampling")
     graph = next(e for e in ds if e.tag.endswith("object-graph"))
@@ -97,7 +102,7 @@ def test_gre_runs_and_revalidations_show_one_run_type():
         assert (sheet, pill) in cards[dash], sheet
     for name in ("12_GRE_results.sql", "13_GRE_exceptions.sql", "14_GRE_rule_audit.sql"):
         assert "COALESCE(report_period.Rc_Run_Ty, 'No run type')" in _sql(name), name
-        assert "PARTITION BY batch_run_type.Rc_Btch_ID ORDER BY CASE INDEX('DLY WKLY MNTH', batch_run_type.Rc_Run_Ty) WHEN 1 THEN 1 WHEN 5 THEN 2 WHEN 10 THEN 3 ELSE 4 END" in _sql(name), name
+        assert "PARTITION BY batch_run_type.Rc_Btch_ID ORDER BY CASE batch_run_type.Rc_Run_Ty WHEN 'DLY' THEN 1 WHEN 'WKLY' THEN 2 WHEN 'MNTH' THEN 3 ELSE 4 END" in _sql(name), name
 
 
 def test_no_table_is_tied_on_by_a_made_up_constant():
@@ -146,7 +151,7 @@ def test_the_workbook_has_every_sheet_dashboard_parameter_and_calculation():
     calcs = [c for c in ds.findall("column") if c.find("calculation") is not None]
     sheets = [w.get("name") for w in root.find("worksheets")]
     assert len(params.findall("column")) == 8
-    assert len(calcs) == 115
+    assert len(calcs) == 131
     assert len(sheets) == 86
     assert [d.get("name") for d in root.find("dashboards")] == [
         "1 All records", "2 All exceptions", "3 All samples", "4 Overview", "5 Universe data",
@@ -184,8 +189,12 @@ def test_the_big_tables_read_one_table_with_no_join_window_or_cross_join():
     for name in ("01_Universe.sql", "06_Universe_risks_and_errors.sql", "17_Selection.sql"):
         text = _sql(name).upper()
         lookup = "LEFT JOIN (SELECT TRIM(BTCH_ID) AS RC_BTCH_ID,"
-        assert text.count(" JOIN ") == text.count(lookup) == (1 if name == "01_Universe.sql" else 0), name
-        assert " OVER " not in text and "SYS_CALENDAR" not in text, name
+        checks = "CROSS JOIN (SELECT DAY_OF_MONTH AS CHECK_NBR FROM SYS_CALENDAR.CALENDAR WHERE CALENDAR_DATE BETWEEN"
+        assert text.count(lookup) == (1 if name == "01_Universe.sql" else 0), name
+        assert text.count(checks) == (1 if name.startswith("06") else 0), name
+        assert text.count(" JOIN ") == text.count(lookup) + text.count(checks), name
+        assert " OVER " not in text, name
+        assert text.count("FROM HSLABBOSS.SDO_GOVT_RGLTRY_CLNCL_AUD_UM_AUTHZN_ODAG1 ") == (0 if name.startswith("17") else 1), name
         tables = set(re.findall(r"FROM (HSLABBOSS\.\w+)", text))
         big = {t for t in tables if t not in ("HSLABBOSS.GOVT_RGLTRY_SAMPLINGRUN", "HSLABBOSS.GOVT_RGLTRY_REQUESTCONTROL")}
         assert len(big) == 1, name
@@ -203,9 +212,10 @@ def test_universe_and_selection_share_the_relationship_keys():
         assert field in selection, field
 
 
-def test_risks_has_one_branch_per_row_level_issue():
+def test_risks_reads_the_universe_once_and_makes_all_ten_checks():
     text = (SQL / "06_Universe_risks_and_errors.sql").read_text()
-    assert text.count("\nUNION ALL\n") == 9
+    assert "UNION" not in text
+    assert {int(n) for n in re.findall(r"\(check_list\.Check_Nbr = (\d+) AND", text)} == set(range(1, 11))
     assert "DQ_Sample_Status" not in text
 
 
@@ -213,19 +223,19 @@ def test_gre_files_have_unique_columns():
     names = []
     for f in sorted(SQL.glob("*_GRE_*.sql")):
         names += re.findall(r" AS (GRE_\w+)\b", f.read_text().split("\nFROM ")[0])
-    assert len(names) == 70
+    assert len(names) == 56
     assert len(names) == len(set(n.upper() for n in names))
 
 
 def test_odag1_data_file_has_the_record_key():
     text = _sql("16_ODAG1_data.sql")
-    assert "AS UNIVERSE_ODAG1_SRC_DATA_KEY_TXT" in text and "HSLABBOSS.SDO_GOVT_RGLTRY_CLNCL_AUD_UM_AUTHZN_ODAG1 o" in text
+    assert " AS UNIVERSE_ODAG1_RECORD_KEY" in text and "HSLABBOSS.SDO_GOVT_RGLTRY_CLNCL_AUD_UM_AUTHZN_ODAG1 o" in text
 
 
 def test_odag1_data_file_takes_report_dates_from_request_control():
     text = _sql("16_ODAG1_data.sql")
     assert "LEFT JOIN (" in text and "FROM HSLABBOSS.GOVT_RGLTRY_RequestControl" in text
-    assert "report_period.Rc_Btch_ID = TRIM(odag1.BTCH_ID) AND report_period.Rc_Run_Ty = REGEXP_REPLACE(OREPLACE(" in text
+    assert "report_period.Rc_Btch_ID = TRIM(odag1.BTCH_ID) AND report_period.Rc_Run_Ty = odag1.Clean_Run_Ty" in text
     for a in ("UNIVERSE_ODAG1_RPT_START_DT", "UNIVERSE_ODAG1_RPT_END_DT", "UNIVERSE_ODAG1_RPT_VERSION", "UNIVERSE_ODAG1_REQ_DT"):
         assert f" AS {a}" in text, a
 
@@ -250,12 +260,9 @@ def test_the_workbook_opens_on_all_records_with_no_instruction_text():
 
 
 def test_each_universe_field_is_worked_out_once_per_query():
-    functional_area = "CASE WHEN UPPER(REGEXP_REPLACE(odag1_request_type.AUTHZN_STAT_RSN, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'CONCURRENTREVIEW'"
-    determination = "CASE WHEN UPPER(REGEXP_REPLACE(odag1_request_type.AUTHZN_REQ_DETRMTN_TY, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'APPROVED'"
-    for name, copies in (("01_Universe.sql", 1), ("04_Sample.sql", 1), ("06_Universe_risks_and_errors.sql", 10)):
+    for name in ("01_Universe.sql", "04_Sample.sql", "06_Universe_risks_and_errors.sql", "16_ODAG1_data.sql", "18_Run_type_comparison.sql"):
         text = _sql(name)
-        text = re.sub(r"REGEXP_REPLACE\((odag1_request_type|sample_request_type)\.", "REGEXP_REPLACE(odag1_request_type.", text)
-        assert text.count(functional_area) == copies and text.count(determination) == copies, name
+        assert text.count("'CONCURRENTREVIEW'") == 1 and text.count("WHEN 'APPROVED' THEN 'Approved'") == 1, name
 
 
 def test_no_two_tables_share_a_column_name_so_tableau_never_renames_one():
@@ -356,19 +363,18 @@ def test_the_sdo_tables_read_only_current_rows_that_are_not_deleted():
 def test_gre_exceptions_read_the_record_key_from_the_key_values_by_name():
     gre = _sql("13_GRE_exceptions.sql")
     odag1 = _sql("16_ODAG1_data.sql")
-    assert " AS GRE_EXCEPTION_RECORD_KEY" in gre and "STRTOK" not in gre
+    assert " AS GRE_EXCEPTION_RECORD_KEY" in gre
     for col in ("AUTHZN_ID", "AUTHZN_REVSN_NUM"):
         assert f"REGEXP_SUBSTR(gre_exception.src_key_value, '{col} *=[^|]*', 1, 1, 'i')" in gre, col
     assert " AS UNIVERSE_ODAG1_RECORD_KEY" in odag1 and "odag1.AUTHZN_ID" in odag1 and "odag1.AUTHZN_REVSN_NUM" in odag1
 
 
 def test_report_periods_come_from_request_control():
-    for name, prefix in (("02_Runs.sql", "Runs_"), ("04_Sample.sql", "Smp_"), ("05_Run_figures.sql", "Stat_"),
-                         ("09_Batches.sql", "Batch_")):
+    for name, prefix in (("02_Runs.sql", "SAMPLING_RUN_"), ("04_Sample.sql", "SAMPLE_"), ("09_Batches.sql", "REQUEST_BATCH_")):
         t = _sql(name)
-        assert "LEFT JOIN (SELECT TRIM(Btch_ID) AS Rc_Btch_ID" in t, name
-        for c in ("Rpt_Start_Dt", "Rpt_End_Dt", "Rpt_Run_Ty", "Rpt_Period"):
-            assert re.search(rf"\b\w+\.{prefix}{c}\b", t), (name, c)
+        assert "FROM HSLABBOSS.GOVT_RGLTRY_RequestControl" in t, name
+        for c in ("RPT_START_DT", "RPT_END_DT", "RPT_RUN_TY"):
+            assert f" AS {prefix}{c}" in t, (name, c)
     assert "report_period.Rc_Btch_ID = TRIM(gre_result.run_key)" in _flat(_sql("12_GRE_results.sql"))
 
 
@@ -459,7 +465,7 @@ def test_every_column_is_named_after_its_table():
 def test_gre_files_read_the_umcm1_rule_group():
     for f in sorted(SQL.glob("1[1-5]_GRE_*.sql")):
         text = f.read_text()
-        assert "rule_group, '[^A-Za-z0-9]', '', 1, 0, 'c')) LIKE 'UMCM1%'" in text, f.name
+        assert "rule_group, ' -_/&.,()', '')) LIKE 'UMCM1%'" in text, f.name
         assert "'ODAG1%'" not in text, f.name
 
 
@@ -468,7 +474,7 @@ def test_gre_sheets_filter_by_the_exceptions_batch_run_type_and_report_period():
     for col in ("batch_schedule", "exception_flag"):
         assert col not in gre, col
     root = _root()
-    assert "report_period ON report_period.Rc_Btch_ID = TRIM(gre_exception.run_key)" in gre and " AS GRE_EXCEPTION_RPT_PERIOD" in gre
+    assert "report_period ON report_period.Rc_Btch_ID = exception_row.Run_Key" in gre and " AS GRE_EXCEPTION_RPT_START_DT" in gre
     want = {"Risk KPIs": "Calculation_043", "Timeliness KPIs": "Calculation_043", "Exceptions by service type": "Calculation_043",
             "Risk trends": "Calculation_040"}
     joined = {"Risk KPIs", "Exceptions by service type"}
@@ -490,7 +496,7 @@ def test_gre_reads_active_rules_current_exceptions_and_types_by_severity():
     assert "WHERE gre_rule.act_ind = 1 AND" in rules
     assert "QUALIFY ROW_NUMBER() OVER (PARTITION BY rule_id ORDER BY act_ind DESC, seq_no DESC) = 1" in gre and "gre_exception.etl_is_curr_ind = 'Y'" in gre
     assert "issue_category" not in rules and "issue_category" not in gre
-    assert "UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(gre_rule.severity, '[[:space:]]*-[[:space:]]*', ' - ', 1, 0, 'c'), '[[:space:]]*,[[:space:]]*', ', ', 1, 0, 'c'), '[[:space:]]+', ' ', 1, 0, 'c'))) AS VARCHAR(500)) AS GRE_EXCEPTION_SEVERITY" in gre
+    assert "UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(severity, '[[:space:]]*-[[:space:]]*', ' - ', 1, 0, 'c'), '[[:space:]]*,[[:space:]]*', ', ', 1, 0, 'c'), '[[:space:]]+', ' ', 1, 0, 'c'))) AS VARCHAR(500)) AS Severity_Txt" in gre and "gre_rule.Severity_Txt AS GRE_EXCEPTION_SEVERITY" in gre
 
 
 def test_no_query_derives_a_date_from_the_batch_id():
@@ -503,8 +509,8 @@ def test_text_is_compared_with_case_spacing_and_punctuation_ignored():
     for f in sorted(SQL.glob("*.sql")):
         text = f.read_text()
         for lit in pattern.findall(text):
-            assert len(lit) <= 1, (f.name, lit)
-        for lit in re.findall(r"REGEXP_REPLACE\([\w.]+, '\[\^A-Za-z0-9\]', '', 1, 0, 'c'\)\) (?:=|LIKE) '([^']*)'", text):
+            assert len(lit) <= 1 or lit.startswith("%"), (f.name, lit)
+        for lit in re.findall(r"(?:OTRANSLATE\([\w.]+, ' -_/&\.,\(\)', ''\)\)|\w+_Txt) (?:=|LIKE) '([A-Z][^a-z']*)'", text):
             assert re.fullmatch(r"[A-Z0-9%]+", lit), (f.name, lit)
     assert "'DRUGSBIOLOGICSPARTB'" in _sql("01_Universe.sql")
 
@@ -512,19 +518,16 @@ def test_text_is_compared_with_case_spacing_and_punctuation_ignored():
 def test_odag1_rows_are_classified_the_same_way_as_the_sampling_universe():
     flat = lambda t: re.sub(r"\s+", " ", t)
     universe, odag1 = flat(_sql("01_Universe.sql")), flat(_sql("16_ODAG1_data.sql"))
-    for name, column in (("Determination", "DETERMINATION"), ("Processing", "PROCESSING"),
-                         ("Functional_Area", "SERVICE_AREA"), ("Network", "NETWORK")):
-        rule = universe[:universe.index(f" END AS {name}")]
-        starts = [m.start() for m in re.finditer(r"CASE (?:WHEN|UPPER\(TRIM)", rule)]
-        rule = next(rule[i:] for i in reversed(starts) if " END AS " not in rule[i:] and rule[i - 2:i] == ", ")
-        rule = rule.replace("odag1_request_type.Request_Type", "odag1.Issue_Request_Type")
-        rule = rule.replace("odag1_request_type.Type_Detail", "odag1.Issue_Type_Detail").replace("odag1_request_type.", "odag1.")
+    for name, column in (("DETERMINATION", "DETERMINATION"), ("PROCESSING", "PROCESSING"), ("FUNCTIONAL_AREA", "SERVICE_AREA")):
+        rule = universe[:universe.index(f" END AS UNIVERSE_SAMPLE_{name}")]
+        rule = rule[max(rule.rfind(", CASE WHEN"), rule.rfind(", CASE odag1_case"), rule.rfind(", CASE UPPER")) + 2:]
+        rule = rule.replace("odag1_case.", "odag1.")
         assert f"{rule} END AS UNIVERSE_ODAG1_{column}" in odag1, name
 
 
 def test_no_query_is_limited_to_one_run_type():
     for f in sorted(SQL.glob("*.sql")):
-        assert "'WKLY'" not in _flat(f.read_text()), f.name
+        assert not re.search(r"(?:=|IN \()\s*'(?:DLY|WKLY|MNTH|ADH)'\)?(?!,)", _flat(f.read_text())), f.name
     batches = _sql("09_Batches.sql")
     assert "sampling_run ON sampling_run.Run_Key = request_control.Btch_ID AND sampling_run.Run_Ty = request_control.Run_Ty" in batches
 
@@ -700,11 +703,10 @@ def test_functional_areas_stay_apart_under_their_parent_group():
     for f in ("01_Universe.sql", "04_Sample.sql"):
         t = _sql(f)
         for area in ("'OP Medical'", "'IP Medical'", "'DME'", "'HHC'", "'IP PAC'", "'Part B'", "'BH'"):
-            assert f"THEN {area}" in t, (f, area)
-        assert "WHEN 'OP Medical' THEN 'Medical' WHEN 'IP Medical' THEN 'Medical'" in t, f
-        assert "WHEN 'DME' THEN 'OP PAC' WHEN 'HHC' THEN 'OP PAC'" in t, f
-    assert "AS UNIVERSE_SAMPLE_AREA_GROUP" in _sql("01_Universe.sql")
-    assert "AS SAMPLE_AREA_GROUP" in _sql("04_Sample.sql")
+            assert f"THEN {area}" in t or f"ELSE {area}" in t, (f, area)
+    group = _field("SAMPLE_AREA_GROUP")
+    assert "WHEN 'OP Medical' THEN 'Medical' WHEN 'IP Medical' THEN 'Medical'" in group
+    assert "WHEN 'DME' THEN 'OP PAC' WHEN 'HHC' THEN 'OP PAC'" in group
     sheets = {w.get("name"): w.find("table/rows").text for w in _root().find("worksheets")}
     for sheet, rt, pre in (("Sample mix", "SAMPLE_RPT_RUN_TY", "SAMPLE"),):
         assert sheets[sheet] == (f"([federated.odag1_sampling].[none:{rt}:nk] / "
@@ -860,8 +862,11 @@ def test_the_guides_show_every_calculation_and_dashboard_item_as_built():
 
 
 def test_a_batch_with_no_report_period_keeps_its_run_type():
-    for f in ("02_Runs.sql", "04_Sample.sql", "05_Run_figures.sql", "09_Batches.sql"):
-        assert re.search(r"COALESCE\(report_period\.Rc_Run_Ty, .*Run_Ty.*\) AS Rpt_Run_Ty", _flat(_sql(f))), f
+    for f in ("02_Runs.sql", "04_Sample.sql", "05_Run_figures.sql"):
+        text = _sql(f)
+        item = text[:re.search(r" AS \w+_RPT_RUN_TY\b", text).start()].rsplit(" AS ", 2)[-2:]
+        assert "report_period.Rc_Run_Ty" not in " ".join(item), f
+    assert "COALESCE(request_control.Run_Ty, sampling_run.Run_Ty) AS REQUEST_BATCH_RPT_RUN_TY" in _sql("09_Batches.sql")
 
 
 def test_no_calculation_takes_a_date_across_run_types():
@@ -890,7 +895,7 @@ def test_every_measure_names_sheet_says_which_measures_it_shows():
 
 def test_record_sheets_show_every_odag1_column():
     cols = re.findall(r" AS (UNIVERSE_ODAG1_\w+)", _sql("16_ODAG1_data.sql"))
-    cols = cols[:cols.index("UNIVERSE_ODAG1_SRC_DATA_KEY_TXT")]
+    cols = cols[:cols.index("UNIVERSE_ODAG1_RUN_TY")]
     assert len(cols) == 42
     cols.remove("UNIVERSE_ODAG1_BTCH_ID")
     rows = {w.get("name"): w.find("table/rows").text for w in _root().find("worksheets")}
@@ -991,8 +996,8 @@ def test_run_types_open_on_daily_then_weekly_monthly_and_ad_hoc():
     for start, newest in NEWEST.items():
         assert calcs[newest] == f"ENDSWITH([{start}], '(Latest Batch)')", newest
     assert "1 Default" not in TWB.read_text()
-    for name in ("12_GRE_results.sql", "13_GRE_exceptions.sql", "14_GRE_rule_audit.sql", "16_ODAG1_data.sql"):
-        assert "WHEN 1 THEN '1 ' WHEN 5 THEN '2 ' WHEN 10 THEN '3 ' ELSE '4 ' END ||" in _sql(name), name
+    for name in ("GRE_EXCEPTION_RUN_TY_LABEL", "GRE_RUN_RUN_TY_LABEL", "UNIVERSE_ODAG1_RUN_TY_LABEL"):
+        assert "WHEN 'DLY' THEN '1 ' WHEN 'WKLY' THEN '2 ' WHEN 'MNTH' THEN '3 ' ELSE '4 ' END + " in _field(name), name
 
 
 def test_sampling_sheets_offer_only_the_run_types_that_were_sampled():
@@ -1062,7 +1067,7 @@ def test_the_exception_rate_counts_every_record_of_the_batch():
     assert f == "COUNTD([GRE_EXCEPTION_RECORD_KEY]) / MAX([GRE_EXCEPTION_BATCH_RECORDS])"
     gre = _sql("13_GRE_exceptions.sql")
     assert "COUNT(DISTINCT " in gre and "AS Batch_Records" in gre and "total_records" not in gre
-    assert "batch_total ON batch_total.Batch_Run_Key = TRIM(gre_exception.run_key)" in gre
+    assert "batch_total ON batch_total.Batch_Run_Key = exception_row.Run_Key" in gre
     assert "usr:Calculation_078:qk" in ET.tostring(_sheet("Risk KPIs"), encoding="unicode")
 
 
@@ -1174,7 +1179,7 @@ def test_a_records_list_shows_one_report_and_at_most_1000_rows():
 def test_every_query_reads_the_last_13_months_except_the_settings():
     window = re.compile(r"ADD_MONTHS\(CURRENT_DATE - \(EXTRACT\(DAY FROM CURRENT_DATE\) - 1\), -13\)")
     for f in SQL.glob("*.sql"):
-        assert bool(window.search(_flat(f.read_text()))) == (f.name[:2] not in ("03", "08", "11")), f.name
+        assert bool(window.search(_flat(f.read_text()))) == (f.name[:2] not in ("03", "11")), f.name
 
 
 def test_daily_trends_open_on_the_last_30_days():
@@ -1362,7 +1367,7 @@ def test_sampled_cases_carry_their_exception_counts():
     text = _sql("04_Sample.sql")
     for col in ("SAMPLE_EXCEPTION_CNT", "SAMPLE_COMPLIANCE_CNT", "SAMPLE_TIMELINESS_CNT", "SAMPLE_VALIDATION_CNT", "SAMPLE_DECISION_CNT"):
         assert f" AS {col}" in text, col
-    assert "GROUP BY 1, 2) case_exception ON case_exception.Exc_Run_Key = TRIM(sample_flags.SMPL_RUN_KEY)" in text
+    assert re.search(r"GROUP BY 1, 2\) case_exception ON case_exception\.\w+ = TRIM\(sample_case\.SMPL_RUN_KEY\)", text)
     assert "Calculation_157" in ET.tostring(_sheet("Sample exception KPIs"), encoding="unicode")
 
 
@@ -1385,12 +1390,18 @@ def test_dismissed_is_shown_beside_approved_and_denied():
 
 
 def test_run_types_are_matched_however_they_are_spelled():
-    rule = re.compile(r"OREPLACE\(OREPLACE\(OREPLACE\(UPPER\(REGEXP_REPLACE\([\w.]+, '\[\^A-Za-z0-9\]', '', 1, 0, 'c'\)\), 'DAI', 'D'\), 'WEE', 'W'\), 'ADHOC', 'ADH'\)")
-    for n in ("01", "02", "04", "05", "06", "07", "09", "12", "13", "14", "16"):
+    rule = re.compile(r"CASE (UPPER\(OTRANSLATE\([\w.]+, ' -_/&\.,\(\)', ''\)\)) WHEN 'DAILY' THEN 'DLY' WHEN 'WEEKLY' THEN 'WKLY' "
+                      r"WHEN 'MONTHLY' THEN 'MNTH' WHEN 'MONTH' THEN 'MNTH' WHEN 'MNTHLY' THEN 'MNTH' WHEN 'MNT' THEN 'MNTH' "
+                      r"WHEN 'ADHOC' THEN 'ADH' ELSE \1 END")
+    for n in ("01", "02", "04", "05", "06", "07", "09", "12", "13", "14", "16", "18"):
         text = _sql(next(SQL.glob(f"{n}_*.sql")).name)
         assert rule.search(text), n
-        bare = re.sub(rule, "", text)
-        assert not re.search(r"UPPER\(REGEXP_REPLACE\((\w+\.)?Run_Ty,", bare, re.I), n
+        assert not re.search(r"OTRANSLATE\((\w+\.)?Run_Ty,", rule.sub("", text), re.I), n
+
+
+def test_regex_is_used_only_where_the_text_needs_it():
+    used = {f.name[:2]: f.read_text().count("REGEXP_") for f in SQL.glob("*.sql")}
+    assert {n: c for n, c in used.items() if c} == {"04": 2, "11": 3, "12": 3, "13": 5, "18": 2}
 
 
 def test_rule_syntax_is_not_shown():
@@ -1453,8 +1464,8 @@ def test_every_record_exception_and_sample_has_a_page_of_its_own():
 
 
 def test_revalidation_and_refinement_say_no_records_when_empty():
-    assert "'No records' AS Reval_Stat" in _sql("07_Revalidation.sql") and "checked_type.Checked_Run_Ty IS NULL" in _sql("07_Revalidation.sql")
-    assert "'No records' AS Finding_Ty" in _sql("08_Refinement.sql") and "refinement_total.Row_Cnt = 0" in _sql("08_Refinement.sql")
+    assert "'NO RECORDS'," in _sql("07_Revalidation.sql") and "checked_type.Checked_Run_Ty IS NULL" in _sql("07_Revalidation.sql")
+    assert "'No records'," in _sql("08_Refinement.sql") and "refinement_total.Row_Cnt = 0" in _sql("08_Refinement.sql")
 
 
 def test_shelves_nest_their_fields_in_pairs_the_way_tableau_saves_them():
@@ -1674,7 +1685,8 @@ def test_a_click_on_any_target_cap_or_reason_lists_its_cases():
     sql = _flat(_sql("19_Figure_cases.sql"))
     for kind in ("'BUCKET'", "'EXCLUSION'", "'NOTPICKED'", "'CAP'"):
         assert kind in sql, kind
-    assert "LIKE 'Over cap ' || TRIM(run_stat.Stat_Nm) || ':%'" in sql and "': bucket '" in sql
+    assert "THEN 'Over cap ' || TRIM(stat_row.Stat_Nm) || ':%'" in sql and "': bucket '" in sql
+    assert "case_row.Not_Selected_Rsn_Txt LIKE run_stat.Cap_Pattern" in sql
     assert _only_true(_sheet("Figure cases"), "Calculation_165")
 
 
@@ -1703,3 +1715,12 @@ def test_the_dashboard_has_no_retention_and_the_comparison_query_has_no_substr()
     assert not (SQL / "10_Retention.sql").exists()
     assert not re.search(r"(?<!_)SUBSTR(ING)?\(", _sql("18_Run_type_comparison.sql"))
     assert "POSITION(': ' IN run_stat.Stat_Nm) - 1" not in _sql("19_Figure_cases.sql")
+
+
+def test_the_comparison_never_fails_on_text_in_a_rule_id_or_dgr_number():
+    sql = _sql("18_Run_type_comparison.sql")
+    assert not re.search(r"(?<!TRY)CAST\((\w+\.)?(rule_id|dgr_nbr) AS (INTEGER|BIGINT|DECIMAL)", sql, re.I)
+    assert sql.count("TRYCAST(TRIM(TRAILING '.' FROM TRIM(CAST(") == 3
+    assert "ON gre_rule.Rule_Nbr = compared.Rule_ID" in sql
+    columns = [c for c in _root().iter("column") if c.get("name") == "[RUN_TYPE_COMPARE_DGR_NBR]"]
+    assert columns and {c.get("datatype") for c in columns} == {"string"}
