@@ -4,31 +4,7 @@ SELECT
     universe_case.Case_Key AS UNIVERSE_SAMPLE_ISSUE_CASE_KEY,
     universe_case.Functional_Area AS UNIVERSE_SAMPLE_ISSUE_FUNCTIONAL_AREA,
     universe_case.Determination AS UNIVERSE_SAMPLE_ISSUE_DETERMINATION,
-    CAST(CASE check_list.Check_Nbr
-        WHEN 1 THEN 'Determination missing or not a known value'
-        WHEN 2 THEN 'Issue description maps to no functional area'
-        WHEN 3 THEN 'No procedure code'
-        WHEN 4 THEN 'Servicing provider type is not PAR or Non par'
-        WHEN 5 THEN 'Standard / expedited indicator is not S or E'
-        WHEN 6 THEN 'Request date missing or not a date'
-        WHEN 7 THEN 'Determination date missing or not a date'
-        WHEN 8 THEN 'Determination date before the request date'
-        WHEN 9 THEN 'Denial without the medical necessity indicator'
-        WHEN 10 THEN 'Denial without a member written notification date'
-    END AS VARCHAR(200)) AS UNIVERSE_SAMPLE_ISSUE_TXT,
-    CAST(CASE WHEN check_list.Check_Nbr IN (2, 4, 9, 10) THEN 'Warning' ELSE 'Error' END AS VARCHAR(20)) AS UNIVERSE_SAMPLE_ISSUE_SEVERITY_TXT,
-    CAST(CASE check_list.Check_Nbr
-        WHEN 1 THEN 'AUTHZN_REQ_DETRMTN_TY'
-        WHEN 2 THEN 'ISS_DESC'
-        WHEN 3 THEN 'CPT_PROC_CD'
-        WHEN 4 THEN 'SVC_PROV_TY'
-        WHEN 5 THEN 'AUTHZN_REQ_STD_OR_EXPDT_IND'
-        WHEN 6 THEN 'AUTHZN_REQ_DT'
-        WHEN 7 THEN 'DETRMTN_NOTFTN_DT'
-        WHEN 8 THEN 'DETRMTN_NOTFTN_DT'
-        WHEN 9 THEN 'REQ_DENY_FOR_LACK_OF_MED_NECTY_IND'
-        WHEN 10 THEN 'MBR_WRTN_NOTFTN_DT'
-    END AS VARCHAR(60)) AS UNIVERSE_SAMPLE_ISSUE_COLUMN_NM,
+    CAST(check_list.Check_Nbr AS INTEGER) AS UNIVERSE_SAMPLE_ISSUE_CHECK_NBR,
     CAST(CASE check_list.Check_Nbr
         WHEN 1 THEN CAST(universe_case.AUTHZN_REQ_DETRMTN_TY AS VARCHAR(500))
         WHEN 2 THEN CAST(universe_case.ISS_DESC AS VARCHAR(500))

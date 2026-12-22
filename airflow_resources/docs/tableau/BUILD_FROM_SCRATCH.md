@@ -1,6 +1,6 @@
 # ODAG1 Sampling dashboard: build it from scratch in Tableau
 
-The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: two data sources (**ODAG1 Sampling** with 16 tables and **ODAG1 Run type comparison** with 4 tables), 8 parameters, 174 calculated fields, 86 worksheets, 15 click actions and **11 dashboards**, listed below. It opens on **1 All records**. The dashboards hold the last 13 months.
+The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: two data sources (**ODAG1 Sampling** with 19 tables and **ODAG1 Run type comparison** with 3 tables), 8 parameters, 177 calculated fields, 86 worksheets, 15 click actions and **11 dashboards**, listed below. It opens on **1 All records**. The dashboards hold the last 13 months.
 
 **Quick start: use the ready workbook**
 
@@ -12,7 +12,7 @@ The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: t
     ```
 
    Sign in once for each data source when Tableau asks. If you cancel one, its sheets stay empty and the **Data Source** tab lists only the data sources that signed in: close the workbook without saving and open it again.
-3. Make the extract before you open any dashboard: **Data > ODAG1 Sampling > Extract Data...**, **Data Storage: Logical Tables**, **Number of Rows: All rows**, **Extract**, and save the `.hyper` file in your Documents folder. Do the same for **ODAG1 Run type comparison**. Tableau runs each of the 20 queries once. On a live connection every sheet and filter sends its own query to Teradata, and a dashboard can take 30 minutes or more. If you opened a dashboard by mistake and a **Processing request** box appears, click **Cancel**. Then publish it (Part 6).
+3. Make the extract before you open any dashboard: **Data > ODAG1 Sampling > Extract Data...**, **Data Storage: Logical Tables**, **Number of Rows: All rows**, **Extract**, and save the `.hyper` file in your Documents folder. Do the same for **ODAG1 Run type comparison**. Tableau runs each of the 22 queries once. On a live connection every sheet and filter sends its own query to Teradata, and a dashboard can take 30 minutes or more. If you opened a dashboard by mistake and a **Processing request** box appears, click **Cancel**. Then publish it (Part 6).
 4. The click actions are already in the file (Part 5 lists them). On the **Run type** cards that open on **Weekly**, untick **Customize > Show "All" Value**. On **All records**, **All exceptions**, **All samples** and **ODAG1 record**, check **Analysis > Table Layout > Advanced**: **Maximum levels of row labels** must say **50**, or the columns after the first 16 are squeezed into one.
 5. Click the **1 All records** tab, then **File > Save**, so the workbook opens there next time. Before putting it back in git, take the server name out (Part 6, step 12).
 
@@ -60,7 +60,7 @@ The dashboards:
    git -C C:\Script\frameworks\GOV_RGLTRY\Sampling pull
    ```
 
-2. Open `C:\Script\frameworks\GOV_RGLTRY\Sampling\airflow_resources\docs\tableau\custom_sql\`. Each of the 20 files holds one complete query: open it in Notepad, **Ctrl+A**, **Ctrl+C**, and paste it into Tableau.
+2. Open `C:\Script\frameworks\GOV_RGLTRY\Sampling\airflow_resources\docs\tableau\custom_sql\`. Each of the 22 files holds one complete query: open it in Notepad, **Ctrl+A**, **Ctrl+C**, and paste it into Tableau.
 3. Your Teradata user needs SELECT on **HSLABBOSS** and **HSABC_V**.
 4. Building by hand: start Tableau Desktop, **File > New**, and save straight away (**File > Save As**, type **Tableau Workbook (*.twb)**) as `C:\Script\frameworks\GOV_RGLTRY\Sampling\airflow_resources\docs\tableau\ODAG1_Sampling_Dashboard_v2.twb`. Press **Ctrl+S** often.
 
@@ -127,7 +127,7 @@ Rename the data source in step 1 already: click its name at the top left and typ
 Signed in, but the lines between the tables stay red and say *This relationship references unknown field ...*: Tableau has not read the tables' columns. One query that fails in Teradata is enough to make every line red and stop the sheets opening (error 2805CF18). Find it first: run each file in Teradata SQL Assistant with `SAMPLE 10` added at the end, or in Tableau open each table's **Edit Custom SQL** and click **Preview Results...**. Fix or report the one that fails, then **Data > ODAG1 Sampling > Refresh**. If they are still red, build the data source in Tableau and swap it in. The sheets, calculated fields and parameters stay, because every field name is the same.
 
 1. **Data > New Data Source > Teradata**, sign in.
-2. Add the 16 tables of ODAG1 Sampling as in the steps of Part 4: paste each file, rename each table, set each relationship. ODAG1 Run type comparison is a data source of its own and is not affected.
+2. Add the 19 tables of ODAG1 Sampling as in the steps of Part 4: paste each file, rename each table, set each relationship. ODAG1 Run type comparison is a data source of its own and is not affected.
 3. Rename the new data source: right-click its name at the top of the Data pane, **Rename**, `ODAG1 Sampling (new)`.
 4. Open any sheet, for example **Case list**. **Data > Replace Data Source...**: *Current* **ODAG1 Sampling**, *Replacement* **ODAG1 Sampling (new)**, **OK**. Every sheet now reads the new one; the calculated fields are copied over.
 5. Right-click the old **ODAG1 Sampling** in the Data pane, **Close**. Rename the new one to `ODAG1 Sampling`.
@@ -229,6 +229,8 @@ Every colored sheet has its **color legend** right below it, touching it. If a l
 
 Add `16_ODAG1_data.sql` as in 2.2: drop it on the empty canvas (no relationship, it is the first table) and rename it **Universe ODAG1**. Rename the data source **ODAG1 Sampling** (top left).
 
+Then add `22_Universe_reports.sql` the same way: drop it next to **Universe ODAG1** and rename it **Universe reports**. Relationship (Universe ODAG1 field = Universe reports field): `UNIVERSE_ODAG1_BTCH_ID` = `UNIVERSE_ODAG1_REPORT_BTCH_ID` and `UNIVERSE_ODAG1_RUN_TY` = `UNIVERSE_ODAG1_REPORT_RUN_TY`. It holds one row per ODAG1 report (batch and run type): its report period, version and request date, and whether it is the newest.
+
 **Universe ODAG1** is the ODAG1 table itself, every current row that is not deleted, of every pull (daily, weekly, monthly), plus a few helper columns and each pull's report period (`UNIVERSE_ODAG1_RPT_START_DT`, `UNIVERSE_ODAG1_RPT_END_DT`, `UNIVERSE_ODAG1_RPT_VERSION`, `UNIVERSE_ODAG1_REQ_DT`) from HSLABBOSS.GOVT_RGLTRY_RequestControl, matched on batch id and run type (project UMCM, table ODAG1). A pull with no RequestControl row has no report period. Its own columns start with `Odag1_` (for example `UNIVERSE_ODAG1_BTCH_ID`), so no field name is shared with Universe and Tableau never has to rename one.
 
 Make it an extract now, so the sheets you build read a copy of the data instead of sending a query to Teradata on every click:
@@ -241,10 +243,10 @@ From now on, each step that adds a table changes the data source. When you go ba
 
 #### Calculated field: UNIVERSE_ODAG1_RPT_PERIOD
 
-Uses Universe ODAG1.
+Uses Universe reports.
 
 ```
-[UNIVERSE_ODAG1_RUN_TY] + ' ' + STR(YEAR([UNIVERSE_ODAG1_RPT_START_DT])) + '-' + RIGHT('0' + STR(MONTH([UNIVERSE_ODAG1_RPT_START_DT])), 2) + '-' + RIGHT('0' + STR(DAY([UNIVERSE_ODAG1_RPT_START_DT])), 2) + ' to ' + STR(YEAR([UNIVERSE_ODAG1_RPT_END_DT])) + '-' + RIGHT('0' + STR(MONTH([UNIVERSE_ODAG1_RPT_END_DT])), 2) + '-' + RIGHT('0' + STR(DAY([UNIVERSE_ODAG1_RPT_END_DT])), 2)
+[UNIVERSE_ODAG1_REPORT_RUN_TY] + ' ' + STR(YEAR([UNIVERSE_ODAG1_RPT_START_DT])) + '-' + RIGHT('0' + STR(MONTH([UNIVERSE_ODAG1_RPT_START_DT])), 2) + '-' + RIGHT('0' + STR(DAY([UNIVERSE_ODAG1_RPT_START_DT])), 2) + ' to ' + STR(YEAR([UNIVERSE_ODAG1_RPT_END_DT])) + '-' + RIGHT('0' + STR(MONTH([UNIVERSE_ODAG1_RPT_END_DT])), 2) + '-' + RIGHT('0' + STR(DAY([UNIVERSE_ODAG1_RPT_END_DT])), 2)
 ```
 
 #### Calculated field: UNIVERSE_ODAG1_RUN_TY_LABEL
@@ -295,7 +297,7 @@ SUM(IF [UNIVERSE_ODAG1_DETERMINATION] = 'Denied' THEN 1 ELSE 0 END) / COUNT([UNI
 
 #### Calculated field: Report start (ODAG1)
 
-Uses Universe ODAG1. The values of its **Report start** card: the report start date, with *(Latest Batch)* after it for the newest batch of each run type, or *No report period* when the batch has no dates in RequestControl.
+Uses Universe reports. The values of its **Report start** card: the report start date, with *(Latest Batch)* after it for the newest batch of each run type, or *No report period* when the batch has no dates in RequestControl.
 
 ```
 IF [UNIVERSE_ODAG1_REPORT_RANK] % 100000 = 1 THEN IFNULL(MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 18, 2) + '/' + MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 15, 2) + '/' + MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 23, 4), 'No report period') + ' (Latest Batch)' ELSE IFNULL(MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 18, 2) + '/' + MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 15, 2) + '/' + MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 23, 4), 'No report period') END
@@ -303,15 +305,15 @@ IF [UNIVERSE_ODAG1_REPORT_RANK] % 100000 = 1 THEN IFNULL(MID([UNIVERSE_ODAG1_RPT
 
 #### Calculated field: Report end (ODAG1)
 
-Uses Universe ODAG1. The values of its **Report end** card: the report end date, with the batch ID when the period has more than one batch.
+Uses Universe reports. The values of its **Report end** card: the report end date, with the batch ID when the period has more than one batch.
 
 ```
-IF ISNULL([UNIVERSE_ODAG1_RPT_END_DT]) THEN 'No report period, batch ' + [UNIVERSE_ODAG1_BTCH_ID] ELSEIF [UNIVERSE_ODAG1_PERIOD_BATCHES] > 1 THEN MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([UNIVERSE_ODAG1_RPT_PERIOD], 2) + '/' + MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 9, 4) + ', batch ' + [UNIVERSE_ODAG1_BTCH_ID] ELSE MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([UNIVERSE_ODAG1_RPT_PERIOD], 2) + '/' + MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 9, 4) END
+IF ISNULL([UNIVERSE_ODAG1_RPT_END_DT]) THEN 'No report period, batch ' + [UNIVERSE_ODAG1_REPORT_BTCH_ID] ELSEIF [UNIVERSE_ODAG1_PERIOD_BATCHES] > 1 THEN MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([UNIVERSE_ODAG1_RPT_PERIOD], 2) + '/' + MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 9, 4) + ', batch ' + [UNIVERSE_ODAG1_REPORT_BTCH_ID] ELSE MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([UNIVERSE_ODAG1_RPT_PERIOD], 2) + '/' + MID([UNIVERSE_ODAG1_RPT_PERIOD], LEN([UNIVERSE_ODAG1_RPT_PERIOD]) - 9, 4) END
 ```
 
 #### Calculated field: First run type (ODAG1)
 
-Uses Universe ODAG1. The run type whose newest report opens first: daily, then weekly, monthly, ad hoc. The query numbers the reports (`UNIVERSE_ODAG1_REPORT_RANK`), so Tableau only picks the lowest number.
+Uses Universe reports. The run type whose newest report opens first: daily, then weekly, monthly, ad hoc. The query numbers the reports (`UNIVERSE_ODAG1_REPORT_RANK`), so Tableau only picks the lowest number.
 
 ```
 INT([UNIVERSE_ODAG1_REPORT_RANK] / 100000) = { MIN(INT([UNIVERSE_ODAG1_REPORT_RANK] / 100000)) }
@@ -343,15 +345,15 @@ MIN(IF [First run type (ODAG1)] THEN 1 ELSE 0 END) = 1
 
 #### Calculated field: Scheduled run type (ODAG1)
 
-Uses Universe ODAG1. Keeps ad hoc runs off the trends and counts a period that was run again once, with the batch loaded last.
+Uses Universe reports. Keeps ad hoc runs off the trends and counts a period that was run again once, with the batch loaded last.
 
 ```
-([UNIVERSE_ODAG1_RUN_TY] = 'DLY' OR [UNIVERSE_ODAG1_RUN_TY] = 'WKLY' OR [UNIVERSE_ODAG1_RUN_TY] = 'MNTH' OR [UNIVERSE_ODAG1_RUN_TY] = 'MNT') AND [UNIVERSE_ODAG1_NEWEST_LOAD_IND] = 1
+([UNIVERSE_ODAG1_REPORT_RUN_TY] = 'DLY' OR [UNIVERSE_ODAG1_REPORT_RUN_TY] = 'WKLY' OR [UNIVERSE_ODAG1_REPORT_RUN_TY] = 'MNTH' OR [UNIVERSE_ODAG1_REPORT_RUN_TY] = 'MNT') AND [UNIVERSE_ODAG1_NEWEST_LOAD_IND] = 1
 ```
 
 #### Calculated field: Trend date (ODAG1)
 
-Uses Universe ODAG1. The report start date, or its month, quarter or year, as picked in **Trend by**.
+Uses Universe reports. The report start date, or its month, quarter or year, as picked in **Trend by**.
 
 ```
 CASE [Trend by] WHEN 'Month' THEN DATE(DATETRUNC('month', [UNIVERSE_ODAG1_RPT_START_DT])) WHEN 'Quarter' THEN DATE(DATETRUNC('quarter', [UNIVERSE_ODAG1_RPT_START_DT])) WHEN 'Year' THEN DATE(DATETRUNC('year', [UNIVERSE_ODAG1_RPT_START_DT])) ELSE [UNIVERSE_ODAG1_RPT_START_DT] END
@@ -431,10 +433,10 @@ IF [UNIVERSE_ODAG1_DETERMINATION] = 'Denied' AND UPPER(TRIM([UNIVERSE_ODAG1_REQ_
 
 #### Calculated field: Daily trend days (ODAG1)
 
-Uses Universe ODAG1. Keeps the daily trend to the days picked in **Daily trend shows**. Weekly and monthly reports are never cut.
+Uses Universe reports. Keeps the daily trend to the days picked in **Daily trend shows**. Weekly and monthly reports are never cut.
 
 ```
-[UNIVERSE_ODAG1_RUN_TY] <> 'DLY' OR [Trend by] <> 'Report period' OR IFNULL([UNIVERSE_ODAG1_DAYS_BACK], 0) <= CASE [Daily trend shows] WHEN 'Last 30 days' THEN 29 WHEN 'Last 60 days' THEN 59 WHEN 'Last 90 days' THEN 89 ELSE 9999 END
+[UNIVERSE_ODAG1_REPORT_RUN_TY] <> 'DLY' OR [Trend by] <> 'Report period' OR IFNULL([UNIVERSE_ODAG1_DAYS_BACK], 0) <= CASE [Daily trend shows] WHEN 'Last 30 days' THEN 29 WHEN 'Last 60 days' THEN 59 WHEN 'Last 90 days' THEN 89 ELSE 9999 END
 ```
 
 #### Calculated field: First 1,000 rows
@@ -447,7 +449,7 @@ INDEX() <= 1000
 
 #### Calculated field: Report to list (ODAG1)
 
-Uses Universe ODAG1. Before a click the list shows the newest report; after a click it shows the report of the number you clicked.
+Uses Universe ODAG1 and Universe reports. Before a click the list shows the newest report; after a click it shows the report of the number you clicked.
 
 ```
 MIN([UNIVERSE_ODAG1_REPORT_RANK]) = MIN({ EXCLUDE [UNIVERSE_ODAG1_RUN_TY], [UNIVERSE_ODAG1_RPT_START_DT], [UNIVERSE_ODAG1_RPT_END_DT], [UNIVERSE_ODAG1_AUTHZN_ID], [UNIVERSE_ODAG1_AUTHZN_REVSN_NUM], [UNIVERSE_ODAG1_MBR_FRST_NM], [UNIVERSE_ODAG1_MBR_LAST_NM], [UNIVERSE_ODAG1_MBR_ID], [UNIVERSE_ODAG1_SERVICE_AREA], [UNIVERSE_ODAG1_DETERMINATION], [UNIVERSE_ODAG1_PROCESSING], [UNIVERSE_ODAG1_NETWORK], [UNIVERSE_ODAG1_REQUEST_DT], [UNIVERSE_ODAG1_DETERMINATION_DT], [UNIVERSE_ODAG1_CPT_PROC_CD], [UNIVERSE_ODAG1_AUTHZN_STAT_RSN_DESC], [UNIVERSE_ODAG1_BTCH_ID], [UNIVERSE_ODAG1_RECORD_KEY] : MIN([UNIVERSE_ODAG1_REPORT_RANK]) }) OR MIN({ EXCLUDE [UNIVERSE_ODAG1_RUN_TY], [UNIVERSE_ODAG1_RPT_START_DT], [UNIVERSE_ODAG1_RPT_END_DT], [UNIVERSE_ODAG1_AUTHZN_ID], [UNIVERSE_ODAG1_AUTHZN_REVSN_NUM], [UNIVERSE_ODAG1_MBR_FRST_NM], [UNIVERSE_ODAG1_MBR_LAST_NM], [UNIVERSE_ODAG1_MBR_ID], [UNIVERSE_ODAG1_SERVICE_AREA], [UNIVERSE_ODAG1_DETERMINATION], [UNIVERSE_ODAG1_PROCESSING], [UNIVERSE_ODAG1_NETWORK], [UNIVERSE_ODAG1_REQUEST_DT], [UNIVERSE_ODAG1_DETERMINATION_DT], [UNIVERSE_ODAG1_CPT_PROC_CD], [UNIVERSE_ODAG1_AUTHZN_STAT_RSN_DESC], [UNIVERSE_ODAG1_BTCH_ID], [UNIVERSE_ODAG1_RECORD_KEY] : COUNTD([Trend date (ODAG1)]) }) = 1
@@ -468,7 +470,7 @@ Tables: Universe ODAG1. On **1 All records**, **2 All exceptions**, **3 All samp
 
 #### Sheet: All records
 
-Tables: Universe ODAG1. On **1 All records**.
+Tables: Universe ODAG1, Universe reports. On **1 All records**.
 
 1. Create a new worksheet and rename its tab **All records**.
 1. **Rows:** drag, in this order, `UNIVERSE_ODAG1_RUN_TY`, `UNIVERSE_ODAG1_RPT_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `UNIVERSE_ODAG1_RPT_END_DT` (right-click the pill: **Exact Date**, then **Discrete**), `UNIVERSE_ODAG1_BTCH_ID`, `UNIVERSE_ODAG1_RECORD_KEY`, `UNIVERSE_ODAG1_AUTHZN_ID`, `UNIVERSE_ODAG1_SRC_DATA_KEY` (if it turns green, right-click it: **Dimension**, then **Discrete**), `UNIVERSE_ODAG1_MBR_FRST_NM`, `UNIVERSE_ODAG1_MBR_LAST_NM`, `UNIVERSE_ODAG1_MBR_ID`, `UNIVERSE_ODAG1_CNTRCT_NUM`, `UNIVERSE_ODAG1_PBP_NUM`, `UNIVERSE_ODAG1_FDR_NM`, `UNIVERSE_ODAG1_AUTHZN_REQ_DT`, `UNIVERSE_ODAG1_AUTHZN_REQ_DT_TM`, `UNIVERSE_ODAG1_AOR_NOTFTN_RCPT_DT`, `UNIVERSE_ODAG1_AOR_NOTFTN_RCPT_DT_TM`, `UNIVERSE_ODAG1_DETRMTN_NOTFTN_DT`, `UNIVERSE_ODAG1_DETRMTN_NOTFTN_DT_TM`, `UNIVERSE_ODAG1_MBR_ORAL_NOTFTN_DT`, `UNIVERSE_ODAG1_MBR_ORAL_NOTFTN_DT_TM`, `UNIVERSE_ODAG1_MBR_WRTN_NOTFTN_DT`, `UNIVERSE_ODAG1_MBR_WRTN_NOTFTN_DT_TM`, `UNIVERSE_ODAG1_PROV_WRTN_NOTFTN_DT`, `UNIVERSE_ODAG1_EFFUATION_DT`, `UNIVERSE_ODAG1_AUTHZN_REQ_DETRMTN_TY`, `UNIVERSE_ODAG1_AUTHZN_REQ_STD_OR_EXPDT_IND`, `UNIVERSE_ODAG1_AUTHZN_REQ_EXPDT_PROCS_STD_IND`, `UNIVERSE_ODAG1_TIMEFRAME_EXT_IND`, `UNIVERSE_ODAG1_PART_B_DRUG_REQ_IND`, `UNIVERSE_ODAG1_REQSTR_TY_CD`, `UNIVERSE_ODAG1_ISS_DESC`, `UNIVERSE_ODAG1_REQ_DENY_FOR_LACK_OF_MED_NECTY_IND`, `UNIVERSE_ODAG1_SVC_CTGRY_CD`, `UNIVERSE_ODAG1_AUTHZN_STAT_RSN_DESC`, `UNIVERSE_ODAG1_AUTHZN_STAT_RSN`, `UNIVERSE_ODAG1_REQ_PROV_TY`, `UNIVERSE_ODAG1_SVC_PROV_TY`, `UNIVERSE_ODAG1_CPT_PROC_CD`, `UNIVERSE_ODAG1_DISCHRG_ICD_DIAG_CD`, `UNIVERSE_ODAG1_AUTHZN_REVW_TY`, `UNIVERSE_ODAG1_AUTHZN_REVSN_NUM` (if it turns green, right-click it: **Dimension**, then **Discrete**), `UNIVERSE_ODAG1_UNVRS_VRSN_CD`, `UNIVERSE_ODAG1_FILE_NM`, `UNIVERSE_ODAG1_ETL_LOAD_DT_TM` (right-click the pill: **Exact Date**, then **Discrete**), `UNIVERSE_ODAG1_ETL_LAST_UPDT_DT_TM` (right-click the pill: **Exact Date**, then **Discrete**).
@@ -487,7 +489,7 @@ Tables: Universe ODAG1. On **1 All records**.
 
 #### Sheet: Universe KPIs
 
-Tables: Universe ODAG1. On **4 Overview**, **5 Universe data**.
+Tables: Universe ODAG1, Universe reports. On **4 Overview**, **5 Universe data**.
 
 1. Create a new worksheet and rename its tab **Universe KPIs**.
 1. **Columns:** `Measure Names`.
@@ -506,7 +508,7 @@ Tables: Universe ODAG1. On **4 Overview**, **5 Universe data**.
 
 #### Sheet: Determination KPIs
 
-Tables: Universe ODAG1. On **4 Overview**, **5 Universe data**.
+Tables: Universe ODAG1, Universe reports. On **4 Overview**, **5 Universe data**.
 
 1. Create a new worksheet and rename its tab **Determination KPIs**.
 1. **Rows:** `UNIVERSE_ODAG1_DETERMINATION`.
@@ -525,7 +527,7 @@ Tables: Universe ODAG1. On **4 Overview**, **5 Universe data**.
 
 #### Sheet: Processing KPIs
 
-Tables: Universe ODAG1. On **4 Overview**, **5 Universe data**.
+Tables: Universe ODAG1, Universe reports. On **4 Overview**, **5 Universe data**.
 
 1. Create a new worksheet and rename its tab **Processing KPIs**.
 1. **Rows:** `UNIVERSE_ODAG1_PROCESSING`.
@@ -544,7 +546,7 @@ Tables: Universe ODAG1. On **4 Overview**, **5 Universe data**.
 
 #### Sheet: Network KPIs
 
-Tables: Universe ODAG1. On **4 Overview**, **5 Universe data**.
+Tables: Universe ODAG1, Universe reports. On **4 Overview**, **5 Universe data**.
 
 1. Create a new worksheet and rename its tab **Network KPIs**.
 1. **Rows:** `UNIVERSE_ODAG1_NETWORK`.
@@ -563,7 +565,7 @@ Tables: Universe ODAG1. On **4 Overview**, **5 Universe data**.
 
 #### Sheet: Part B KPIs
 
-Tables: Universe ODAG1. On **4 Overview**, **5 Universe data**.
+Tables: Universe ODAG1, Universe reports. On **4 Overview**, **5 Universe data**.
 
 1. Create a new worksheet and rename its tab **Part B KPIs**.
 1. **Rows:** `Part B or not`.
@@ -582,7 +584,7 @@ Tables: Universe ODAG1. On **4 Overview**, **5 Universe data**.
 
 #### Sheet: Extension KPIs
 
-Tables: Universe ODAG1. On **4 Overview**, **5 Universe data**.
+Tables: Universe ODAG1, Universe reports. On **4 Overview**, **5 Universe data**.
 
 1. Create a new worksheet and rename its tab **Extension KPIs**.
 1. **Rows:** `Extended or not`.
@@ -601,7 +603,7 @@ Tables: Universe ODAG1. On **4 Overview**, **5 Universe data**.
 
 #### Sheet: Medical necessity KPIs
 
-Tables: Universe ODAG1. On **4 Overview**, **5 Universe data**.
+Tables: Universe ODAG1, Universe reports. On **4 Overview**, **5 Universe data**.
 
 1. Create a new worksheet and rename its tab **Medical necessity KPIs**.
 1. **Rows:** `Medical necessity denial or not`.
@@ -620,7 +622,7 @@ Tables: Universe ODAG1. On **4 Overview**, **5 Universe data**.
 
 #### Sheet: Overview records
 
-Tables: Universe ODAG1. On **4 Overview**.
+Tables: Universe ODAG1, Universe reports. On **4 Overview**.
 
 1. Create a new worksheet and rename its tab **Overview records**.
 1. **Rows:** drag, in this order, `UNIVERSE_ODAG1_RUN_TY`, `UNIVERSE_ODAG1_RPT_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `UNIVERSE_ODAG1_RPT_END_DT` (right-click the pill: **Exact Date**, then **Discrete**), `UNIVERSE_ODAG1_AUTHZN_ID`, `UNIVERSE_ODAG1_AUTHZN_REVSN_NUM` (if it turns green, right-click it: **Dimension**, then **Discrete**), `UNIVERSE_ODAG1_MBR_FRST_NM`, `UNIVERSE_ODAG1_MBR_LAST_NM`, `UNIVERSE_ODAG1_MBR_ID`, `UNIVERSE_ODAG1_SERVICE_AREA`, `UNIVERSE_ODAG1_DETERMINATION`, `UNIVERSE_ODAG1_PROCESSING`, `UNIVERSE_ODAG1_NETWORK`, `UNIVERSE_ODAG1_REQUEST_DT` (right-click the pill: **Exact Date**, then **Discrete**), `UNIVERSE_ODAG1_DETERMINATION_DT` (right-click the pill: **Exact Date**, then **Discrete**), `UNIVERSE_ODAG1_CPT_PROC_CD`, `UNIVERSE_ODAG1_AUTHZN_STAT_RSN_DESC`.
@@ -636,7 +638,7 @@ Tables: Universe ODAG1. On **4 Overview**.
 
 #### Sheet: Determination by request type
 
-Tables: Universe ODAG1. On **5 Universe data**.
+Tables: Universe ODAG1, Universe reports. On **5 Universe data**.
 
 1. Create a new worksheet and rename its tab **Determination by request type**.
 1. **Columns:** `UNIVERSE_ODAG1_DETERMINATION`.
@@ -653,7 +655,7 @@ Tables: Universe ODAG1. On **5 Universe data**.
 
 #### Sheet: Universe by area
 
-Tables: Universe ODAG1. On **5 Universe data**.
+Tables: Universe ODAG1, Universe reports. On **5 Universe data**.
 
 1. Create a new worksheet and rename its tab **Universe by area**.
 1. **Columns:** `UNIVERSE_ODAG1_DETERMINATION`.
@@ -670,7 +672,7 @@ Tables: Universe ODAG1. On **5 Universe data**.
 
 #### Sheet: Universe pulls
 
-Tables: Universe ODAG1. On **5 Universe data**.
+Tables: Universe ODAG1, Universe reports. On **5 Universe data**.
 
 1. Create a new worksheet and rename its tab **Universe pulls**.
 1. **Columns:** `Measure Names`.
@@ -688,7 +690,7 @@ Tables: Universe ODAG1. On **5 Universe data**.
 
 #### Sheet: Universe records
 
-Tables: Universe ODAG1. On **5 Universe data**.
+Tables: Universe ODAG1, Universe reports. On **5 Universe data**.
 
 1. Create a new worksheet and rename its tab **Universe records**.
 1. **Rows:** drag, in this order, `UNIVERSE_ODAG1_RUN_TY`, `UNIVERSE_ODAG1_RPT_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `UNIVERSE_ODAG1_RPT_END_DT` (right-click the pill: **Exact Date**, then **Discrete**), `UNIVERSE_ODAG1_AUTHZN_ID`, `UNIVERSE_ODAG1_AUTHZN_REVSN_NUM` (if it turns green, right-click it: **Dimension**, then **Discrete**), `UNIVERSE_ODAG1_MBR_FRST_NM`, `UNIVERSE_ODAG1_MBR_LAST_NM`, `UNIVERSE_ODAG1_MBR_ID`, `UNIVERSE_ODAG1_SERVICE_AREA`, `UNIVERSE_ODAG1_DETERMINATION`, `UNIVERSE_ODAG1_PROCESSING`, `UNIVERSE_ODAG1_NETWORK`, `UNIVERSE_ODAG1_REQUEST_DT` (right-click the pill: **Exact Date**, then **Discrete**), `UNIVERSE_ODAG1_DETERMINATION_DT` (right-click the pill: **Exact Date**, then **Discrete**), `UNIVERSE_ODAG1_CPT_PROC_CD`, `UNIVERSE_ODAG1_AUTHZN_STAT_RSN_DESC`.
@@ -728,11 +730,13 @@ Size **1600 x 1206**. Header text: **Utilization Management Care Management** *(
 
 Add `13_GRE_exceptions.sql` as in 2.2: drop it next to **Universe ODAG1** and rename it **GRE exceptions**. Relationship (Universe ODAG1 field = GRE exceptions field), 2 pairs: `UNIVERSE_ODAG1_RECORD_KEY` = `GRE_EXCEPTION_RECORD_KEY`, then **Add more fields**: `UNIVERSE_ODAG1_BTCH_ID` = `GRE_EXCEPTION_RUN_KEY` (the GRE `run_key` is the batch ID).
 
+Then add `23_Exception_reports.sql` the same way: drop it next to **GRE exceptions** and rename it **Exception reports**. Relationship (GRE exceptions field = Exception reports field): `GRE_EXCEPTION_RUN_KEY` = `GRE_EXCEPTION_REPORT_RUN_KEY`. It holds one row per batch the GRE rules engine checked: its run type and report period, how many ODAG1 records it holds and whether it is the newest.
+
 **GRE exceptions** is one row per ODAG1 record per GRE rule it failed. The GRE rules engine checks all ODAG1 data, not just the weekly sample, so the GRE tables hang off **Universe ODAG1**, linked by the record key: `GRE_EXCEPTION_RECORD_KEY` is the exception's `AUTHZN_ID` and `AUTHZN_REVSN_NUM`, read by name from its `src_key_value` and written the same way as `UNIVERSE_ODAG1_RECORD_KEY`: `AUTHZN_ID=...|AUTHZN_REVSN_NUM=...`. An exception whose rule has no such columns (the rules on the NAS file) simply matches no row.
 
 #### Calculated field: GRE_EXCEPTION_RPT_PERIOD
 
-Uses GRE exceptions.
+Uses Exception reports.
 
 ```
 [GRE_EXCEPTION_RPT_RUN_TY] + ' ' + STR(YEAR([GRE_EXCEPTION_RPT_START_DT])) + '-' + RIGHT('0' + STR(MONTH([GRE_EXCEPTION_RPT_START_DT])), 2) + '-' + RIGHT('0' + STR(DAY([GRE_EXCEPTION_RPT_START_DT])), 2) + ' to ' + STR(YEAR([GRE_EXCEPTION_RPT_END_DT])) + '-' + RIGHT('0' + STR(MONTH([GRE_EXCEPTION_RPT_END_DT])), 2) + '-' + RIGHT('0' + STR(DAY([GRE_EXCEPTION_RPT_END_DT])), 2)
@@ -740,7 +744,7 @@ Uses GRE exceptions.
 
 #### Calculated field: GRE_EXCEPTION_RUN_TY_LABEL
 
-Uses GRE exceptions.
+Uses Exception reports.
 
 ```
 CASE [GRE_EXCEPTION_RPT_RUN_TY] WHEN 'DLY' THEN '1 ' WHEN 'WKLY' THEN '2 ' WHEN 'MNTH' THEN '3 ' ELSE '4 ' END + [GRE_EXCEPTION_RPT_RUN_TY]
@@ -748,7 +752,7 @@ CASE [GRE_EXCEPTION_RPT_RUN_TY] WHEN 'DLY' THEN '1 ' WHEN 'WKLY' THEN '2 ' WHEN 
 
 #### Calculated field: Scheduled run type (Exceptions)
 
-Uses GRE exceptions. True for the scheduled run types (daily, weekly, monthly) of each exception's batch; ad hoc runs such as ADH, IN1, IN2 or CMS are False and stay off the trends. When a report period was run more than once, only its last batch is True, so a rerun is never counted twice.
+Uses Exception reports. True for the scheduled run types (daily, weekly, monthly) of each exception's batch; ad hoc runs such as ADH, IN1, IN2 or CMS are False and stay off the trends. When a report period was run more than once, only its last batch is True, so a rerun is never counted twice.
 
 ```
 ([GRE_EXCEPTION_RPT_RUN_TY] = 'DLY' OR [GRE_EXCEPTION_RPT_RUN_TY] = 'WKLY' OR [GRE_EXCEPTION_RPT_RUN_TY] = 'MNTH' OR [GRE_EXCEPTION_RPT_RUN_TY] = 'MNT') AND [GRE_EXCEPTION_NEWEST_LOAD_IND] = 1
@@ -756,7 +760,7 @@ Uses GRE exceptions. True for the scheduled run types (daily, weekly, monthly) o
 
 #### Calculated field: Report start (Exceptions)
 
-Uses GRE exceptions. The values of its **Report start** card: the report start date, with *(Latest Batch)* after it for the newest batch of each run type, or *No report period* when the batch has no dates in RequestControl.
+Uses Exception reports. The values of its **Report start** card: the report start date, with *(Latest Batch)* after it for the newest batch of each run type, or *No report period* when the batch has no dates in RequestControl.
 
 ```
 IF [GRE_EXCEPTION_REPORT_RANK] % 100000 = 1 THEN IFNULL(MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 18, 2) + '/' + MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 15, 2) + '/' + MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 23, 4), 'No report period') + ' (Latest Batch)' ELSE IFNULL(MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 18, 2) + '/' + MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 15, 2) + '/' + MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 23, 4), 'No report period') END
@@ -764,7 +768,7 @@ IF [GRE_EXCEPTION_REPORT_RANK] % 100000 = 1 THEN IFNULL(MID([GRE_EXCEPTION_RPT_P
 
 #### Calculated field: Run type (Exceptions)
 
-Uses GRE exceptions. The values of its **Run type** card: **Daily**, **Weekly**, **Monthly**, **Ad hoc**, and **No run type** when RequestControl has no row for the batch. Right-click the field, **Default Properties > Sort > Manual**, and put them in that order.
+Uses Exception reports. The values of its **Run type** card: **Daily**, **Weekly**, **Monthly**, **Ad hoc**, and **No run type** when RequestControl has no row for the batch. Right-click the field, **Default Properties > Sort > Manual**, and put them in that order.
 
 ```
 CASE LEFT([GRE_EXCEPTION_RUN_TY_LABEL], 1) WHEN '1' THEN 'Daily' WHEN '2' THEN 'Weekly' WHEN '3' THEN 'Monthly' ELSE IF [GRE_EXCEPTION_RUN_TY_LABEL] = '4 No run type' THEN 'No run type' ELSE 'Ad hoc' END END
@@ -772,7 +776,7 @@ CASE LEFT([GRE_EXCEPTION_RUN_TY_LABEL], 1) WHEN '1' THEN 'Daily' WHEN '2' THEN '
 
 #### Calculated field: Exception rate
 
-Uses GRE exceptions only. Records with at least one exception, as a share of the records the rules checked in that batch (`GRE_EXCEPTION_BATCH_RECORDS`, the largest `total_records` in `gre_results` for the batch). Right-click the field, **Default Properties > Number Format > Percentage**, 1 decimal.
+Uses GRE exceptions and Exception reports only. Records with at least one exception, as a share of the records the rules checked in that batch (`GRE_EXCEPTION_BATCH_RECORDS`, the largest `total_records` in `gre_results` for the batch). Right-click the field, **Default Properties > Number Format > Percentage**, 1 decimal.
 
 ```
 COUNTD([GRE_EXCEPTION_RECORD_KEY]) / MAX([GRE_EXCEPTION_BATCH_RECORDS])
@@ -859,10 +863,10 @@ COUNTD(IF [Record risk] = 'Critical' THEN [GRE_EXCEPTION_RECORD_KEY] END)
 
 #### Calculated field: Report end (Exceptions)
 
-Uses GRE exceptions. The values of its **Report end** card: the report end date, with the batch ID when the period has more than one batch.
+Uses Exception reports. The values of its **Report end** card: the report end date, with the batch ID when the period has more than one batch.
 
 ```
-IF ISNULL([GRE_EXCEPTION_RPT_END_DT]) THEN 'No report period, batch ' + [GRE_EXCEPTION_RUN_KEY] ELSEIF [GRE_EXCEPTION_PERIOD_BATCHES] > 1 THEN MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([GRE_EXCEPTION_RPT_PERIOD], 2) + '/' + MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 9, 4) + ', batch ' + [GRE_EXCEPTION_RUN_KEY] ELSE MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([GRE_EXCEPTION_RPT_PERIOD], 2) + '/' + MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 9, 4) END
+IF ISNULL([GRE_EXCEPTION_RPT_END_DT]) THEN 'No report period, batch ' + [GRE_EXCEPTION_REPORT_RUN_KEY] ELSEIF [GRE_EXCEPTION_PERIOD_BATCHES] > 1 THEN MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([GRE_EXCEPTION_RPT_PERIOD], 2) + '/' + MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 9, 4) + ', batch ' + [GRE_EXCEPTION_REPORT_RUN_KEY] ELSE MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 4, 2) + '/' + RIGHT([GRE_EXCEPTION_RPT_PERIOD], 2) + '/' + MID([GRE_EXCEPTION_RPT_PERIOD], LEN([GRE_EXCEPTION_RPT_PERIOD]) - 9, 4) END
 ```
 
 #### Calculated field: Trend date (Exceptions)
@@ -875,7 +879,7 @@ CASE [Trend by] WHEN 'Month' THEN DATE(DATETRUNC('month', [GRE_EXCEPTION_RPT_STA
 
 #### Calculated field: First run type (Exceptions)
 
-Uses GRE exceptions. The same for the exceptions.
+Uses Exception reports. The same for the exceptions.
 
 ```
 INT([GRE_EXCEPTION_REPORT_RANK] / 100000) = { MIN(INT([GRE_EXCEPTION_REPORT_RANK] / 100000)) }
@@ -955,7 +959,7 @@ IF CONTAINS(UPPER([GRE_EXCEPTION_SEVERITY]), 'COMPLIANCE') THEN 'Compliance flag
 
 #### Calculated field: Daily trend days (Exceptions)
 
-Uses GRE exceptions. Keeps the daily trend to the days picked in **Daily trend shows**. Weekly and monthly reports are never cut.
+Uses Exception reports. Keeps the daily trend to the days picked in **Daily trend shows**. Weekly and monthly reports are never cut.
 
 ```
 [GRE_EXCEPTION_RPT_RUN_TY] <> 'DLY' OR [Trend by] <> 'Report period' OR IFNULL([GRE_EXCEPTION_DAYS_BACK], 0) <= CASE [Daily trend shows] WHEN 'Last 30 days' THEN 29 WHEN 'Last 60 days' THEN 59 WHEN 'Last 90 days' THEN 89 ELSE 9999 END
@@ -971,7 +975,7 @@ LOOKUP(SUM([GRE_EXCEPTION_CNT]), -1)
 
 #### Calculated field: Report to list (Exceptions)
 
-Uses GRE exceptions, Universe ODAG1. Before a click the list shows the newest report; after a click it shows the report of the number you clicked.
+Uses Universe ODAG1, Universe reports, GRE exceptions and Exception reports. Before a click the list shows the newest report; after a click it shows the report of the number you clicked.
 
 ```
 MIN([GRE_EXCEPTION_REPORT_RANK]) = MIN({ EXCLUDE [Record risk], [Risk category], [GRE_EXCEPTION_DGR_NBR], [GRE_EXCEPTION_RULE_NM], [GRE_EXCEPTION_ELEMENT_NAME], [GRE_EXCEPTION_RPT_RUN_TY], [GRE_EXCEPTION_RPT_START_DT], [GRE_EXCEPTION_RPT_END_DT], [UNIVERSE_ODAG1_AUTHZN_ID], [UNIVERSE_ODAG1_MBR_FRST_NM], [UNIVERSE_ODAG1_MBR_LAST_NM], [UNIVERSE_ODAG1_MBR_ID], [UNIVERSE_ODAG1_SERVICE_AREA], [UNIVERSE_ODAG1_DETERMINATION], [UNIVERSE_ODAG1_PROCESSING], [GRE_EXCEPTION_SEVERITY], [GRE_EXCEPTION_RUN_KEY], [GRE_EXCEPTION_RECORD_KEY], [GRE_EXCEPTION_RULE_ID], [GRE_EXCEPTION_SRC_KEY_VALUE], [Risk order], [GRE_EXCEPTION_LOAD_DT], [UNIVERSE_ODAG1_RECORD_KEY], [UNIVERSE_ODAG1_RUN_TY], [UNIVERSE_ODAG1_RPT_START_DT], [UNIVERSE_ODAG1_RPT_END_DT], [UNIVERSE_ODAG1_SRC_DATA_KEY], [UNIVERSE_ODAG1_CNTRCT_NUM], [UNIVERSE_ODAG1_PBP_NUM], [UNIVERSE_ODAG1_FDR_NM], [UNIVERSE_ODAG1_AUTHZN_REQ_DT], [UNIVERSE_ODAG1_AUTHZN_REQ_DT_TM], [UNIVERSE_ODAG1_AOR_NOTFTN_RCPT_DT], [UNIVERSE_ODAG1_AOR_NOTFTN_RCPT_DT_TM], [UNIVERSE_ODAG1_DETRMTN_NOTFTN_DT], [UNIVERSE_ODAG1_DETRMTN_NOTFTN_DT_TM], [UNIVERSE_ODAG1_MBR_ORAL_NOTFTN_DT], [UNIVERSE_ODAG1_MBR_ORAL_NOTFTN_DT_TM], [UNIVERSE_ODAG1_MBR_WRTN_NOTFTN_DT], [UNIVERSE_ODAG1_MBR_WRTN_NOTFTN_DT_TM], [UNIVERSE_ODAG1_PROV_WRTN_NOTFTN_DT], [UNIVERSE_ODAG1_EFFUATION_DT], [UNIVERSE_ODAG1_AUTHZN_REQ_DETRMTN_TY], [UNIVERSE_ODAG1_AUTHZN_REQ_STD_OR_EXPDT_IND], [UNIVERSE_ODAG1_AUTHZN_REQ_EXPDT_PROCS_STD_IND], [UNIVERSE_ODAG1_TIMEFRAME_EXT_IND], [UNIVERSE_ODAG1_PART_B_DRUG_REQ_IND], [UNIVERSE_ODAG1_REQSTR_TY_CD], [UNIVERSE_ODAG1_ISS_DESC], [UNIVERSE_ODAG1_REQ_DENY_FOR_LACK_OF_MED_NECTY_IND], [UNIVERSE_ODAG1_SVC_CTGRY_CD], [UNIVERSE_ODAG1_AUTHZN_STAT_RSN_DESC], [UNIVERSE_ODAG1_AUTHZN_STAT_RSN], [UNIVERSE_ODAG1_REQ_PROV_TY], [UNIVERSE_ODAG1_SVC_PROV_TY], [UNIVERSE_ODAG1_CPT_PROC_CD], [UNIVERSE_ODAG1_DISCHRG_ICD_DIAG_CD], [UNIVERSE_ODAG1_AUTHZN_REVW_TY], [UNIVERSE_ODAG1_AUTHZN_REVSN_NUM], [UNIVERSE_ODAG1_UNVRS_VRSN_CD], [UNIVERSE_ODAG1_FILE_NM], [UNIVERSE_ODAG1_ETL_LOAD_DT_TM], [UNIVERSE_ODAG1_ETL_LAST_UPDT_DT_TM], [UNIVERSE_ODAG1_BTCH_ID] : MIN([GRE_EXCEPTION_REPORT_RANK]) }) OR MIN({ EXCLUDE [Record risk], [Risk category], [GRE_EXCEPTION_DGR_NBR], [GRE_EXCEPTION_RULE_NM], [GRE_EXCEPTION_ELEMENT_NAME], [GRE_EXCEPTION_RPT_RUN_TY], [GRE_EXCEPTION_RPT_START_DT], [GRE_EXCEPTION_RPT_END_DT], [UNIVERSE_ODAG1_AUTHZN_ID], [UNIVERSE_ODAG1_MBR_FRST_NM], [UNIVERSE_ODAG1_MBR_LAST_NM], [UNIVERSE_ODAG1_MBR_ID], [UNIVERSE_ODAG1_SERVICE_AREA], [UNIVERSE_ODAG1_DETERMINATION], [UNIVERSE_ODAG1_PROCESSING], [GRE_EXCEPTION_SEVERITY], [GRE_EXCEPTION_RUN_KEY], [GRE_EXCEPTION_RECORD_KEY], [GRE_EXCEPTION_RULE_ID], [GRE_EXCEPTION_SRC_KEY_VALUE], [Risk order], [GRE_EXCEPTION_LOAD_DT], [UNIVERSE_ODAG1_RECORD_KEY], [UNIVERSE_ODAG1_RUN_TY], [UNIVERSE_ODAG1_RPT_START_DT], [UNIVERSE_ODAG1_RPT_END_DT], [UNIVERSE_ODAG1_SRC_DATA_KEY], [UNIVERSE_ODAG1_CNTRCT_NUM], [UNIVERSE_ODAG1_PBP_NUM], [UNIVERSE_ODAG1_FDR_NM], [UNIVERSE_ODAG1_AUTHZN_REQ_DT], [UNIVERSE_ODAG1_AUTHZN_REQ_DT_TM], [UNIVERSE_ODAG1_AOR_NOTFTN_RCPT_DT], [UNIVERSE_ODAG1_AOR_NOTFTN_RCPT_DT_TM], [UNIVERSE_ODAG1_DETRMTN_NOTFTN_DT], [UNIVERSE_ODAG1_DETRMTN_NOTFTN_DT_TM], [UNIVERSE_ODAG1_MBR_ORAL_NOTFTN_DT], [UNIVERSE_ODAG1_MBR_ORAL_NOTFTN_DT_TM], [UNIVERSE_ODAG1_MBR_WRTN_NOTFTN_DT], [UNIVERSE_ODAG1_MBR_WRTN_NOTFTN_DT_TM], [UNIVERSE_ODAG1_PROV_WRTN_NOTFTN_DT], [UNIVERSE_ODAG1_EFFUATION_DT], [UNIVERSE_ODAG1_AUTHZN_REQ_DETRMTN_TY], [UNIVERSE_ODAG1_AUTHZN_REQ_STD_OR_EXPDT_IND], [UNIVERSE_ODAG1_AUTHZN_REQ_EXPDT_PROCS_STD_IND], [UNIVERSE_ODAG1_TIMEFRAME_EXT_IND], [UNIVERSE_ODAG1_PART_B_DRUG_REQ_IND], [UNIVERSE_ODAG1_REQSTR_TY_CD], [UNIVERSE_ODAG1_ISS_DESC], [UNIVERSE_ODAG1_REQ_DENY_FOR_LACK_OF_MED_NECTY_IND], [UNIVERSE_ODAG1_SVC_CTGRY_CD], [UNIVERSE_ODAG1_AUTHZN_STAT_RSN_DESC], [UNIVERSE_ODAG1_AUTHZN_STAT_RSN], [UNIVERSE_ODAG1_REQ_PROV_TY], [UNIVERSE_ODAG1_SVC_PROV_TY], [UNIVERSE_ODAG1_CPT_PROC_CD], [UNIVERSE_ODAG1_DISCHRG_ICD_DIAG_CD], [UNIVERSE_ODAG1_AUTHZN_REVW_TY], [UNIVERSE_ODAG1_AUTHZN_REVSN_NUM], [UNIVERSE_ODAG1_UNVRS_VRSN_CD], [UNIVERSE_ODAG1_FILE_NM], [UNIVERSE_ODAG1_ETL_LOAD_DT_TM], [UNIVERSE_ODAG1_ETL_LAST_UPDT_DT_TM], [UNIVERSE_ODAG1_BTCH_ID] : COUNTD([Trend date (Exceptions)]) }) = 1
@@ -979,7 +983,7 @@ MIN([GRE_EXCEPTION_REPORT_RANK]) = MIN({ EXCLUDE [Record risk], [Risk category],
 
 #### Sheet: All exceptions
 
-Tables: GRE exceptions, Universe ODAG1. On **2 All exceptions**.
+Tables: Universe ODAG1, GRE exceptions, Exception reports. On **2 All exceptions**.
 
 1. Create a new worksheet and rename its tab **All exceptions**.
 1. **Rows:** drag, in this order, `GRE_EXCEPTION_RPT_RUN_TY`, `GRE_EXCEPTION_RPT_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `GRE_EXCEPTION_RPT_END_DT` (right-click the pill: **Exact Date**, then **Discrete**), `GRE_EXCEPTION_RUN_KEY`, `Record risk`, `GRE_EXCEPTION_SEVERITY`, `GRE_EXCEPTION_RULE_ID` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GRE_EXCEPTION_RULE_NM`, `GRE_EXCEPTION_DGR_NBR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GRE_EXCEPTION_ELEMENT_NAME`, `GRE_EXCEPTION_LOAD_DT` (right-click the pill: **Exact Date**, then **Discrete**), `UNIVERSE_ODAG1_AUTHZN_ID`, `UNIVERSE_ODAG1_SRC_DATA_KEY` (if it turns green, right-click it: **Dimension**, then **Discrete**), `UNIVERSE_ODAG1_MBR_FRST_NM`, `UNIVERSE_ODAG1_MBR_LAST_NM`, `UNIVERSE_ODAG1_MBR_ID`, `UNIVERSE_ODAG1_CNTRCT_NUM`, `UNIVERSE_ODAG1_PBP_NUM`, `UNIVERSE_ODAG1_FDR_NM`, `UNIVERSE_ODAG1_AUTHZN_REQ_DT`, `UNIVERSE_ODAG1_AUTHZN_REQ_DT_TM`, `UNIVERSE_ODAG1_AOR_NOTFTN_RCPT_DT`, `UNIVERSE_ODAG1_AOR_NOTFTN_RCPT_DT_TM`, `UNIVERSE_ODAG1_DETRMTN_NOTFTN_DT`, `UNIVERSE_ODAG1_DETRMTN_NOTFTN_DT_TM`, `UNIVERSE_ODAG1_MBR_ORAL_NOTFTN_DT`, `UNIVERSE_ODAG1_MBR_ORAL_NOTFTN_DT_TM`, `UNIVERSE_ODAG1_MBR_WRTN_NOTFTN_DT`, `UNIVERSE_ODAG1_MBR_WRTN_NOTFTN_DT_TM`, `UNIVERSE_ODAG1_PROV_WRTN_NOTFTN_DT`, `UNIVERSE_ODAG1_EFFUATION_DT`, `UNIVERSE_ODAG1_AUTHZN_REQ_DETRMTN_TY`, `UNIVERSE_ODAG1_AUTHZN_REQ_STD_OR_EXPDT_IND`, `UNIVERSE_ODAG1_AUTHZN_REQ_EXPDT_PROCS_STD_IND`, `UNIVERSE_ODAG1_TIMEFRAME_EXT_IND`, `UNIVERSE_ODAG1_PART_B_DRUG_REQ_IND`, `UNIVERSE_ODAG1_REQSTR_TY_CD`, `UNIVERSE_ODAG1_ISS_DESC`, `UNIVERSE_ODAG1_REQ_DENY_FOR_LACK_OF_MED_NECTY_IND`, `UNIVERSE_ODAG1_SVC_CTGRY_CD`, `UNIVERSE_ODAG1_AUTHZN_STAT_RSN_DESC`, `UNIVERSE_ODAG1_AUTHZN_STAT_RSN`, `UNIVERSE_ODAG1_REQ_PROV_TY`, `UNIVERSE_ODAG1_SVC_PROV_TY`, `UNIVERSE_ODAG1_CPT_PROC_CD`, `UNIVERSE_ODAG1_DISCHRG_ICD_DIAG_CD`, `UNIVERSE_ODAG1_AUTHZN_REVW_TY`, `UNIVERSE_ODAG1_AUTHZN_REVSN_NUM` (if it turns green, right-click it: **Dimension**, then **Discrete**), `UNIVERSE_ODAG1_FILE_NM`, `UNIVERSE_ODAG1_ETL_LOAD_DT_TM` (right-click the pill: **Exact Date**, then **Discrete**).
@@ -1001,7 +1005,7 @@ Tables: GRE exceptions, Universe ODAG1. On **2 All exceptions**.
 
 #### Sheet: Risk KPIs
 
-Tables: GRE exceptions. On **4 Overview**.
+Tables: GRE exceptions, Exception reports. On **4 Overview**.
 
 1. Create a new worksheet and rename its tab **Risk KPIs**.
 1. **Columns:** `Measure Names`.
@@ -1020,7 +1024,7 @@ Tables: GRE exceptions. On **4 Overview**.
 
 #### Sheet: Records by risk KPIs
 
-Tables: GRE exceptions. On **4 Overview**.
+Tables: GRE exceptions, Exception reports. On **4 Overview**.
 
 1. Create a new worksheet and rename its tab **Records by risk KPIs**.
 1. **Rows:** `Record risk`.
@@ -1040,7 +1044,7 @@ Tables: GRE exceptions. On **4 Overview**.
 
 #### Sheet: Universe trends
 
-Tables: GRE exceptions, Universe ODAG1. On **4 Overview**.
+Tables: Universe ODAG1, Universe reports, GRE exceptions. On **4 Overview**.
 
 1. Create a new worksheet and rename its tab **Universe trends**.
 1. **Columns:** `Trend date (ODAG1)` (right-click the pill: the second **Day**, so it is green and continuous).
@@ -1063,7 +1067,7 @@ Tables: GRE exceptions, Universe ODAG1. On **4 Overview**.
 
 #### Sheet: Risk trends
 
-Tables: GRE exceptions. On **4 Overview**.
+Tables: GRE exceptions, Exception reports. On **4 Overview**.
 
 1. Create a new worksheet and rename its tab **Risk trends**.
 1. **Columns:** `Trend date (Exceptions)` (right-click the pill: the second **Day**, so it is green and continuous).
@@ -1095,7 +1099,7 @@ Tables: GRE exceptions. On **4 Overview**.
 
 #### Sheet: Overview exceptions
 
-Tables: GRE exceptions, Universe ODAG1. On **4 Overview**.
+Tables: Universe ODAG1, Universe reports, GRE exceptions, Exception reports. On **4 Overview**.
 
 1. Create a new worksheet and rename its tab **Overview exceptions**.
 1. **Rows:** drag, in this order, `Record risk`, `Risk category`, `GRE_EXCEPTION_DGR_NBR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GRE_EXCEPTION_RULE_NM`, `GRE_EXCEPTION_ELEMENT_NAME`, `GRE_EXCEPTION_RPT_RUN_TY`, `GRE_EXCEPTION_RPT_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `GRE_EXCEPTION_RPT_END_DT` (right-click the pill: **Exact Date**, then **Discrete**), `UNIVERSE_ODAG1_AUTHZN_ID`, `UNIVERSE_ODAG1_MBR_FRST_NM`, `UNIVERSE_ODAG1_MBR_LAST_NM`, `UNIVERSE_ODAG1_MBR_ID`, `UNIVERSE_ODAG1_SERVICE_AREA`, `UNIVERSE_ODAG1_DETERMINATION`, `UNIVERSE_ODAG1_PROCESSING`, `GRE_EXCEPTION_SEVERITY`.
@@ -1115,7 +1119,7 @@ Tables: GRE exceptions, Universe ODAG1. On **4 Overview**.
 
 #### Sheet: Days to decision
 
-Tables: GRE exceptions, Universe ODAG1. On **5 Universe data**.
+Tables: Universe ODAG1, Universe reports, GRE exceptions. On **5 Universe data**.
 
 1. Create a new worksheet and rename its tab **Days to decision**.
 1. **Columns:** `Measure Names`.
@@ -1139,7 +1143,7 @@ Tables: GRE exceptions, Universe ODAG1. On **5 Universe data**.
 
 #### Sheet: Late records KPIs
 
-Tables: GRE exceptions, Universe ODAG1. On **5 Universe data**.
+Tables: Universe ODAG1, Universe reports, GRE exceptions. On **5 Universe data**.
 
 1. Create a new worksheet and rename its tab **Late records KPIs**.
 1. **Rows:** `UNIVERSE_ODAG1_PROCESSING`.
@@ -1158,7 +1162,7 @@ Tables: GRE exceptions, Universe ODAG1. On **5 Universe data**.
 
 #### Sheet: Record trends
 
-Tables: GRE exceptions, Universe ODAG1. On **5 Universe data**.
+Tables: Universe ODAG1, Universe reports, GRE exceptions. On **5 Universe data**.
 
 1. Create a new worksheet and rename its tab **Record trends**.
 1. **Columns:** `Trend date (ODAG1)` (right-click the pill: the second **Day**, so it is green and continuous).
@@ -1176,7 +1180,7 @@ Tables: GRE exceptions, Universe ODAG1. On **5 Universe data**.
 
 #### Sheet: Timeliness KPIs
 
-Tables: GRE exceptions. On **6 Universe risks and errors**.
+Tables: GRE exceptions, Exception reports. On **6 Universe risks and errors**.
 
 1. Create a new worksheet and rename its tab **Timeliness KPIs**.
 1. **Columns:** `Measure Names`.
@@ -1199,7 +1203,7 @@ Tables: GRE exceptions. On **6 Universe risks and errors**.
 
 #### Sheet: Decision making error KPIs
 
-Tables: GRE exceptions. On **6 Universe risks and errors**.
+Tables: GRE exceptions, Exception reports. On **6 Universe risks and errors**.
 
 1. Create a new worksheet and rename its tab **Decision making error KPIs**.
 1. **Columns:** `Measure Names`.
@@ -1222,7 +1226,7 @@ Tables: GRE exceptions. On **6 Universe risks and errors**.
 
 #### Sheet: Data validation error KPIs
 
-Tables: GRE exceptions. On **6 Universe risks and errors**.
+Tables: GRE exceptions, Exception reports. On **6 Universe risks and errors**.
 
 1. Create a new worksheet and rename its tab **Data validation error KPIs**.
 1. **Columns:** `Measure Names`.
@@ -1245,7 +1249,7 @@ Tables: GRE exceptions. On **6 Universe risks and errors**.
 
 #### Sheet: Compliance flag KPIs
 
-Tables: GRE exceptions. On **6 Universe risks and errors**.
+Tables: GRE exceptions, Exception reports. On **6 Universe risks and errors**.
 
 1. Create a new worksheet and rename its tab **Compliance flag KPIs**.
 1. **Columns:** `Measure Names`.
@@ -1268,7 +1272,7 @@ Tables: GRE exceptions. On **6 Universe risks and errors**.
 
 #### Sheet: Exceptions by service type
 
-Tables: GRE exceptions, Universe ODAG1. On **6 Universe risks and errors**.
+Tables: Universe ODAG1, GRE exceptions, Exception reports. On **6 Universe risks and errors**.
 
 1. Create a new worksheet and rename its tab **Exceptions by service type**.
 1. **Columns:** `UNIVERSE_ODAG1_DETERMINATION`.
@@ -1286,7 +1290,7 @@ Tables: GRE exceptions, Universe ODAG1. On **6 Universe risks and errors**.
 
 #### Sheet: Severity trends by run type
 
-Tables: GRE exceptions. On **6 Universe risks and errors**.
+Tables: GRE exceptions, Exception reports. On **6 Universe risks and errors**.
 
 1. Create a new worksheet and rename its tab **Severity trends by run type**.
 1. **Columns:** `Trend date (Exceptions)` (right-click the pill: the second **Day**, so it is green and continuous).
@@ -1314,7 +1318,7 @@ Tables: GRE exceptions. On **6 Universe risks and errors**.
 
 #### Sheet: Top failing rules by period
 
-Tables: GRE exceptions. On **6 Universe risks and errors**.
+Tables: GRE exceptions, Exception reports. On **6 Universe risks and errors**.
 
 1. Create a new worksheet and rename its tab **Top failing rules by period**.
 1. **Columns:** `Trend date (Exceptions)` (right-click the pill: **Exact Date**, then **Discrete**).
@@ -1337,7 +1341,7 @@ Tables: GRE exceptions. On **6 Universe risks and errors**.
 
 #### Sheet: Risk and error list
 
-Tables: GRE exceptions, Universe ODAG1. On **6 Universe risks and errors**.
+Tables: Universe ODAG1, Universe reports, GRE exceptions, Exception reports. On **6 Universe risks and errors**.
 
 1. Create a new worksheet and rename its tab **Risk and error list**.
 1. **Rows:** drag, in this order, `Risk order` (if it turns green, right-click it: **Dimension**, then **Discrete**), `Record risk`, `GRE_EXCEPTION_RECORD_KEY`, `Risk category`, `GRE_EXCEPTION_SEVERITY`, `GRE_EXCEPTION_DGR_NBR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `GRE_EXCEPTION_RULE_NM`, `GRE_EXCEPTION_ELEMENT_NAME`, `GRE_EXCEPTION_RPT_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `GRE_EXCEPTION_RPT_END_DT` (right-click the pill: **Exact Date**, then **Discrete**), `UNIVERSE_ODAG1_SERVICE_AREA`, `UNIVERSE_ODAG1_DETERMINATION`, `GRE_EXCEPTION_SRC_KEY_VALUE`, `GRE_EXCEPTION_LOAD_DT` (right-click the pill: **Exact Date**, then **Discrete**).
@@ -1361,7 +1365,7 @@ Tables: GRE exceptions, Universe ODAG1. On **6 Universe risks and errors**.
 
 #### Sheet: ODAG1 record
 
-Tables: GRE exceptions, Universe ODAG1. On **6 Universe risks and errors**.
+Tables: Universe ODAG1, Universe reports, GRE exceptions, Exception reports. On **6 Universe risks and errors**.
 
 1. Create a new worksheet and rename its tab **ODAG1 record**.
 1. **Rows:** drag, in this order, `UNIVERSE_ODAG1_RECORD_KEY`, `UNIVERSE_ODAG1_RUN_TY`, `UNIVERSE_ODAG1_RPT_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `UNIVERSE_ODAG1_RPT_END_DT` (right-click the pill: **Exact Date**, then **Discrete**), `UNIVERSE_ODAG1_AUTHZN_ID`, `UNIVERSE_ODAG1_SRC_DATA_KEY` (if it turns green, right-click it: **Dimension**, then **Discrete**), `UNIVERSE_ODAG1_MBR_FRST_NM`, `UNIVERSE_ODAG1_MBR_LAST_NM`, `UNIVERSE_ODAG1_MBR_ID`, `UNIVERSE_ODAG1_CNTRCT_NUM`, `UNIVERSE_ODAG1_PBP_NUM`, `UNIVERSE_ODAG1_FDR_NM`, `UNIVERSE_ODAG1_AUTHZN_REQ_DT`, `UNIVERSE_ODAG1_AUTHZN_REQ_DT_TM`, `UNIVERSE_ODAG1_AOR_NOTFTN_RCPT_DT`, `UNIVERSE_ODAG1_AOR_NOTFTN_RCPT_DT_TM`, `UNIVERSE_ODAG1_DETRMTN_NOTFTN_DT`, `UNIVERSE_ODAG1_DETRMTN_NOTFTN_DT_TM`, `UNIVERSE_ODAG1_MBR_ORAL_NOTFTN_DT`, `UNIVERSE_ODAG1_MBR_ORAL_NOTFTN_DT_TM`, `UNIVERSE_ODAG1_MBR_WRTN_NOTFTN_DT`, `UNIVERSE_ODAG1_MBR_WRTN_NOTFTN_DT_TM`, `UNIVERSE_ODAG1_PROV_WRTN_NOTFTN_DT`, `UNIVERSE_ODAG1_EFFUATION_DT`, `UNIVERSE_ODAG1_AUTHZN_REQ_DETRMTN_TY`, `UNIVERSE_ODAG1_AUTHZN_REQ_STD_OR_EXPDT_IND`, `UNIVERSE_ODAG1_AUTHZN_REQ_EXPDT_PROCS_STD_IND`, `UNIVERSE_ODAG1_TIMEFRAME_EXT_IND`, `UNIVERSE_ODAG1_PART_B_DRUG_REQ_IND`, `UNIVERSE_ODAG1_REQSTR_TY_CD`, `UNIVERSE_ODAG1_ISS_DESC`, `UNIVERSE_ODAG1_REQ_DENY_FOR_LACK_OF_MED_NECTY_IND`, `UNIVERSE_ODAG1_SVC_CTGRY_CD`, `UNIVERSE_ODAG1_AUTHZN_STAT_RSN_DESC`, `UNIVERSE_ODAG1_AUTHZN_STAT_RSN`, `UNIVERSE_ODAG1_REQ_PROV_TY`, `UNIVERSE_ODAG1_SVC_PROV_TY`, `UNIVERSE_ODAG1_CPT_PROC_CD`, `UNIVERSE_ODAG1_DISCHRG_ICD_DIAG_CD`, `UNIVERSE_ODAG1_AUTHZN_REVW_TY`, `UNIVERSE_ODAG1_AUTHZN_REVSN_NUM` (if it turns green, right-click it: **Dimension**, then **Discrete**), `UNIVERSE_ODAG1_UNVRS_VRSN_CD`, `UNIVERSE_ODAG1_FILE_NM`, `UNIVERSE_ODAG1_ETL_LOAD_DT_TM` (right-click the pill: **Exact Date**, then **Discrete**), `UNIVERSE_ODAG1_ETL_LAST_UPDT_DT_TM` (right-click the pill: **Exact Date**, then **Discrete**).
@@ -1460,7 +1464,7 @@ Add `12_GRE_results.sql` as in 2.2: drop it next to **GRE exceptions** and renam
 
 #### Sheet: GRE results by rule
 
-Tables: GRE exceptions, GRE results. On **6 Universe risks and errors**.
+Tables: GRE exceptions, Exception reports, GRE results. On **6 Universe risks and errors**.
 
 1. Create a new worksheet and rename its tab **GRE results by rule**.
 1. **Columns:** `SUM(GRE_RESULT_FAILED_RECORDS)`.
@@ -1685,6 +1689,8 @@ Tables: Universe sample. On **8 Sample metrics and CPT trends**.
 
 Add `04_Sample.sql` as in 2.2: drop it next to **Universe sample** and rename it **Sample**. Relationship (Universe sample field = Sample field): `UNIVERSE_SAMPLE_BTCH_ID` = `SAMPLE_SMPL_RUN_KEY` and `UNIVERSE_SAMPLE_CASE_KEY` = `SAMPLE_CASE_KEY`. In **Edit Relationship** click **Add more fields** until both pairs are there: without the batch pair a case that is in several batches is counted once for each.
 
+Then add `24_Sample_exceptions.sql` the same way: drop it next to **Sample** and rename it **Sample exceptions**. Relationship (Sample field = Sample exceptions field): `SAMPLE_SMPL_RUN_KEY` = `SAMPLE_CHECKED_RUN_KEY` and `SAMPLE_CASE_KEY` = `SAMPLE_CHECKED_CASE_KEY`. It holds one row per sampled case: how many GRE exceptions it has, by type; 0 when it has none.
+
 #### Calculated field: SAMPLE_RPT_PERIOD
 
 Uses Sample.
@@ -1777,7 +1783,7 @@ IF [Color bars by] = 'Standard or expedited' THEN [SAMPLE_PROCESSING] ELSE [SAMP
 
 #### Calculated field: Case risk
 
-Uses Sample only. The risk level of a sampled case, by the same priority as Record risk (Timeliness and Decision Making Errors are **Critical**, Data Validation Errors **High**, Compliance Flags **Medium** (requirement 2.04, in that priority order)), from the exception counts that `04_Sample.sql` brings with each case. A case whose exceptions fit none of these is Low.
+Uses Sample exceptions only. The risk level of a sampled case, by the same priority as Record risk (Timeliness and Decision Making Errors are **Critical**, Data Validation Errors **High**, Compliance Flags **Medium** (requirement 2.04, in that priority order)), from the exception counts that `04_Sample.sql` brings with each case. A case whose exceptions fit none of these is Low.
 
 ```
 IF [SAMPLE_TIMELINESS_CNT] >= 1 OR [SAMPLE_DECISION_CNT] >= 1 THEN 'Critical' ELSEIF [SAMPLE_VALIDATION_CNT] >= 1 THEN 'High' ELSEIF [SAMPLE_COMPLIANCE_CNT] >= 1 THEN 'Medium' ELSEIF [SAMPLE_EXCEPTION_CNT] >= 1 THEN 'Low' ELSE 'No exceptions' END
@@ -1785,7 +1791,7 @@ IF [SAMPLE_TIMELINESS_CNT] >= 1 OR [SAMPLE_DECISION_CNT] >= 1 THEN 'Critical' EL
 
 #### Calculated field: Exceptions on the case
 
-Uses Sample only. How many GRE exceptions the sampled case has in its batch; 0 when it has none.
+Uses Sample exceptions only. How many GRE exceptions the sampled case has in its batch; 0 when it has none.
 
 ```
 SUM([SAMPLE_EXCEPTION_CNT])
@@ -1873,7 +1879,7 @@ IF [SAMPLE_NEEDS_CLINICAL_AUDITOR] = 'Yes' THEN 'Needs clinical auditor' ELSE 'N
 
 #### Calculated field: Case has exceptions
 
-Uses Sample. Splits the cases for the **Exceptions on the sample** tile.
+Uses Sample exceptions. Splits the cases for the **Exceptions on the sample** tile.
 
 ```
 IF [SAMPLE_EXCEPTION_CNT] >= 1 THEN 'With exceptions' ELSE 'No exceptions' END
@@ -1881,7 +1887,7 @@ IF [SAMPLE_EXCEPTION_CNT] >= 1 THEN 'With exceptions' ELSE 'No exceptions' END
 
 #### Calculated field: Report to list (Sample)
 
-Uses Sample, Universe ODAG1. Before a click the list shows the newest report; after a click it shows the report of the number you clicked.
+Uses Universe ODAG1, Sample and Sample exceptions. Before a click the list shows the newest report; after a click it shows the report of the number you clicked.
 
 ```
 MAX(IFNULL([SAMPLE_RPT_END_DT], #1900-01-01#)) = MAX({ EXCLUDE [SAMPLE_RPT_RUN_TY], [SAMPLE_RPT_START_DT], [SAMPLE_RPT_END_DT], [SAMPLE_SMPL_ORDER_NBR], [Case risk], [SAMPLE_CASE_KEY], [SAMPLE_FUNCTIONAL_AREA], [SAMPLE_DETERMINATION], [SAMPLE_PROCESSING], [SAMPLE_NETWORK], [Clinical auditor or not], [SAMPLE_CPT_LIST], [UNIVERSE_ODAG1_MBR_FRST_NM], [UNIVERSE_ODAG1_MBR_LAST_NM], [UNIVERSE_ODAG1_MBR_ID], [SAMPLE_RSN_TXT], [SAMPLE_SMPL_RUN_KEY], [Record key (Sample)] : MAX(IFNULL([SAMPLE_RPT_END_DT], #1900-01-01#)) }) OR MIN({ EXCLUDE [SAMPLE_RPT_RUN_TY], [SAMPLE_RPT_START_DT], [SAMPLE_RPT_END_DT], [SAMPLE_SMPL_ORDER_NBR], [Case risk], [SAMPLE_CASE_KEY], [SAMPLE_FUNCTIONAL_AREA], [SAMPLE_DETERMINATION], [SAMPLE_PROCESSING], [SAMPLE_NETWORK], [Clinical auditor or not], [SAMPLE_CPT_LIST], [UNIVERSE_ODAG1_MBR_FRST_NM], [UNIVERSE_ODAG1_MBR_LAST_NM], [UNIVERSE_ODAG1_MBR_ID], [SAMPLE_RSN_TXT], [SAMPLE_SMPL_RUN_KEY], [Record key (Sample)] : COUNTD([Trend date (Sample)]) }) = 1
@@ -1889,7 +1895,7 @@ MAX(IFNULL([SAMPLE_RPT_END_DT], #1900-01-01#)) = MAX({ EXCLUDE [SAMPLE_RPT_RUN_T
 
 #### Sheet: All samples
 
-Tables: Sample, Universe ODAG1. On **3 All samples**.
+Tables: Universe ODAG1, Sample, Sample exceptions. On **3 All samples**.
 
 1. Create a new worksheet and rename its tab **All samples**.
 1. **Rows:** drag, in this order, `SAMPLE_RPT_RUN_TY`, `SAMPLE_RPT_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `SAMPLE_RPT_END_DT` (right-click the pill: **Exact Date**, then **Discrete**), `SAMPLE_SMPL_RUN_KEY`, `SAMPLE_SMPL_ORDER_NBR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `SAMPLE_CASE_KEY`, `Case risk`, `SAMPLE_FUNCTIONAL_AREA`, `SAMPLE_DETERMINATION`, `SAMPLE_PROCESSING`, `SAMPLE_NETWORK`, `SAMPLE_AUDITOR_TYPE`, `SAMPLE_CPT_LIST`, `SAMPLE_CASE_SELECTION_STAT`, `SAMPLE_RSN_TXT`, `SAMPLE_SMPL_STRATUM_PATH`, `UNIVERSE_ODAG1_MBR_FRST_NM`, `UNIVERSE_ODAG1_MBR_LAST_NM`, `UNIVERSE_ODAG1_MBR_ID`, `UNIVERSE_ODAG1_CNTRCT_NUM`, `UNIVERSE_ODAG1_PBP_NUM`, `UNIVERSE_ODAG1_FDR_NM`, `UNIVERSE_ODAG1_AUTHZN_REQ_DT`, `UNIVERSE_ODAG1_AUTHZN_REQ_DT_TM`, `UNIVERSE_ODAG1_AOR_NOTFTN_RCPT_DT`, `UNIVERSE_ODAG1_AOR_NOTFTN_RCPT_DT_TM`, `UNIVERSE_ODAG1_DETRMTN_NOTFTN_DT`, `UNIVERSE_ODAG1_DETRMTN_NOTFTN_DT_TM`, `UNIVERSE_ODAG1_MBR_ORAL_NOTFTN_DT`, `UNIVERSE_ODAG1_MBR_ORAL_NOTFTN_DT_TM`, `UNIVERSE_ODAG1_MBR_WRTN_NOTFTN_DT`, `UNIVERSE_ODAG1_MBR_WRTN_NOTFTN_DT_TM`, `UNIVERSE_ODAG1_PROV_WRTN_NOTFTN_DT`, `UNIVERSE_ODAG1_EFFUATION_DT`, `UNIVERSE_ODAG1_AUTHZN_REQ_EXPDT_PROCS_STD_IND`, `UNIVERSE_ODAG1_TIMEFRAME_EXT_IND`, `UNIVERSE_ODAG1_PART_B_DRUG_REQ_IND`, `UNIVERSE_ODAG1_REQSTR_TY_CD`, `UNIVERSE_ODAG1_ISS_DESC`, `UNIVERSE_ODAG1_REQ_DENY_FOR_LACK_OF_MED_NECTY_IND`, `UNIVERSE_ODAG1_SVC_CTGRY_CD`, `UNIVERSE_ODAG1_AUTHZN_STAT_RSN_DESC`, `UNIVERSE_ODAG1_AUTHZN_STAT_RSN`, `UNIVERSE_ODAG1_REQ_PROV_TY`, `UNIVERSE_ODAG1_DISCHRG_ICD_DIAG_CD`, `UNIVERSE_ODAG1_AUTHZN_REVW_TY`, `UNIVERSE_ODAG1_UNVRS_VRSN_CD`, `UNIVERSE_ODAG1_FILE_NM`, `UNIVERSE_ODAG1_ETL_LOAD_DT_TM` (right-click the pill: **Exact Date**, then **Discrete**), `UNIVERSE_ODAG1_ETL_LAST_UPDT_DT_TM` (right-click the pill: **Exact Date**, then **Discrete**).
@@ -1910,7 +1916,7 @@ Tables: Sample, Universe ODAG1. On **3 All samples**.
 
 #### Sheet: Exceptions on sampled cases
 
-Tables: GRE exceptions, Sample, Universe ODAG1. On **3 All samples**.
+Tables: Universe ODAG1, GRE exceptions, Sample. On **3 All samples**.
 
 1. Create a new worksheet and rename its tab **Exceptions on sampled cases**.
 1. **Rows:** drag, in this order, `SAMPLE_SMPL_ORDER_NBR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `SAMPLE_CASE_KEY`, `SAMPLE_FUNCTIONAL_AREA`, `SAMPLE_DETERMINATION`, `Record risk`, `GRE_EXCEPTION_SEVERITY`, `GRE_EXCEPTION_RULE_NM`, `GRE_EXCEPTION_ELEMENT_NAME`.
@@ -2044,7 +2050,7 @@ Tables: Sample. On **4 Overview**, **7 Weekly sample**.
 
 #### Sheet: Sample exception KPIs
 
-Tables: Sample. On **4 Overview**, **7 Weekly sample**.
+Tables: Sample, Sample exceptions. On **4 Overview**, **7 Weekly sample**.
 
 1. Create a new worksheet and rename its tab **Sample exception KPIs**.
 1. **Rows:** `Case has exceptions`.
@@ -2086,7 +2092,7 @@ Tables: Sample. On **4 Overview**.
 
 #### Sheet: Overview samples
 
-Tables: Sample, Universe ODAG1. On **4 Overview**.
+Tables: Universe ODAG1, Sample, Sample exceptions. On **4 Overview**.
 
 1. Create a new worksheet and rename its tab **Overview samples**.
 1. **Rows:** drag, in this order, `SAMPLE_RPT_RUN_TY`, `SAMPLE_RPT_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `SAMPLE_RPT_END_DT` (right-click the pill: **Exact Date**, then **Discrete**), `SAMPLE_SMPL_ORDER_NBR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `Case risk`, `SAMPLE_CASE_KEY`, `SAMPLE_FUNCTIONAL_AREA`, `SAMPLE_DETERMINATION`, `SAMPLE_PROCESSING`, `SAMPLE_NETWORK`, `Clinical auditor or not`, `SAMPLE_CPT_LIST`, `UNIVERSE_ODAG1_MBR_FRST_NM`, `UNIVERSE_ODAG1_MBR_LAST_NM`, `UNIVERSE_ODAG1_MBR_ID`, `SAMPLE_RSN_TXT`.
@@ -2126,7 +2132,7 @@ Tables: Sample. On **7 Weekly sample**.
 
 #### Sheet: Case list
 
-Tables: Sample, Universe ODAG1. On **7 Weekly sample**.
+Tables: Universe ODAG1, Sample, Sample exceptions. On **7 Weekly sample**.
 
 1. Create a new worksheet and rename its tab **Case list**.
 1. **Rows:** drag, in this order, `SAMPLE_SMPL_ORDER_NBR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `Case risk`, `SAMPLE_CASE_KEY`, `SAMPLE_FUNCTIONAL_AREA`, `SAMPLE_DETERMINATION`, `SAMPLE_PROCESSING`, `SAMPLE_NETWORK`, `SAMPLE_AUDITOR_TYPE`, `SAMPLE_CPT_LIST`, `SAMPLE_SMPL_STRATUM_PATH`, `SAMPLE_RSN_TXT`.
@@ -2149,7 +2155,7 @@ Tables: Sample, Universe ODAG1. On **7 Weekly sample**.
 
 #### Sheet: Exceptions of a case
 
-Tables: GRE exceptions, Sample, Universe ODAG1. On **7 Weekly sample**.
+Tables: Universe ODAG1, GRE exceptions, Sample. On **7 Weekly sample**.
 
 1. Create a new worksheet and rename its tab **Exceptions of a case**.
 1. **Rows:** drag, in this order, `SAMPLE_SMPL_ORDER_NBR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `SAMPLE_CASE_KEY`, `SAMPLE_FUNCTIONAL_AREA`, `SAMPLE_DETERMINATION`, `Record risk`, `GRE_EXCEPTION_SEVERITY`, `GRE_EXCEPTION_RULE_NM`, `GRE_EXCEPTION_ELEMENT_NAME`.
@@ -2251,6 +2257,30 @@ Size **1600 x 4058**. Header text: **Utilization Management Care Management** *(
 ### Step 8: Universe sample issues
 
 Add `06_Universe_risks_and_errors.sql` as in 2.2: drop it next to **Universe sample** and rename it **Universe sample issues**. Relationship (Universe sample field = Universe sample issues field): `UNIVERSE_SAMPLE_BTCH_ID` = `UNIVERSE_SAMPLE_ISSUE_BTCH_ID` and `UNIVERSE_SAMPLE_CASE_KEY` = `UNIVERSE_SAMPLE_ISSUE_CASE_KEY`. In **Edit Relationship** click **Add more fields** until both pairs are there: without the batch pair a case that is in several batches is counted once for each.
+
+#### Calculated field: UNIVERSE_SAMPLE_ISSUE_TXT
+
+Uses Universe sample issues. What is wrong with the record, from the number of the check.
+
+```
+CASE [UNIVERSE_SAMPLE_ISSUE_CHECK_NBR] WHEN 1 THEN 'Determination missing or not a known value' WHEN 2 THEN 'Issue description maps to no functional area' WHEN 3 THEN 'No procedure code' WHEN 4 THEN 'Servicing provider type is not PAR or Non par' WHEN 5 THEN 'Standard / expedited indicator is not S or E' WHEN 6 THEN 'Request date missing or not a date' WHEN 7 THEN 'Determination date missing or not a date' WHEN 8 THEN 'Determination date before the request date' WHEN 9 THEN 'Denial without the medical necessity indicator' WHEN 10 THEN 'Denial without a member written notification date' END
+```
+
+#### Calculated field: UNIVERSE_SAMPLE_ISSUE_SEVERITY_TXT
+
+Uses Universe sample issues. Warning or Error, from the number of the check.
+
+```
+IF [UNIVERSE_SAMPLE_ISSUE_CHECK_NBR] = 2 OR [UNIVERSE_SAMPLE_ISSUE_CHECK_NBR] = 4 OR [UNIVERSE_SAMPLE_ISSUE_CHECK_NBR] = 9 OR [UNIVERSE_SAMPLE_ISSUE_CHECK_NBR] = 10 THEN 'Warning' ELSE 'Error' END
+```
+
+#### Calculated field: UNIVERSE_SAMPLE_ISSUE_COLUMN_NM
+
+Uses Universe sample issues. The ODAG1 column the check reads.
+
+```
+CASE [UNIVERSE_SAMPLE_ISSUE_CHECK_NBR] WHEN 1 THEN 'AUTHZN_REQ_DETRMTN_TY' WHEN 2 THEN 'ISS_DESC' WHEN 3 THEN 'CPT_PROC_CD' WHEN 4 THEN 'SVC_PROV_TY' WHEN 5 THEN 'AUTHZN_REQ_STD_OR_EXPDT_IND' WHEN 6 THEN 'AUTHZN_REQ_DT' WHEN 7 THEN 'DETRMTN_NOTFTN_DT' WHEN 8 THEN 'DETRMTN_NOTFTN_DT' WHEN 9 THEN 'REQ_DENY_FOR_LACK_OF_MED_NECTY_IND' WHEN 10 THEN 'MBR_WRTN_NOTFTN_DT' END
+```
 
 #### Calculated field: Record key (Issues)
 
@@ -2948,13 +2978,16 @@ Tables: all 15 of ODAG1 Sampling. It shows at a glance which table has no rows.
 | Table | Field to count | Alias |
 |---|---|---|
 | Universe ODAG1 | `UNIVERSE_ODAG1_RECORD_KEY` | ODAG1 rows |
+| Universe reports | `UNIVERSE_ODAG1_REPORT_BTCH_ID` | ODAG1 report rows |
 | GRE exceptions | `GRE_EXCEPTION_RUN_KEY` | GRE exception rows |
+| Exception reports | `GRE_EXCEPTION_REPORT_RUN_KEY` | GRE exception report rows |
 | GRE results | `GRE_RESULT_RUN_KEY` | GRE result rows |
 | GRE rule audit | `GRE_RUN_KEY` | GRE run rows |
 | GRE rules | `GRE_RULE_ID` | GRE rule rows |
 | Universe sample | `UNIVERSE_SAMPLE_BTCH_ID` | Universe sample rows |
 | Universe sample | `UNIVERSE_SAMPLE_CPT_FIRST` | Universe sample rows with a CPT code |
 | Sample | `SAMPLE_SMPL_RUN_KEY` | Sample rows |
+| Sample exceptions | `SAMPLE_CHECKED_RUN_KEY` | Sample exception rows |
 | Selection | `SAMPLE_SELECTION_RUN_KEY` | Selection rows |
 | Universe sample issues | `UNIVERSE_SAMPLE_ISSUE_BTCH_ID` | Universe check rows |
 | Sampling runs | `SAMPLING_RUN_KEY` | Sampling run rows |
@@ -2998,21 +3031,19 @@ Size **1600 x 3538**. Header text: **Utilization Management Care Management** *(
 
 ### Step 16: Run type comparison
 
-This goes in **its own data source**, because one row compares two reports. **Data > New Data Source > Teradata**, sign in as in 2.1, add these 4 tables (paste the file into **New Custom SQL**, **OK**, rename the table, set its relationship) and rename the data source **ODAG1 Run type comparison** (top left). Make it an extract the same way as in step 1. Pick it at the top of the Data pane before you create the fields and sheets of this step.
+This goes in **its own data source**, because one row compares two reports. **Data > New Data Source > Teradata**, sign in as in 2.1, add these 3 tables (paste the file into **New Custom SQL**, **OK**, rename the table, set its relationship) and rename the data source **ODAG1 Run type comparison** (top left). Make it an extract the same way as in step 1. Pick it at the top of the Data pane before you create the fields and sheets of this step.
 
 | Step | File | Rename to | Drag onto | Relationship (left = right) |
 |---|---|---|---|---|
 | 1 | `18_Compared_records.sql` | Compared records | the empty canvas | none, first table |
 | 2 | `20_Compared_exceptions.sql` | Compared exceptions | Compared records | `RUN_TYPE_COMPARE_PAIR` = `RUN_TYPE_COMPARE_EXC_PAIR` and `RUN_TYPE_COMPARE_LATER_BTCH_ID` = `RUN_TYPE_COMPARE_EXC_LATER_BTCH_ID` and `RUN_TYPE_COMPARE_RECORD_KEY` = `RUN_TYPE_COMPARE_EXC_RECORD_KEY` |
 | 3 | `21_Compared_rules.sql` | Compared rules | Compared exceptions | `RUN_TYPE_COMPARE_RULE_ID` = `RUN_TYPE_COMPARE_RULE_KEY` |
-| 4 | `22_Rules_run.sql` | Rules run | Compared exceptions | `RUN_TYPE_COMPARE_EXC_LATER_BTCH_ID` = `RUN_TYPE_COMPARE_RUN_BTCH_ID` and `RUN_TYPE_COMPARE_RULE_ID` = `RUN_TYPE_COMPARE_RUN_RULE_ID` |
 
-The four tables are linked by relationships (logical joins), and Tableau works out the outcomes:
+The three tables are linked by relationships (logical joins), and Tableau works out the outcomes:
 
 - **Compared records**: one row per record in each pair of reports, with its earlier and later determination.
-- **Compared exceptions**: one row per record and rule it failed, with whether it failed in the earlier report, the later report or both.
+- **Compared exceptions**: one row per record and rule it failed, with whether it failed in the earlier report, the later report or both, and whether the rule ran on the later report, so an exception is called fixed only when its rule ran again.
 - **Compared rules**: the DGR number and severity of each rule.
-- **Rules run**: which rules ran on which report, so an exception is called fixed only when its rule ran again.
 
 The **ODAG1 Run type comparison** data source compares each weekly or monthly report with the earlier reports of the same dates (daily to weekly, daily to monthly, weekly to monthly), record by record and rule by rule, over the last 13 months:
 
@@ -3050,10 +3081,10 @@ IF [RUN_TYPE_COMPARE_EARLIER_RECORD_CNT] = 1 AND [RUN_TYPE_COMPARE_LATER_RECORD_
 
 #### Calculated field: RUN_TYPE_COMPARE_EXCEPTION_OUTCOME
 
-Uses Compared records, Compared exceptions and Rules run. What happened to the exception in the later report.
+Uses Compared records and Compared exceptions. What happened to the exception in the later report.
 
 ```
-IF [RUN_TYPE_COMPARE_ROW_KIND] = 'Record' THEN NULL ELSEIF [RUN_TYPE_COMPARE_EXC_EARLIER_IND] = 1 AND [RUN_TYPE_COMPARE_EXC_LATER_IND] = 1 THEN 'Still open' ELSEIF [RUN_TYPE_COMPARE_EXC_LATER_IND] = 1 THEN 'New in later report' ELSEIF [RUN_TYPE_COMPARE_LATER_RECORD_CNT] = 0 THEN 'Not in later report' ELSEIF ISNULL([RUN_TYPE_COMPARE_RULE_RUN_IND]) THEN 'Rule not run' ELSE 'Fixed' END
+IF [RUN_TYPE_COMPARE_ROW_KIND] = 'Record' THEN NULL ELSEIF [RUN_TYPE_COMPARE_EXC_EARLIER_IND] = 1 AND [RUN_TYPE_COMPARE_EXC_LATER_IND] = 1 THEN 'Still open' ELSEIF [RUN_TYPE_COMPARE_EXC_LATER_IND] = 1 THEN 'New in later report' ELSEIF [RUN_TYPE_COMPARE_LATER_RECORD_CNT] = 0 THEN 'Not in later report' ELSEIF [RUN_TYPE_COMPARE_RULE_RUN_IND] = 0 THEN 'Rule not run' ELSE 'Fixed' END
 ```
 
 #### Calculated field: RUN_TYPE_COMPARE_RISK_CATEGORY
@@ -3138,7 +3169,7 @@ SUM([RUN_TYPE_COMPARE_LATER_EXCEPTION_CNT]) * 100 / SUM([RUN_TYPE_COMPARE_LATER_
 
 #### Calculated field: Fixed %
 
-Uses Compared records, Compared exceptions and Rules run. Fixed exceptions out of all exceptions of the earlier reports. Number format **Percentage**, 1 decimal.
+Uses Compared records and Compared exceptions. Fixed exceptions out of all exceptions of the earlier reports. Number format **Percentage**, 1 decimal.
 
 ```
 SUM(IF [RUN_TYPE_COMPARE_EXCEPTION_OUTCOME] = 'Fixed' THEN [RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT] ELSE 0 END) / SUM([RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT])
@@ -3170,7 +3201,7 @@ INDEX() <= 1000
 
 #### Calculated field: Report to list
 
-Uses Compared records, Compared exceptions, Compared rules and Rules run. Before a click the list shows the newest later report; after a click it shows the report of the number you clicked.
+Uses Compared records, Compared exceptions and Compared rules. Before a click the list shows the newest later report; after a click it shows the report of the number you clicked.
 
 ```
 MIN([RUN_TYPE_COMPARE_END_DT]) = MIN({ EXCLUDE [RUN_TYPE_COMPARE_ROW_KIND], [RUN_TYPE_COMPARE_START_DT], [RUN_TYPE_COMPARE_END_DT], [RUN_TYPE_COMPARE_AUTHZN_ID], [RUN_TYPE_COMPARE_REVSN_NUM], [RUN_TYPE_COMPARE_SERVICE_AREA], [RUN_TYPE_COMPARE_EARLIER_DETERMINATION], [RUN_TYPE_COMPARE_LATER_DETERMINATION], [RUN_TYPE_COMPARE_RECORD_OUTCOME], [RUN_TYPE_COMPARE_EXCEPTION_OUTCOME], [RUN_TYPE_COMPARE_RISK_LEVEL], [RUN_TYPE_COMPARE_RISK_CATEGORY], [RUN_TYPE_COMPARE_DGR_NBR], [RUN_TYPE_COMPARE_RULE_NM], [RUN_TYPE_COMPARE_ELEMENT_NAME], [RUN_TYPE_COMPARE_PAIR], [RUN_TYPE_COMPARE_LATER_BTCH_ID], [RUN_TYPE_COMPARE_RECORD_KEY], [RUN_TYPE_COMPARE_RULE_ID] : MAX([RUN_TYPE_COMPARE_END_DT]) })
@@ -3370,7 +3401,7 @@ Uses Compared records. Monthly count minus the weekly count of the same dates. N
 
 #### Sheet: Comparison KPIs
 
-Tables: Compared records, Compared exceptions, Rules run. On **10 Daily vs weekly vs monthly**.
+Tables: Compared records, Compared exceptions. On **10 Daily vs weekly vs monthly**.
 
 1. Create a new worksheet and rename its tab **Comparison KPIs**.
 1. **Columns:** `Measure Names`.
@@ -3388,7 +3419,7 @@ Tables: Compared records, Compared exceptions, Rules run. On **10 Daily vs weekl
 
 #### Sheet: Exceptions by outcome
 
-Tables: Compared records, Compared exceptions, Rules run. On **10 Daily vs weekly vs monthly**.
+Tables: Compared records, Compared exceptions. On **10 Daily vs weekly vs monthly**.
 
 1. Create a new worksheet and rename its tab **Exceptions by outcome**.
 1. **Columns:** `Exceptions`.
@@ -3458,7 +3489,7 @@ Tables: Compared records, Compared exceptions. On **10 Daily vs weekly vs monthl
 
 #### Sheet: Fixed exceptions trend
 
-Tables: Compared records, Compared exceptions, Rules run. On **10 Daily vs weekly vs monthly**.
+Tables: Compared records, Compared exceptions. On **10 Daily vs weekly vs monthly**.
 
 1. Create a new worksheet and rename its tab **Fixed exceptions trend**.
 1. **Columns:** `RUN_TYPE_COMPARE_START_DT` (right-click the pill: the second **Day**, so it is green and continuous).
@@ -3472,7 +3503,7 @@ Tables: Compared records, Compared exceptions, Rules run. On **10 Daily vs weekl
 
 #### Sheet: Rules by outcome
 
-Tables: Compared records, Compared exceptions, Compared rules, Rules run. On **10 Daily vs weekly vs monthly**.
+Tables: Compared records, Compared exceptions, Compared rules. On **10 Daily vs weekly vs monthly**.
 
 1. Create a new worksheet and rename its tab **Rules by outcome**.
 1. **Columns:** `RUN_TYPE_COMPARE_EXCEPTION_OUTCOME`.
@@ -3494,7 +3525,7 @@ Tables: Compared records, Compared exceptions, Compared rules, Rules run. On **1
 
 #### Sheet: Areas by outcome
 
-Tables: Compared records, Compared exceptions, Rules run. On **10 Daily vs weekly vs monthly**.
+Tables: Compared records, Compared exceptions. On **10 Daily vs weekly vs monthly**.
 
 1. Create a new worksheet and rename its tab **Areas by outcome**.
 1. **Columns:** `RUN_TYPE_COMPARE_EXCEPTION_OUTCOME`.
@@ -3528,7 +3559,7 @@ Tables: Compared records. On **10 Daily vs weekly vs monthly**.
 
 #### Sheet: Compared records
 
-Tables: Compared records, Compared exceptions, Compared rules, Rules run. On **10 Daily vs weekly vs monthly**.
+Tables: Compared records, Compared exceptions, Compared rules. On **10 Daily vs weekly vs monthly**.
 
 1. Create a new worksheet and rename its tab **Compared records**.
 1. **Rows:** drag, in this order, `RUN_TYPE_COMPARE_ROW_KIND`, `RUN_TYPE_COMPARE_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_END_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_AUTHZN_ID`, `RUN_TYPE_COMPARE_REVSN_NUM`, `RUN_TYPE_COMPARE_SERVICE_AREA`, `RUN_TYPE_COMPARE_EARLIER_DETERMINATION`, `RUN_TYPE_COMPARE_LATER_DETERMINATION`, `RUN_TYPE_COMPARE_RECORD_OUTCOME`, `RUN_TYPE_COMPARE_EXCEPTION_OUTCOME`, `RUN_TYPE_COMPARE_RISK_LEVEL`, `RUN_TYPE_COMPARE_RISK_CATEGORY`, `RUN_TYPE_COMPARE_DGR_NBR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `RUN_TYPE_COMPARE_RULE_NM`, `RUN_TYPE_COMPARE_ELEMENT_NAME`.
@@ -3674,7 +3705,7 @@ Tables: Compared records. On **11 Counts by report period**.
 
 #### Sheet: Period record list
 
-Tables: Compared records, Compared exceptions, Compared rules, Rules run. On **11 Counts by report period**.
+Tables: Compared records, Compared exceptions, Compared rules. On **11 Counts by report period**.
 
 1. Create a new worksheet and rename its tab **Period record list**.
 1. **Rows:** drag, in this order, `RUN_TYPE_COMPARE_PAIR`, `RUN_TYPE_COMPARE_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_END_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_AUTHZN_ID`, `RUN_TYPE_COMPARE_REVSN_NUM`, `RUN_TYPE_COMPARE_SERVICE_AREA`, `RUN_TYPE_COMPARE_EARLIER_DETERMINATION`, `RUN_TYPE_COMPARE_LATER_DETERMINATION`, `RUN_TYPE_COMPARE_RECORD_OUTCOME`.
@@ -3690,7 +3721,7 @@ Tables: Compared records, Compared exceptions, Compared rules, Rules run. On **1
 
 #### Sheet: Period exception list
 
-Tables: Compared records, Compared exceptions, Compared rules, Rules run. On **11 Counts by report period**.
+Tables: Compared records, Compared exceptions, Compared rules. On **11 Counts by report period**.
 
 1. Create a new worksheet and rename its tab **Period exception list**.
 1. **Rows:** drag, in this order, `RUN_TYPE_COMPARE_PAIR`, `RUN_TYPE_COMPARE_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_END_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_AUTHZN_ID`, `RUN_TYPE_COMPARE_REVSN_NUM`, `RUN_TYPE_COMPARE_SERVICE_AREA`, `RUN_TYPE_COMPARE_EXCEPTION_OUTCOME`, `RUN_TYPE_COMPARE_RISK_LEVEL`, `RUN_TYPE_COMPARE_DGR_NBR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `RUN_TYPE_COMPARE_RULE_NM`, `RUN_TYPE_COMPARE_ELEMENT_NAME`.
@@ -3811,7 +3842,7 @@ Publish the data source so Tableau Server refreshes it:
 
 Why this does not run out of spool:
 
-- Every query of **ODAG1 Sampling** reads one big table, with no join between two big tables (only small lookups such as RequestControl and the GRE rules, the record count of each batch for the exception rate, and a list of 10 checks in `06_Universe_risks_and_errors.sql`). Which report is newest, how many batches share a date and how many exceptions a record has are worked out in Teradata, so Tableau does not work them out on every click. `18_Compared_records.sql` and `20_Compared_exceptions.sql` match each report with the later report of the same dates; the outcomes are worked out in Tableau. The joins that used to run in Teradata (Universe to SampleSelection, Universe to the issue list) are now relationships, and Tableau does them inside the extract.
+- Every query of **ODAG1 Sampling** reads one big table, with no join between two big tables (only small lookups such as RequestControl and the GRE rules, and a list of 10 checks in `06_Universe_risks_and_errors.sql`). Report dates, the newest report and the exceptions of a sampled case come from small tables of their own (`22_Universe_reports.sql`, `23_Exception_reports.sql`, `24_Sample_exceptions.sql`). Which report is newest, how many batches share a date and how many exceptions a record has are worked out in Teradata, so Tableau does not work them out on every click. `18_Compared_records.sql` and `20_Compared_exceptions.sql` match each report with the later report of the same dates; the outcomes are worked out in Tableau. The joins that used to run in Teradata (Universe to SampleSelection, Universe to the issue list) are now relationships, and Tableau does them inside the extract.
 - Labels, report periods and day counts that need one row only are calculated fields in Tableau, so the queries send plain columns.
 - `06_Universe_risks_and_errors.sql`, `18_Compared_records.sql` and `20_Compared_exceptions.sql` take a short number list from `SYS_CALENDAR.CALENDAR`. The Teradata account needs to read it.
 - **Logical tables** makes Tableau pull each table with its own query, so no query joins the tables.
@@ -4149,6 +4180,12 @@ Do this last, when every sheet works. The ready workbook already has it.
 | UNIVERSE_SAMPLE_ISSUE_CASE_KEY | Check case key |
 | UNIVERSE_SAMPLE_ISSUE_FUNCTIONAL_AREA | Check functional area |
 | UNIVERSE_SAMPLE_ISSUE_DETERMINATION | Check determination |
+| UNIVERSE_ODAG1_REPORT_BTCH_ID | Report batch ID (ODAG1) |
+| UNIVERSE_ODAG1_REPORT_RUN_TY | Report run type (ODAG1) |
+| GRE_EXCEPTION_REPORT_RUN_KEY | Report batch ID (Exceptions) |
+| SAMPLE_CHECKED_RUN_KEY | Checked batch ID (Sample) |
+| SAMPLE_CHECKED_CASE_KEY | Checked case key (Sample) |
+| UNIVERSE_SAMPLE_ISSUE_CHECK_NBR | Data check number |
 | UNIVERSE_SAMPLE_ISSUE_TXT | Check |
 | UNIVERSE_SAMPLE_ISSUE_SEVERITY_TXT | Check result |
 | UNIVERSE_SAMPLE_ISSUE_COLUMN_NM | Column checked |
@@ -4241,6 +4278,4 @@ Do this last, when every sheet works. The ready workbook already has it.
 | RUN_TYPE_COMPARE_EXC_INSIDE_IND | Exception inside the period |
 | RUN_TYPE_COMPARE_RULE_KEY | Compared rule ID |
 | RUN_TYPE_COMPARE_SEVERITY | Rule severity text |
-| RUN_TYPE_COMPARE_RUN_BTCH_ID | Batch the rule ran on |
-| RUN_TYPE_COMPARE_RUN_RULE_ID | Rule that ran |
 | RUN_TYPE_COMPARE_RULE_RUN_IND | Rule ran |

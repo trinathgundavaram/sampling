@@ -10,7 +10,8 @@ TABLE_NAMES = {"01": "Universe sample", "02": "Sampling runs", "03": "Sampling r
                "08": "Sampling refinement", "09": "Request batches",
                "11": "GRE rules", "12": "GRE results", "13": "GRE exceptions",
                "14": "GRE rule audit", "16": "Universe ODAG1", "17": "Selection", "18": "Compared records", "19": "Figure cases",
-               "20": "Compared exceptions", "21": "Compared rules", "22": "Rules run"}
+               "20": "Compared exceptions", "21": "Compared rules", "22": "Universe reports",
+               "23": "Exception reports", "24": "Sample exceptions"}
 
 
 def _flat(text):
@@ -34,7 +35,7 @@ def _compare_calcs():
 
 
 def _compare_sql():
-    return " ".join(_sql(next(SQL.glob(f"{n}_*.sql")).name) for n in ("18", "20", "21", "22"))
+    return " ".join(_sql(next(SQL.glob(f"{n}_*.sql")).name) for n in ("18", "20", "21"))
 
 
 def _field(name):
@@ -64,9 +65,9 @@ def test_every_copy_of_a_table_sql_is_the_same():
 def test_each_table_file_is_a_named_table_in_the_workbook():
     tables, _ = _tables()
     files = sorted(SQL.glob("*.sql"))
-    assert len(files) == 20 and len(tables) == 16
+    assert len(files) == 22 and len(tables) == 19
     copies = [(e.get("name"), e.text) for e in _compare().iter() if e.tag.endswith("relation") and e.get("type") == "text"]
-    assert len(copies) == 12 and len(set(copies)) == 4
+    assert len(copies) == 9 and len(set(copies)) == 3
     tables.update(copies)
     for f in files:
         assert f.read_text().strip() == tables[TABLE_NAMES[f.name[:2]]].strip(), f.name
@@ -109,7 +110,7 @@ def test_gre_runs_and_revalidations_show_one_run_type():
         chosen = next(f for f in sheets[sheet].iter("filter") if f.get("column") == pill)
         assert [g.get("member") for g in chosen.iter("groupfilter")] == [picked and f'"{picked}"'], sheet
         assert (sheet, pill) in cards[dash], sheet
-    for name in ("12_GRE_results.sql", "13_GRE_exceptions.sql", "14_GRE_rule_audit.sql"):
+    for name in ("12_GRE_results.sql", "23_Exception_reports.sql", "14_GRE_rule_audit.sql"):
         assert "COALESCE(report_period.Rc_Run_Ty, 'No run type')" in _sql(name), name
         assert "PARTITION BY batch_run_type.Rc_Btch_ID ORDER BY CASE batch_run_type.Rc_Run_Ty WHEN 'DLY' THEN 1 WHEN 'WKLY' THEN 2 WHEN 'MNTH' THEN 3 ELSE 4 END" in _sql(name), name
 
@@ -160,7 +161,7 @@ def test_the_workbook_has_every_sheet_dashboard_parameter_and_calculation():
     calcs = [c for c in ds.findall("column") if c.find("calculation") is not None]
     sheets = [w.get("name") for w in root.find("worksheets")]
     assert len(params.findall("column")) == 8
-    assert len(calcs) == 131
+    assert len(calcs) == 134
     assert len(sheets) == 86
     assert [d.get("name") for d in root.find("dashboards")] == [
         "1 All records", "2 All exceptions", "3 All samples", "4 Overview", "5 Universe data",
@@ -230,9 +231,9 @@ def test_risks_reads_the_universe_once_and_makes_all_ten_checks():
 
 def test_gre_files_have_unique_columns():
     names = []
-    for f in sorted(SQL.glob("*_GRE_*.sql")):
+    for f in sorted(SQL.glob("*_GRE_*.sql")) + [SQL / "23_Exception_reports.sql"]:
         names += re.findall(r" AS (GRE_\w+)\b", f.read_text().split("\nFROM ")[0])
-    assert len(names) == 56
+    assert len(names) == 57
     assert len(names) == len(set(n.upper() for n in names))
 
 
@@ -241,17 +242,17 @@ def test_odag1_data_file_has_the_record_key():
     assert " AS UNIVERSE_ODAG1_RECORD_KEY" in text and "HSLABBOSS.SDO_GOVT_RGLTRY_CLNCL_AUD_UM_AUTHZN_ODAG1 o" in text
 
 
-def test_odag1_data_file_takes_report_dates_from_request_control():
-    text = _sql("16_ODAG1_data.sql")
+def test_report_dates_come_from_request_control_in_a_table_of_their_own():
+    text = _sql("22_Universe_reports.sql")
     assert "LEFT JOIN (" in text and "FROM HSLABBOSS.GOVT_RGLTRY_RequestControl" in text
-    assert "report_period.Rc_Btch_ID = TRIM(odag1.BTCH_ID) AND report_period.Rc_Run_Ty = odag1.Clean_Run_Ty" in text
+    assert "request_period.Period_Btch_ID = batch_list.Rc_Btch_ID AND request_period.Period_Run_Ty = batch_list.Rc_Run_Ty" in text
     for a in ("UNIVERSE_ODAG1_RPT_START_DT", "UNIVERSE_ODAG1_RPT_END_DT", "UNIVERSE_ODAG1_RPT_VERSION", "UNIVERSE_ODAG1_REQ_DT"):
         assert f" AS {a}" in text, a
 
 
 def test_gre_files_read_hsabc_v():
     allowed = {"11": set(), "12": {"GOVT_RGLTRY_RequestControl"}, "14": {"GOVT_RGLTRY_RequestControl"},
-               "13": {"GOVT_RGLTRY_RequestControl", "SDO_GOVT_RGLTRY_CLNCL_AUD_UM_AUTHZN_ODAG1"}}
+               "13": {"GOVT_RGLTRY_RequestControl"}}
     for f in sorted(SQL.glob("*_GRE_*.sql")):
         text = f.read_text()
         assert set(re.findall(r"\b(HS\w+)\.", text)) <= {"HSABC_V", "HSLABBOSS"}, f.name
@@ -457,7 +458,8 @@ def test_every_column_is_named_after_its_table():
               "08": "SAMPLING_REFINEMENT_", "09": "REQUEST_BATCH_", "11": "GRE_RULE_",
               "12": "GRE_RESULT_", "13": "GRE_EXCEPTION_", "14": "GRE_RUN_",
               "16": "UNIVERSE_ODAG1_", "17": "SAMPLE_SELECTION_", "18": "RUN_TYPE_COMPARE_", "19": "FIGURE_CASE_",
-              "20": "RUN_TYPE_COMPARE_", "21": "RUN_TYPE_COMPARE_", "22": "RUN_TYPE_COMPARE_"}
+              "20": "RUN_TYPE_COMPARE_", "21": "RUN_TYPE_COMPARE_", "22": "UNIVERSE_ODAG1_",
+              "23": "GRE_EXCEPTION_", "24": "SAMPLE_"}
     root = _root()
     for d in root.iter("datasource"):
         conn = d.find("connection")
@@ -484,7 +486,7 @@ def test_gre_sheets_filter_by_the_exceptions_batch_run_type_and_report_period():
     for col in ("batch_schedule", "exception_flag"):
         assert col not in gre, col
     root = _root()
-    assert "report_period ON report_period.Rc_Btch_ID = exception_row.Run_Key" in gre and " AS GRE_EXCEPTION_RPT_START_DT" in gre
+    assert " AS GRE_EXCEPTION_RPT_START_DT" in _sql("23_Exception_reports.sql")
     want = {"Risk KPIs": "Calculation_043", "Timeliness KPIs": "Calculation_043", "Exceptions by service type": "Calculation_043",
             "Risk trends": "Calculation_040"}
     joined = {"Risk KPIs", "Exceptions by service type"}
@@ -1075,9 +1077,9 @@ def test_every_chart_axis_has_a_title():
 def test_the_exception_rate_counts_every_record_of_the_batch():
     f = _calcs()["Exception rate"]
     assert f == "COUNTD([GRE_EXCEPTION_RECORD_KEY]) / MAX([GRE_EXCEPTION_BATCH_RECORDS])"
-    gre = _sql("13_GRE_exceptions.sql")
+    gre = _sql("23_Exception_reports.sql")
     assert "COUNT(DISTINCT " in gre and "AS Batch_Records" in gre and "total_records" not in gre
-    assert "batch_total ON batch_total.Batch_Run_Key = exception_row.Run_Key" in gre
+    assert "batch_total ON batch_total.Batch_Run_Key = report_period.Rc_Btch_ID" in gre
     assert "usr:Calculation_078:qk" in ET.tostring(_sheet("Risk KPIs"), encoding="unicode")
 
 
@@ -1374,10 +1376,10 @@ def test_the_kpis_and_the_case_list_read_one_table_each():
 
 
 def test_sampled_cases_carry_their_exception_counts():
-    text = _sql("04_Sample.sql")
+    text = _sql("24_Sample_exceptions.sql")
     for col in ("SAMPLE_EXCEPTION_CNT", "SAMPLE_COMPLIANCE_CNT", "SAMPLE_TIMELINESS_CNT", "SAMPLE_VALIDATION_CNT", "SAMPLE_DECISION_CNT"):
         assert f" AS {col}" in text, col
-    assert re.search(r"GROUP BY 1, 2\) case_exception ON case_exception\.\w+ = TRIM\(sample_case\.SMPL_RUN_KEY\)", text)
+    assert re.search(r"GROUP BY 1, 2\) case_exception ON case_exception\.\w+ = sample_case\.Sample_Run_Key", text)
     assert "Calculation_157" in ET.tostring(_sheet("Sample exception KPIs"), encoding="unicode")
 
 
@@ -1411,7 +1413,7 @@ def test_run_types_are_matched_however_they_are_spelled():
 
 def test_regex_is_used_only_where_the_text_needs_it():
     used = {f.name[:2]: f.read_text().count("REGEXP_") for f in SQL.glob("*.sql")}
-    assert {n: c for n, c in used.items() if c} == {"04": 2, "11": 3, "12": 3, "13": 5, "18": 2, "20": 2}
+    assert {n: c for n, c in used.items() if c} == {"11": 3, "12": 3, "13": 5, "18": 2, "20": 2, "24": 2}
 
 
 def test_rule_syntax_is_not_shown():
@@ -1464,7 +1466,7 @@ def test_data_check_counts_every_table_with_no_filter():
     _, ds = _tables()
     parent = {m.get("key"): m.get("value").split("].")[0][1:] for m in ds.find("connection").find("cols")}
     counted = {parent[i.get("column")] for i in w.iter("column-instance")}
-    assert counted == set(parent.values()) and len(counted) == 16
+    assert counted == set(parent.values()) and len(counted) == 19
 
 
 def test_every_record_exception_and_sample_has_a_page_of_its_own():
@@ -1735,7 +1737,7 @@ def test_the_comparison_never_fails_on_text_in_a_rule_id_or_dgr_number():
     assert columns and {c.get("datatype") for c in columns} == {"string"}
 
 
-def test_the_comparison_is_four_small_tables_joined_in_tableau():
+def test_the_comparison_is_three_small_tables_joined_in_tableau():
     graph = next(e for e in _compare() if e.tag.endswith("object-graph"))
     ids = {o.get("id"): o.get("caption") for o in graph.iter("object")}
     links = {}
@@ -1744,10 +1746,32 @@ def test_the_comparison_is_four_small_tables_joined_in_tableau():
         links[ends] = [(e[0].get("op")[18:-1], e[1].get("op")[18:-1]) for e in r.iter("expression") if e.get("op") == "="]
     assert links == {
         ("Compared records", "Compared exceptions"): [("PAIR", "EXC_PAIR"), ("LATER_BTCH_ID", "EXC_LATER_BTCH_ID"), ("RECORD_KEY", "EXC_RECORD_KEY")],
-        ("Compared exceptions", "Compared rules"): [("RULE_ID", "RULE_KEY")],
-        ("Compared exceptions", "Rules run"): [("EXC_LATER_BTCH_ID", "RUN_BTCH_ID"), ("RULE_ID", "RUN_RULE_ID")]}
+        ("Compared exceptions", "Compared rules"): [("RULE_ID", "RULE_KEY")]}
     calcs = _compare_calcs()
+    assert "[RUN_TYPE_COMPARE_RULE_RUN_IND] = 0 THEN 'Rule not run'" in calcs["RUN_TYPE_COMPARE_EXCEPTION_OUTCOME"]
     for f in ("ROW_KIND", "RECORD_OUTCOME", "EXCEPTION_OUTCOME", "RISK_CATEGORY", "EARLIER_EXCEPTION_CNT", "LATER_EXCEPTION_CNT"):
         assert f"RUN_TYPE_COMPARE_{f}" in calcs, f
     for n in ("Records by outcome", "Decision changes", "Period record list"):
         assert _filters(_sheet(n))["RUN_TYPE_COMPARE_RECORD_KIND"][0].get("member") == '"Record"', n
+
+
+def test_reports_and_sample_exceptions_are_tables_of_their_own_and_no_formula_mixes_them():
+    _, ds = _tables()
+    parent = {m.get("key"): m.get("value").split("].")[0][1:] for m in ds.find("connection").find("cols")}
+    calcs = {c.get("name"): c.find("calculation").get("formula") for c in ds.findall("column") if c.find("calculation") is not None}
+
+    def read(name, seen):
+        if name in seen:
+            return set()
+        seen.add(name)
+        if name in parent:
+            return {parent[name]}
+        return set().union(*(read(f, seen) for f in re.findall(r"\[\w+\]", calcs.get(name, ""))))
+
+    for name, table in (("UNIVERSE_ODAG1_RPT_PERIOD", "Universe reports"), ("Calculation_042", "Universe reports"),
+                        ("Calculation_051", "Universe reports"), ("Calculation_118", "Universe reports"), ("Calculation_162", "Universe reports"),
+                        ("Calculation_043", "Exception reports"), ("Calculation_052", "Exception reports"), ("Calculation_040", "Exception reports"),
+                        ("Calculation_081", "Sample exceptions"), ("Calculation_157", "Sample exceptions")):
+        assert read(f"[{name}]", set()) == {table}, name
+    for f in ("13_GRE_exceptions.sql", "16_ODAG1_data.sql"):
+        assert re.search(r"NOT IN \( ?SELECT", _sql(f)) and "NOT BETWEEN ADD_MONTHS" in _sql(f), f

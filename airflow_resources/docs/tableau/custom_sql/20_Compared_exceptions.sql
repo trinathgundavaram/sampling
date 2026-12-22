@@ -7,7 +7,8 @@ SELECT
     MAX(seen.Element_Nm) AS RUN_TYPE_COMPARE_ELEMENT_NAME,
     MAX(CASE report_pair.Side_Nbr WHEN 1 THEN 1 ELSE 0 END) AS RUN_TYPE_COMPARE_EXC_EARLIER_IND,
     MAX(CASE report_pair.Side_Nbr WHEN 2 THEN 1 ELSE 0 END) AS RUN_TYPE_COMPARE_EXC_LATER_IND,
-    MAX(report_pair.Inside_Ind) AS RUN_TYPE_COMPARE_EXC_INSIDE_IND
+    MAX(report_pair.Inside_Ind) AS RUN_TYPE_COMPARE_EXC_INSIDE_IND,
+    COALESCE(MAX(rule_run.Rule_Run_Ind), 0) AS RUN_TYPE_COMPARE_RULE_RUN_IND
 FROM (
     SELECT
         TRIM(gre_exception.run_key) AS Btch_ID,
@@ -98,4 +99,16 @@ JOIN (
     GROUP BY 1, 2, 3, 4, 5, 6
 ) report_pair
     ON report_pair.Btch_ID = seen.Btch_ID
+LEFT JOIN (
+    SELECT
+        TRIM(gre_result.run_key) AS Btch_ID,
+        TRYCAST(TRIM(TRAILING '.' FROM TRIM(CAST(gre_result.rule_id AS VARCHAR(50)))) AS INTEGER) AS Rule_ID,
+        1 AS Rule_Run_Ind
+    FROM HSABC_V.gre_results gre_result
+    WHERE gre_result.active_ind = 'Y'
+        AND UPPER(OTRANSLATE(gre_result.rule_group, ' -_/&.,()', '')) LIKE 'UMCM1%'
+    GROUP BY 1, 2
+) rule_run
+    ON rule_run.Btch_ID = report_pair.Later_Btch_ID
+    AND rule_run.Rule_ID = seen.Rule_ID
 GROUP BY 1, 2, 3, 4
