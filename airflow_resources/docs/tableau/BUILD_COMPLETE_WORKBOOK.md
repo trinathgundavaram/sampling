@@ -1,6 +1,6 @@
 # ODAG1 Sampling dashboard: build the complete workbook, part by part
 
-The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: two data sources (**ODAG1 Sampling** with 16 tables and **ODAG1 Run type comparison** with the comparison table), 8 parameters, 167 calculated fields, 86 worksheets, 15 click actions and **11 dashboards**, listed below. It opens on **1 All records**. The dashboards hold the last 13 months.
+The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: two data sources (**ODAG1 Sampling** with 16 tables and **ODAG1 Run type comparison** with 4 tables), 8 parameters, 174 calculated fields, 86 worksheets, 15 click actions and **11 dashboards**, listed below. It opens on **1 All records**. The dashboards hold the last 13 months.
 
 **Quick start: use the ready workbook**
 
@@ -12,7 +12,7 @@ The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: t
     ```
 
    Sign in once for each data source when Tableau asks. If you cancel one, its sheets stay empty and the **Data Source** tab lists only the data sources that signed in: close the workbook without saving and open it again.
-3. Make the extract before you open any dashboard: **Data > ODAG1 Sampling > Extract Data...**, **Data Storage: Logical Tables**, **Number of Rows: All rows**, **Extract**, and save the `.hyper` file in your Documents folder. Do the same for **ODAG1 Run type comparison**. Tableau runs each of the 17 queries once. On a live connection every sheet and filter sends its own query to Teradata, and a dashboard can take 30 minutes or more. If you opened a dashboard by mistake and a **Processing request** box appears, click **Cancel**. Then publish both (2.5).
+3. Make the extract before you open any dashboard: **Data > ODAG1 Sampling > Extract Data...**, **Data Storage: Logical Tables**, **Number of Rows: All rows**, **Extract**, and save the `.hyper` file in your Documents folder. Do the same for **ODAG1 Run type comparison**. Tableau runs each of the 20 queries once. On a live connection every sheet and filter sends its own query to Teradata, and a dashboard can take 30 minutes or more. If you opened a dashboard by mistake and a **Processing request** box appears, click **Cancel**. Then publish both (2.5).
 4. The click actions are already in the file (Part 7 lists them). On the **Run type** cards that open on **Weekly**, untick **Customize > Show "All" Value**. On **All records**, **All exceptions**, **All samples** and **ODAG1 record**, check **Analysis > Table Layout > Advanced**: **Maximum levels of row labels** must say **50**, or the columns after the first 16 are squeezed into one.
 5. Click the **1 All records** tab, then **File > Save**, so the workbook opens there next time. Before putting it back in git, take the server name out (Part 8, step 12).
 
@@ -62,7 +62,7 @@ The dashboards:
    git -C C:\Script\frameworks\GOV_RGLTRY\Sampling pull
    ```
 
-2. Open `C:\Script\frameworks\GOV_RGLTRY\Sampling\airflow_resources\docs\tableau\custom_sql\`. Each of the 17 files holds one complete query: open it in Notepad, **Ctrl+A**, **Ctrl+C**, and paste it into Tableau.
+2. Open `C:\Script\frameworks\GOV_RGLTRY\Sampling\airflow_resources\docs\tableau\custom_sql\`. Each of the 20 files holds one complete query: open it in Notepad, **Ctrl+A**, **Ctrl+C**, and paste it into Tableau.
 3. Your Teradata user needs SELECT on **HSLABBOSS** and **HSABC_V**.
 4. Building by hand: start Tableau Desktop, **File > New**, and save straight away (**File > Save As**, type **Tableau Workbook (*.twb)**) as `C:\Script\frameworks\GOV_RGLTRY\Sampling\airflow_resources\docs\tableau\ODAG1_Sampling_Dashboard_v2.twb`. Press **Ctrl+S** often.
 
@@ -178,12 +178,27 @@ Which table holds what:
 ### 2.4 The second data source: ODAG1 Run type comparison
 
 1. **Data > New Data Source > Teradata**, sign in as in 2.1.
-2. Drag **New Custom SQL** onto the empty canvas, paste `18_Run_type_comparison.sql`, **OK**, and rename the table **Run type comparison**.
-3. Rename the data source **ODAG1 Run type comparison** (top left). It has no relationship.
+2. Add these 4 tables the same way as in 2.2: paste the file, **OK**, rename the table, set its relationship.
+
+   | Step | File | Rename to | Drag onto | Relationship (left = right) |
+   |---|---|---|---|---|
+   | 1 | `18_Compared_records.sql` | Compared records | the empty canvas | none, first table |
+   | 2 | `20_Compared_exceptions.sql` | Compared exceptions | Compared records | `RUN_TYPE_COMPARE_PAIR` = `RUN_TYPE_COMPARE_EXC_PAIR` and `RUN_TYPE_COMPARE_LATER_BTCH_ID` = `RUN_TYPE_COMPARE_EXC_LATER_BTCH_ID` and `RUN_TYPE_COMPARE_RECORD_KEY` = `RUN_TYPE_COMPARE_EXC_RECORD_KEY` |
+   | 3 | `21_Compared_rules.sql` | Compared rules | Compared exceptions | `RUN_TYPE_COMPARE_RULE_ID` = `RUN_TYPE_COMPARE_RULE_KEY` |
+   | 4 | `22_Rules_run.sql` | Rules run | Compared exceptions | `RUN_TYPE_COMPARE_EXC_LATER_BTCH_ID` = `RUN_TYPE_COMPARE_RUN_BTCH_ID` and `RUN_TYPE_COMPARE_RULE_ID` = `RUN_TYPE_COMPARE_RUN_RULE_ID` |
+
+3. Rename the data source **ODAG1 Run type comparison** (top left).
 
 The sheets of **10 Daily vs weekly vs monthly** and **11 Counts by report period** read it; every other sheet reads ODAG1 Sampling.
 
-The **ODAG1 Run type comparison** data source reads `18_Run_type_comparison.sql`. It compares each weekly or monthly report with the earlier reports of the same dates (daily to weekly, daily to monthly, weekly to monthly), record by record and rule by rule, over the last 13 months:
+The four tables are linked by relationships (logical joins), and Tableau works out the outcomes:
+
+- **Compared records**: one row per record in each pair of reports, with its earlier and later determination.
+- **Compared exceptions**: one row per record and rule it failed, with whether it failed in the earlier report, the later report or both.
+- **Compared rules**: the DGR number and severity of each rule.
+- **Rules run**: which rules ran on which report, so an exception is called fixed only when its rule ran again.
+
+The **ODAG1 Run type comparison** data source compares each weekly or monthly report with the earlier reports of the same dates (daily to weekly, daily to monthly, weekly to monthly), record by record and rule by rule, over the last 13 months:
 
 - **Fixed**: the record failed the rule in the earlier report and passes it in the later one.
 - **Still open**: it fails the same rule in both.
@@ -208,9 +223,9 @@ The dashboards read an extract, a copy of the data that Tableau keeps in its own
 
 Why this does not run out of spool:
 
-- Every query of **ODAG1 Sampling** reads one big table, with no join between two big tables (only small lookups such as RequestControl and the GRE rules, the record count of each batch for the exception rate, and a list of 10 checks in `06_Universe_risks_and_errors.sql`). Which report is newest, how many batches share a date and how many exceptions a record has are worked out in Teradata, so Tableau does not work them out on every click. `18_Run_type_comparison.sql` is the one query that compares the big tables with themselves, and only over batches whose dates match. The joins that used to run in Teradata (Universe to SampleSelection, Universe to the issue list) are now relationships, and Tableau does them inside the extract.
+- Every query of **ODAG1 Sampling** reads one big table, with no join between two big tables (only small lookups such as RequestControl and the GRE rules, the record count of each batch for the exception rate, and a list of 10 checks in `06_Universe_risks_and_errors.sql`). Which report is newest, how many batches share a date and how many exceptions a record has are worked out in Teradata, so Tableau does not work them out on every click. `18_Compared_records.sql` and `20_Compared_exceptions.sql` match each report with the later report of the same dates; the outcomes are worked out in Tableau. The joins that used to run in Teradata (Universe to SampleSelection, Universe to the issue list) are now relationships, and Tableau does them inside the extract.
 - Labels, report periods and day counts that need one row only are calculated fields in Tableau, so the queries send plain columns.
-- `06_Universe_risks_and_errors.sql` and `18_Run_type_comparison.sql` take a short number list from `SYS_CALENDAR.CALENDAR`. The Teradata account needs to read it.
+- `06_Universe_risks_and_errors.sql`, `18_Compared_records.sql` and `20_Compared_exceptions.sql` take a short number list from `SYS_CALENDAR.CALENDAR`. The Teradata account needs to read it.
 - **Logical tables** makes Tableau pull each table with its own query, so no query joins the tables.
 - The queries read the last 13 months, so the extract holds about a tenth of the 110 million rows of ten years. If the refresh of **Universe ODAG1** alone still reports *No more spool space*, the query itself is fine but the answer is bigger than your Teradata user's spool limit: ask the DBA to raise spool for the account that refreshes the extract.
 
@@ -1308,9 +1323,65 @@ SUM([SAMPLING_RUN_FIGURE_SELECTED_CNT]) - SUM([SAMPLING_RUN_FIGURE_TARGET_CNT])
 
 The next fields belong to **ODAG1 Run type comparison**: pick that data source at the top of the Data pane first.
 
+### RUN_TYPE_COMPARE_ROW_KIND
+
+Uses Compared records and Compared exceptions. An exception of the comparison, or a record without one.
+
+```
+IF [RUN_TYPE_COMPARE_EXC_EARLIER_IND] + [RUN_TYPE_COMPARE_EXC_LATER_IND] >= 1 AND ([RUN_TYPE_COMPARE_EXC_INSIDE_IND] = 1 OR [RUN_TYPE_COMPARE_LATER_RECORD_CNT] = 1) THEN 'Exception' ELSE 'Record' END
+```
+
+### RUN_TYPE_COMPARE_RECORD_KIND
+
+Uses Compared records. **Exception only** marks a record that has an exception but is not in the ODAG1 data.
+
+```
+IF [RUN_TYPE_COMPARE_EARLIER_RECORD_CNT] + [RUN_TYPE_COMPARE_LATER_RECORD_CNT] >= 1 THEN 'Record' ELSE 'Exception only' END
+```
+
+### RUN_TYPE_COMPARE_RECORD_OUTCOME
+
+Uses Compared records. What happened to the record in the later report.
+
+```
+IF [RUN_TYPE_COMPARE_EARLIER_RECORD_CNT] = 1 AND [RUN_TYPE_COMPARE_LATER_RECORD_CNT] = 0 THEN 'Not in later report' ELSEIF [RUN_TYPE_COMPARE_EARLIER_RECORD_CNT] = 0 AND [RUN_TYPE_COMPARE_LATER_RECORD_CNT] = 1 THEN 'Added in later report' ELSEIF [RUN_TYPE_COMPARE_LATER_RECORD_CNT] = 1 AND [RUN_TYPE_COMPARE_EARLIER_DETERMINATION] = [RUN_TYPE_COMPARE_LATER_DETERMINATION] THEN 'Same decision' ELSEIF [RUN_TYPE_COMPARE_LATER_RECORD_CNT] = 1 THEN 'Decision changed' END
+```
+
+### RUN_TYPE_COMPARE_EXCEPTION_OUTCOME
+
+Uses Compared records, Compared exceptions and Rules run. What happened to the exception in the later report.
+
+```
+IF [RUN_TYPE_COMPARE_ROW_KIND] = 'Record' THEN NULL ELSEIF [RUN_TYPE_COMPARE_EXC_EARLIER_IND] = 1 AND [RUN_TYPE_COMPARE_EXC_LATER_IND] = 1 THEN 'Still open' ELSEIF [RUN_TYPE_COMPARE_EXC_LATER_IND] = 1 THEN 'New in later report' ELSEIF [RUN_TYPE_COMPARE_LATER_RECORD_CNT] = 0 THEN 'Not in later report' ELSEIF ISNULL([RUN_TYPE_COMPARE_RULE_RUN_IND]) THEN 'Rule not run' ELSE 'Fixed' END
+```
+
+### RUN_TYPE_COMPARE_RISK_CATEGORY
+
+Uses Compared records, Compared exceptions and Compared rules. Worked out from the severity, the rule name and the element.
+
+```
+IF [RUN_TYPE_COMPARE_ROW_KIND] = 'Record' THEN NULL ELSEIF CONTAINS([RUN_TYPE_COMPARE_SEVERITY], 'TIMELI') THEN 'Timeliness' ELSEIF CONTAINS(UPPER([RUN_TYPE_COMPARE_RULE_NM]), 'DECISION') OR CONTAINS(UPPER([RUN_TYPE_COMPARE_RULE_NM]), 'DETERMINATION') OR CONTAINS(UPPER([RUN_TYPE_COMPARE_ELEMENT_NAME]), 'DECISION') OR CONTAINS(UPPER([RUN_TYPE_COMPARE_ELEMENT_NAME]), 'DETERMINATION') OR CONTAINS(UPPER([RUN_TYPE_COMPARE_ELEMENT_NAME]), 'DETRMTN') THEN 'Decision Making Error' ELSEIF CONTAINS([RUN_TYPE_COMPARE_SEVERITY], 'VALIDATION') THEN 'Data Validation Error' ELSEIF CONTAINS([RUN_TYPE_COMPARE_SEVERITY], 'COMPLIANCE') THEN 'Compliance Flag' ELSE 'Other' END
+```
+
+### RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT
+
+Uses Compared records and Compared exceptions. 1 when the record failed the rule in an earlier report.
+
+```
+IF [RUN_TYPE_COMPARE_EXC_EARLIER_IND] = 1 AND ([RUN_TYPE_COMPARE_EXC_INSIDE_IND] = 1 OR [RUN_TYPE_COMPARE_LATER_RECORD_CNT] = 1) THEN 1 ELSE 0 END
+```
+
+### RUN_TYPE_COMPARE_LATER_EXCEPTION_CNT
+
+Uses Compared records and Compared exceptions. 1 when the record failed the rule in the later report.
+
+```
+IF [RUN_TYPE_COMPARE_EXC_LATER_IND] = 1 AND ([RUN_TYPE_COMPARE_EXC_INSIDE_IND] = 1 OR [RUN_TYPE_COMPARE_LATER_RECORD_CNT] = 1) THEN 1 ELSE 0 END
+```
+
 ### RUN_TYPE_COMPARE_PERIOD
 
-Uses Run type comparison.
+Uses Compared records.
 
 ```
 RIGHT('0' + STR(MONTH([RUN_TYPE_COMPARE_START_DT])), 2) + '/' + RIGHT('0' + STR(DAY([RUN_TYPE_COMPARE_START_DT])), 2) + '/' + STR(YEAR([RUN_TYPE_COMPARE_START_DT])) + ' to ' + RIGHT('0' + STR(MONTH([RUN_TYPE_COMPARE_END_DT])), 2) + '/' + RIGHT('0' + STR(DAY([RUN_TYPE_COMPARE_END_DT])), 2) + '/' + STR(YEAR([RUN_TYPE_COMPARE_END_DT]))
@@ -1318,7 +1389,7 @@ RIGHT('0' + STR(MONTH([RUN_TYPE_COMPARE_START_DT])), 2) + '/' + RIGHT('0' + STR(
 
 ### RUN_TYPE_COMPARE_RISK_LEVEL
 
-Uses Run type comparison.
+Uses Compared records, Compared exceptions and Compared rules.
 
 ```
 CASE [RUN_TYPE_COMPARE_RISK_CATEGORY] WHEN 'Timeliness' THEN 'Critical' WHEN 'Decision Making Error' THEN 'Critical' WHEN 'Data Validation Error' THEN 'High' WHEN 'Compliance Flag' THEN 'Medium' WHEN 'Other' THEN 'Low' END
@@ -1326,7 +1397,7 @@ CASE [RUN_TYPE_COMPARE_RISK_CATEGORY] WHEN 'Timeliness' THEN 'Critical' WHEN 'De
 
 ### Records
 
-Uses Run type comparison. Records in the earlier or the later report, whichever is there.
+Uses Compared records. Records in the earlier or the later report, whichever is there.
 
 ```
 SUM(IF [RUN_TYPE_COMPARE_EARLIER_RECORD_CNT] >= [RUN_TYPE_COMPARE_LATER_RECORD_CNT] THEN [RUN_TYPE_COMPARE_EARLIER_RECORD_CNT] ELSE [RUN_TYPE_COMPARE_LATER_RECORD_CNT] END)
@@ -1334,7 +1405,7 @@ SUM(IF [RUN_TYPE_COMPARE_EARLIER_RECORD_CNT] >= [RUN_TYPE_COMPARE_LATER_RECORD_C
 
 ### Exceptions
 
-Uses Run type comparison. Exceptions in the earlier or the later report, whichever is there.
+Uses Compared records and Compared exceptions. Exceptions in the earlier or the later report, whichever is there.
 
 ```
 SUM(IF [RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT] >= [RUN_TYPE_COMPARE_LATER_EXCEPTION_CNT] THEN [RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT] ELSE [RUN_TYPE_COMPARE_LATER_EXCEPTION_CNT] END)
@@ -1342,7 +1413,7 @@ SUM(IF [RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT] >= [RUN_TYPE_COMPARE_LATER_EXCEP
 
 ### Record difference
 
-Uses Run type comparison. Later report minus earlier reports.
+Uses Compared records. Later report minus earlier reports.
 
 ```
 SUM([RUN_TYPE_COMPARE_LATER_RECORD_CNT]) - SUM([RUN_TYPE_COMPARE_EARLIER_RECORD_CNT])
@@ -1350,7 +1421,7 @@ SUM([RUN_TYPE_COMPARE_LATER_RECORD_CNT]) - SUM([RUN_TYPE_COMPARE_EARLIER_RECORD_
 
 ### Exceptions per 100 records (earlier)
 
-Uses Run type comparison.
+Uses Compared records and Compared exceptions.
 
 ```
 SUM([RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT]) * 100 / SUM([RUN_TYPE_COMPARE_EARLIER_RECORD_CNT])
@@ -1358,7 +1429,7 @@ SUM([RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT]) * 100 / SUM([RUN_TYPE_COMPARE_EARL
 
 ### Exceptions per 100 records (later)
 
-Uses Run type comparison.
+Uses Compared records and Compared exceptions.
 
 ```
 SUM([RUN_TYPE_COMPARE_LATER_EXCEPTION_CNT]) * 100 / SUM([RUN_TYPE_COMPARE_LATER_RECORD_CNT])
@@ -1366,7 +1437,7 @@ SUM([RUN_TYPE_COMPARE_LATER_EXCEPTION_CNT]) * 100 / SUM([RUN_TYPE_COMPARE_LATER_
 
 ### Fixed %
 
-Uses Run type comparison. Fixed exceptions out of all exceptions of the earlier reports. Number format **Percentage**, 1 decimal.
+Uses Compared records, Compared exceptions and Rules run. Fixed exceptions out of all exceptions of the earlier reports. Number format **Percentage**, 1 decimal.
 
 ```
 SUM(IF [RUN_TYPE_COMPARE_EXCEPTION_OUTCOME] = 'Fixed' THEN [RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT] ELSE 0 END) / SUM([RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT])
@@ -1374,15 +1445,15 @@ SUM(IF [RUN_TYPE_COMPARE_EXCEPTION_OUTCOME] = 'Fixed' THEN [RUN_TYPE_COMPARE_EAR
 
 ### Records or exceptions
 
-Uses Run type comparison. The number shown beside each row of the list.
+Uses Compared records and Compared exceptions. The number shown beside each row of the list.
 
 ```
-[Records] + [Exceptions]
+IF [Calculation_202] >= 1 THEN [Calculation_202] ELSE [Calculation_201] END
 ```
 
 ### Newest later report
 
-Uses Run type comparison. Opens the page on the newest later report.
+Uses Compared records. Opens the page on the newest later report.
 
 ```
 MIN(IF [RUN_TYPE_COMPARE_END_DT] = { MAX([RUN_TYPE_COMPARE_END_DT]) } THEN 1 ELSE 0 END) = 1
@@ -1398,7 +1469,7 @@ INDEX() <= 1000
 
 ### Report to list
 
-Uses Run type comparison. Before a click the list shows the newest later report; after a click it shows the report of the number you clicked.
+Uses Compared records, Compared exceptions, Compared rules and Rules run. Before a click the list shows the newest later report; after a click it shows the report of the number you clicked.
 
 ```
 MIN([RUN_TYPE_COMPARE_END_DT]) = MIN({ EXCLUDE [RUN_TYPE_COMPARE_ROW_KIND], [RUN_TYPE_COMPARE_START_DT], [RUN_TYPE_COMPARE_END_DT], [RUN_TYPE_COMPARE_AUTHZN_ID], [RUN_TYPE_COMPARE_REVSN_NUM], [RUN_TYPE_COMPARE_SERVICE_AREA], [RUN_TYPE_COMPARE_EARLIER_DETERMINATION], [RUN_TYPE_COMPARE_LATER_DETERMINATION], [RUN_TYPE_COMPARE_RECORD_OUTCOME], [RUN_TYPE_COMPARE_EXCEPTION_OUTCOME], [RUN_TYPE_COMPARE_RISK_LEVEL], [RUN_TYPE_COMPARE_RISK_CATEGORY], [RUN_TYPE_COMPARE_DGR_NBR], [RUN_TYPE_COMPARE_RULE_NM], [RUN_TYPE_COMPARE_ELEMENT_NAME], [RUN_TYPE_COMPARE_PAIR], [RUN_TYPE_COMPARE_LATER_BTCH_ID], [RUN_TYPE_COMPARE_RECORD_KEY], [RUN_TYPE_COMPARE_RULE_ID] : MAX([RUN_TYPE_COMPARE_END_DT]) })
@@ -1406,7 +1477,7 @@ MIN([RUN_TYPE_COMPARE_END_DT]) = MIN({ EXCLUDE [RUN_TYPE_COMPARE_ROW_KIND], [RUN
 
 ### Daily records
 
-Uses Run type comparison. A record is counted once, even when several daily or weekly reports of the period have it. Empty when the period has no daily report.
+Uses Compared records. A record is counted once, even when several daily or weekly reports of the period have it. Empty when the period has no daily report.
 
 ```
 IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN [RUN_TYPE_COMPARE_EARLIER_RECORD_CNT] END), SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN [RUN_TYPE_COMPARE_EARLIER_RECORD_CNT] END))
@@ -1414,7 +1485,7 @@ IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN [RUN_TYPE_COMPARE
 
 ### Weekly records
 
-Uses Run type comparison. A record is counted once, even when several daily or weekly reports of the period have it. Empty when the period has no weekly report.
+Uses Compared records. A record is counted once, even when several daily or weekly reports of the period have it. Empty when the period has no weekly report.
 
 ```
 IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN [RUN_TYPE_COMPARE_LATER_RECORD_CNT] END), SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' THEN [RUN_TYPE_COMPARE_EARLIER_RECORD_CNT] END))
@@ -1422,7 +1493,7 @@ IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN [RUN_TYPE_COMPARE
 
 ### Monthly records
 
-Uses Run type comparison. A record is counted once, even when several daily or weekly reports of the period have it. Empty when the period has no monthly report.
+Uses Compared records. A record is counted once, even when several daily or weekly reports of the period have it. Empty when the period has no monthly report.
 
 ```
 IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN [RUN_TYPE_COMPARE_LATER_RECORD_CNT] END), SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' THEN [RUN_TYPE_COMPARE_LATER_RECORD_CNT] END))
@@ -1430,7 +1501,7 @@ IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN [RUN_TYPE_COMPAR
 
 ### Weekly vs daily records
 
-Uses Run type comparison. Weekly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
+Uses Compared records. Weekly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
 
 ```
 [Weekly records] - [Daily records]
@@ -1438,7 +1509,7 @@ Uses Run type comparison. Weekly count minus the daily count of the same dates. 
 
 ### Monthly vs daily records
 
-Uses Run type comparison. Monthly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
+Uses Compared records. Monthly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
 
 ```
 [Monthly records] - [Daily records]
@@ -1446,7 +1517,7 @@ Uses Run type comparison. Monthly count minus the daily count of the same dates.
 
 ### Monthly vs weekly records
 
-Uses Run type comparison. Monthly count minus the weekly count of the same dates. Number format **+#,##0;-#,##0**.
+Uses Compared records. Monthly count minus the weekly count of the same dates. Number format **+#,##0;-#,##0**.
 
 ```
 [Monthly records] - [Weekly records]
@@ -1454,31 +1525,31 @@ Uses Run type comparison. Monthly count minus the weekly count of the same dates
 
 ### Daily exceptions
 
-Uses Run type comparison. The same record failing the same rule is counted once, even when several reports of the period have it. Empty when the period has no daily report.
+Uses Compared records and Compared exceptions. The same record failing the same rule is counted once, even when several reports of the period have it. Empty when the period has no daily report.
 
 ```
-IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN [RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT] END), SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN [RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT] END))
+IFNULL((IF SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN 1 ELSE 0 END) >= 1 THEN ZN(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN [RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT] END)) END), (IF SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN 1 ELSE 0 END) >= 1 THEN ZN(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN [RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT] END)) END))
 ```
 
 ### Weekly exceptions
 
-Uses Run type comparison. The same record failing the same rule is counted once, even when several reports of the period have it. Empty when the period has no weekly report.
+Uses Compared records and Compared exceptions. The same record failing the same rule is counted once, even when several reports of the period have it. Empty when the period has no weekly report.
 
 ```
-IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN [RUN_TYPE_COMPARE_LATER_EXCEPTION_CNT] END), SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' THEN [RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT] END))
+IFNULL((IF SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN 1 ELSE 0 END) >= 1 THEN ZN(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN [RUN_TYPE_COMPARE_LATER_EXCEPTION_CNT] END)) END), (IF SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' THEN 1 ELSE 0 END) >= 1 THEN ZN(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' THEN [RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT] END)) END))
 ```
 
 ### Monthly exceptions
 
-Uses Run type comparison. The same record failing the same rule is counted once, even when several reports of the period have it. Empty when the period has no monthly report.
+Uses Compared records and Compared exceptions. The same record failing the same rule is counted once, even when several reports of the period have it. Empty when the period has no monthly report.
 
 ```
-IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN [RUN_TYPE_COMPARE_LATER_EXCEPTION_CNT] END), SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' THEN [RUN_TYPE_COMPARE_LATER_EXCEPTION_CNT] END))
+IFNULL((IF SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN 1 ELSE 0 END) >= 1 THEN ZN(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN [RUN_TYPE_COMPARE_LATER_EXCEPTION_CNT] END)) END), (IF SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' THEN 1 ELSE 0 END) >= 1 THEN ZN(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' THEN [RUN_TYPE_COMPARE_LATER_EXCEPTION_CNT] END)) END))
 ```
 
 ### Weekly vs daily exceptions
 
-Uses Run type comparison. Weekly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
+Uses Compared records and Compared exceptions. Weekly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
 
 ```
 [Weekly exceptions] - [Daily exceptions]
@@ -1486,7 +1557,7 @@ Uses Run type comparison. Weekly count minus the daily count of the same dates. 
 
 ### Monthly vs daily exceptions
 
-Uses Run type comparison. Monthly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
+Uses Compared records and Compared exceptions. Monthly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
 
 ```
 [Monthly exceptions] - [Daily exceptions]
@@ -1494,7 +1565,7 @@ Uses Run type comparison. Monthly count minus the daily count of the same dates.
 
 ### Monthly vs weekly exceptions
 
-Uses Run type comparison. Monthly count minus the weekly count of the same dates. Number format **+#,##0;-#,##0**.
+Uses Compared records and Compared exceptions. Monthly count minus the weekly count of the same dates. Number format **+#,##0;-#,##0**.
 
 ```
 [Monthly exceptions] - [Weekly exceptions]
@@ -1502,7 +1573,7 @@ Uses Run type comparison. Monthly count minus the weekly count of the same dates
 
 ### Daily records with exceptions
 
-Uses Run type comparison. A record is counted once, however many rules it failed. Empty when the period has no daily report.
+Uses Compared records and Compared exceptions. A record is counted once, however many rules it failed. Empty when the period has no daily report.
 
 ```
 IFNULL((IF SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN 1 ELSE 0 END) >= 1 THEN COUNTD(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' AND [RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT] = 1 THEN [RUN_TYPE_COMPARE_RECORD_KEY] END) END), (IF SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN 1 ELSE 0 END) >= 1 THEN COUNTD(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' AND [RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT] = 1 THEN [RUN_TYPE_COMPARE_RECORD_KEY] END) END))
@@ -1510,7 +1581,7 @@ IFNULL((IF SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN 1 ELSE 0 END)
 
 ### Weekly records with exceptions
 
-Uses Run type comparison. A record is counted once, however many rules it failed. Empty when the period has no weekly report.
+Uses Compared records and Compared exceptions. A record is counted once, however many rules it failed. Empty when the period has no weekly report.
 
 ```
 IFNULL((IF SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN 1 ELSE 0 END) >= 1 THEN COUNTD(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' AND [RUN_TYPE_COMPARE_LATER_EXCEPTION_CNT] = 1 THEN [RUN_TYPE_COMPARE_RECORD_KEY] END) END), (IF SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' THEN 1 ELSE 0 END) >= 1 THEN COUNTD(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' AND [RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT] = 1 THEN [RUN_TYPE_COMPARE_RECORD_KEY] END) END))
@@ -1518,7 +1589,7 @@ IFNULL((IF SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN 1 ELSE 0 END)
 
 ### Monthly records with exceptions
 
-Uses Run type comparison. A record is counted once, however many rules it failed. Empty when the period has no monthly report.
+Uses Compared records and Compared exceptions. A record is counted once, however many rules it failed. Empty when the period has no monthly report.
 
 ```
 IFNULL((IF SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN 1 ELSE 0 END) >= 1 THEN COUNTD(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' AND [RUN_TYPE_COMPARE_LATER_EXCEPTION_CNT] = 1 THEN [RUN_TYPE_COMPARE_RECORD_KEY] END) END), (IF SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' THEN 1 ELSE 0 END) >= 1 THEN COUNTD(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' AND [RUN_TYPE_COMPARE_LATER_EXCEPTION_CNT] = 1 THEN [RUN_TYPE_COMPARE_RECORD_KEY] END) END))
@@ -1526,7 +1597,7 @@ IFNULL((IF SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN 1 ELSE 0 END
 
 ### Weekly vs daily records with exceptions
 
-Uses Run type comparison. Weekly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
+Uses Compared records and Compared exceptions. Weekly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
 
 ```
 [Weekly records with exceptions] - [Daily records with exceptions]
@@ -1534,7 +1605,7 @@ Uses Run type comparison. Weekly count minus the daily count of the same dates. 
 
 ### Monthly vs daily records with exceptions
 
-Uses Run type comparison. Monthly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
+Uses Compared records and Compared exceptions. Monthly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
 
 ```
 [Monthly records with exceptions] - [Daily records with exceptions]
@@ -1542,7 +1613,7 @@ Uses Run type comparison. Monthly count minus the daily count of the same dates.
 
 ### Monthly vs weekly records with exceptions
 
-Uses Run type comparison. Monthly count minus the weekly count of the same dates. Number format **+#,##0;-#,##0**.
+Uses Compared records and Compared exceptions. Monthly count minus the weekly count of the same dates. Number format **+#,##0;-#,##0**.
 
 ```
 [Monthly records with exceptions] - [Weekly records with exceptions]
@@ -1550,7 +1621,7 @@ Uses Run type comparison. Monthly count minus the weekly count of the same dates
 
 ### Daily denied records
 
-Uses Run type comparison. Records whose determination is Denied, each counted once. Empty when the period has no daily report.
+Uses Compared records. Records whose determination is Denied, each counted once. Empty when the period has no daily report.
 
 ```
 IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN (IF [RUN_TYPE_COMPARE_EARLIER_DETERMINATION] = 'Denied' THEN [RUN_TYPE_COMPARE_EARLIER_RECORD_CNT] ELSE 0 END) END), SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN (IF [RUN_TYPE_COMPARE_EARLIER_DETERMINATION] = 'Denied' THEN [RUN_TYPE_COMPARE_EARLIER_RECORD_CNT] ELSE 0 END) END))
@@ -1558,7 +1629,7 @@ IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN (IF [RUN_TYPE_COM
 
 ### Weekly denied records
 
-Uses Run type comparison. Records whose determination is Denied, each counted once. Empty when the period has no weekly report.
+Uses Compared records. Records whose determination is Denied, each counted once. Empty when the period has no weekly report.
 
 ```
 IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN (IF [RUN_TYPE_COMPARE_LATER_DETERMINATION] = 'Denied' THEN [RUN_TYPE_COMPARE_LATER_RECORD_CNT] ELSE 0 END) END), SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' THEN (IF [RUN_TYPE_COMPARE_EARLIER_DETERMINATION] = 'Denied' THEN [RUN_TYPE_COMPARE_EARLIER_RECORD_CNT] ELSE 0 END) END))
@@ -1566,7 +1637,7 @@ IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to weekly' THEN (IF [RUN_TYPE_COM
 
 ### Monthly denied records
 
-Uses Run type comparison. Records whose determination is Denied, each counted once. Empty when the period has no monthly report.
+Uses Compared records. Records whose determination is Denied, each counted once. Empty when the period has no monthly report.
 
 ```
 IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN (IF [RUN_TYPE_COMPARE_LATER_DETERMINATION] = 'Denied' THEN [RUN_TYPE_COMPARE_LATER_RECORD_CNT] ELSE 0 END) END), SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Weekly to monthly' THEN (IF [RUN_TYPE_COMPARE_LATER_DETERMINATION] = 'Denied' THEN [RUN_TYPE_COMPARE_LATER_RECORD_CNT] ELSE 0 END) END))
@@ -1574,7 +1645,7 @@ IFNULL(SUM(IF [RUN_TYPE_COMPARE_PAIR] = 'Daily to monthly' THEN (IF [RUN_TYPE_CO
 
 ### Weekly vs daily denied records
 
-Uses Run type comparison. Weekly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
+Uses Compared records. Weekly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
 
 ```
 [Weekly denied records] - [Daily denied records]
@@ -1582,7 +1653,7 @@ Uses Run type comparison. Weekly count minus the daily count of the same dates. 
 
 ### Monthly vs daily denied records
 
-Uses Run type comparison. Monthly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
+Uses Compared records. Monthly count minus the daily count of the same dates. Number format **+#,##0;-#,##0**.
 
 ```
 [Monthly denied records] - [Daily denied records]
@@ -1590,7 +1661,7 @@ Uses Run type comparison. Monthly count minus the daily count of the same dates.
 
 ### Monthly vs weekly denied records
 
-Uses Run type comparison. Monthly count minus the weekly count of the same dates. Number format **+#,##0;-#,##0**.
+Uses Compared records. Monthly count minus the weekly count of the same dates. Number format **+#,##0;-#,##0**.
 
 ```
 [Monthly denied records] - [Weekly denied records]
@@ -2978,7 +3049,7 @@ Tables: all 15 of ODAG1 Sampling. It shows at a glance which table has no rows.
 
 #### 5.67 Comparison KPIs
 
-Tables: Run type comparison. On **10 Daily vs weekly vs monthly**.
+Tables: Compared records, Compared exceptions, Rules run. On **10 Daily vs weekly vs monthly**.
 
 1. Create a new worksheet and rename its tab **Comparison KPIs**.
 1. **Columns:** `Measure Names`.
@@ -2996,7 +3067,7 @@ Tables: Run type comparison. On **10 Daily vs weekly vs monthly**.
 
 #### 5.68 Exceptions by outcome
 
-Tables: Run type comparison. On **10 Daily vs weekly vs monthly**.
+Tables: Compared records, Compared exceptions, Rules run. On **10 Daily vs weekly vs monthly**.
 
 1. Create a new worksheet and rename its tab **Exceptions by outcome**.
 1. **Columns:** `Exceptions`.
@@ -3014,7 +3085,7 @@ Tables: Run type comparison. On **10 Daily vs weekly vs monthly**.
 
 #### 5.69 Records by outcome
 
-Tables: Run type comparison. On **10 Daily vs weekly vs monthly**.
+Tables: Compared records. On **10 Daily vs weekly vs monthly**.
 
 1. Create a new worksheet and rename its tab **Records by outcome**.
 1. **Columns:** `Records`.
@@ -3025,14 +3096,14 @@ Tables: Run type comparison. On **10 Daily vs weekly vs monthly**.
 1. Drag `RUN_TYPE_COMPARE_LATER_BTCH_ID` onto **Detail**.
 1. Drag `RUN_TYPE_COMPARE_PAIR` onto **Filters**, tick only **Daily to weekly**, OK, then right-click it, **Add to Context**.
 1. Drag `RUN_TYPE_COMPARE_PERIOD` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
-1. Drag `RUN_TYPE_COMPARE_ROW_KIND` onto **Filters**, tick only **Record**, OK.
+1. Drag `RUN_TYPE_COMPARE_RECORD_KIND` onto **Filters**, tick only **Record**, OK.
 1. Drag `Newest later report` onto **Filters**, tick only **True**, OK.
 1. Double-click each axis and type its title: `Records` **Records**.
 1. Double-click the title and type: **Record outcome** *(bold, 12)*
 
 #### 5.70 Records earlier and later
 
-Tables: Run type comparison. On **10 Daily vs weekly vs monthly**.
+Tables: Compared records. On **10 Daily vs weekly vs monthly**.
 
 1. Create a new worksheet and rename its tab **Records earlier and later**.
 1. **Columns:** `RUN_TYPE_COMPARE_START_DT` (right-click the pill: the second **Day**, so it is green and continuous).
@@ -3049,7 +3120,7 @@ Tables: Run type comparison. On **10 Daily vs weekly vs monthly**.
 
 #### 5.71 Exceptions per 100 records
 
-Tables: Run type comparison. On **10 Daily vs weekly vs monthly**.
+Tables: Compared records, Compared exceptions. On **10 Daily vs weekly vs monthly**.
 
 1. Create a new worksheet and rename its tab **Exceptions per 100 records**.
 1. **Columns:** `RUN_TYPE_COMPARE_START_DT` (right-click the pill: the second **Day**, so it is green and continuous).
@@ -3066,7 +3137,7 @@ Tables: Run type comparison. On **10 Daily vs weekly vs monthly**.
 
 #### 5.72 Fixed exceptions trend
 
-Tables: Run type comparison. On **10 Daily vs weekly vs monthly**.
+Tables: Compared records, Compared exceptions, Rules run. On **10 Daily vs weekly vs monthly**.
 
 1. Create a new worksheet and rename its tab **Fixed exceptions trend**.
 1. **Columns:** `RUN_TYPE_COMPARE_START_DT` (right-click the pill: the second **Day**, so it is green and continuous).
@@ -3080,7 +3151,7 @@ Tables: Run type comparison. On **10 Daily vs weekly vs monthly**.
 
 #### 5.73 Rules by outcome
 
-Tables: Run type comparison. On **10 Daily vs weekly vs monthly**.
+Tables: Compared records, Compared exceptions, Compared rules, Rules run. On **10 Daily vs weekly vs monthly**.
 
 1. Create a new worksheet and rename its tab **Rules by outcome**.
 1. **Columns:** `RUN_TYPE_COMPARE_EXCEPTION_OUTCOME`.
@@ -3102,7 +3173,7 @@ Tables: Run type comparison. On **10 Daily vs weekly vs monthly**.
 
 #### 5.74 Areas by outcome
 
-Tables: Run type comparison. On **10 Daily vs weekly vs monthly**.
+Tables: Compared records, Compared exceptions, Rules run. On **10 Daily vs weekly vs monthly**.
 
 1. Create a new worksheet and rename its tab **Areas by outcome**.
 1. **Columns:** `RUN_TYPE_COMPARE_EXCEPTION_OUTCOME`.
@@ -3119,7 +3190,7 @@ Tables: Run type comparison. On **10 Daily vs weekly vs monthly**.
 
 #### 5.75 Decision changes
 
-Tables: Run type comparison. On **10 Daily vs weekly vs monthly**.
+Tables: Compared records. On **10 Daily vs weekly vs monthly**.
 
 1. Create a new worksheet and rename its tab **Decision changes**.
 1. **Columns:** `RUN_TYPE_COMPARE_LATER_DETERMINATION`.
@@ -3130,13 +3201,13 @@ Tables: Run type comparison. On **10 Daily vs weekly vs monthly**.
 1. Drag `RUN_TYPE_COMPARE_LATER_BTCH_ID` onto **Detail**.
 1. Drag `RUN_TYPE_COMPARE_PAIR` onto **Filters**, tick only **Daily to weekly**, OK, then right-click it, **Add to Context**.
 1. Drag `RUN_TYPE_COMPARE_PERIOD` onto **Filters**, **All**, OK, then right-click it, **Add to Context**.
-1. Drag `RUN_TYPE_COMPARE_ROW_KIND` onto **Filters**, tick only **Record**, OK.
+1. Drag `RUN_TYPE_COMPARE_RECORD_KIND` onto **Filters**, tick only **Record**, OK.
 1. Drag `Newest later report` onto **Filters**, tick only **True**, OK.
 1. Double-click the title and type: **Decision changes** *(bold, 12)*, then on the same line *rows = earlier, columns = later* *(size 9, grey)*
 
 #### 5.76 Compared records
 
-Tables: Run type comparison. On **10 Daily vs weekly vs monthly**.
+Tables: Compared records, Compared exceptions, Compared rules, Rules run. On **10 Daily vs weekly vs monthly**.
 
 1. Create a new worksheet and rename its tab **Compared records**.
 1. **Rows:** drag, in this order, `RUN_TYPE_COMPARE_ROW_KIND`, `RUN_TYPE_COMPARE_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_END_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_AUTHZN_ID`, `RUN_TYPE_COMPARE_REVSN_NUM`, `RUN_TYPE_COMPARE_SERVICE_AREA`, `RUN_TYPE_COMPARE_EARLIER_DETERMINATION`, `RUN_TYPE_COMPARE_LATER_DETERMINATION`, `RUN_TYPE_COMPARE_RECORD_OUTCOME`, `RUN_TYPE_COMPARE_EXCEPTION_OUTCOME`, `RUN_TYPE_COMPARE_RISK_LEVEL`, `RUN_TYPE_COMPARE_RISK_CATEGORY`, `RUN_TYPE_COMPARE_DGR_NBR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `RUN_TYPE_COMPARE_RULE_NM`, `RUN_TYPE_COMPARE_ELEMENT_NAME`.
@@ -3156,7 +3227,7 @@ Tables: Run type comparison. On **10 Daily vs weekly vs monthly**.
 
 #### 5.77 Monthly records
 
-Tables: Run type comparison. On **11 Counts by report period**.
+Tables: Compared records. On **11 Counts by report period**.
 
 1. Create a new worksheet and rename its tab **Monthly records**.
 1. **Columns:** `Measure Names`.
@@ -3172,7 +3243,7 @@ Tables: Run type comparison. On **11 Counts by report period**.
 
 #### 5.78 Monthly exceptions
 
-Tables: Run type comparison. On **11 Counts by report period**.
+Tables: Compared records, Compared exceptions. On **11 Counts by report period**.
 
 1. Create a new worksheet and rename its tab **Monthly exceptions**.
 1. **Columns:** `Measure Names`.
@@ -3188,7 +3259,7 @@ Tables: Run type comparison. On **11 Counts by report period**.
 
 #### 5.79 Monthly records with exceptions
 
-Tables: Run type comparison. On **11 Counts by report period**.
+Tables: Compared records, Compared exceptions. On **11 Counts by report period**.
 
 1. Create a new worksheet and rename its tab **Monthly records with exceptions**.
 1. **Columns:** `Measure Names`.
@@ -3204,7 +3275,7 @@ Tables: Run type comparison. On **11 Counts by report period**.
 
 #### 5.80 Monthly denied records
 
-Tables: Run type comparison. On **11 Counts by report period**.
+Tables: Compared records. On **11 Counts by report period**.
 
 1. Create a new worksheet and rename its tab **Monthly denied records**.
 1. **Columns:** `Measure Names`.
@@ -3220,7 +3291,7 @@ Tables: Run type comparison. On **11 Counts by report period**.
 
 #### 5.81 Weekly records
 
-Tables: Run type comparison. On **11 Counts by report period**.
+Tables: Compared records. On **11 Counts by report period**.
 
 1. Create a new worksheet and rename its tab **Weekly records**.
 1. **Columns:** `Measure Names`.
@@ -3236,7 +3307,7 @@ Tables: Run type comparison. On **11 Counts by report period**.
 
 #### 5.82 Weekly exceptions
 
-Tables: Run type comparison. On **11 Counts by report period**.
+Tables: Compared records, Compared exceptions. On **11 Counts by report period**.
 
 1. Create a new worksheet and rename its tab **Weekly exceptions**.
 1. **Columns:** `Measure Names`.
@@ -3252,7 +3323,7 @@ Tables: Run type comparison. On **11 Counts by report period**.
 
 #### 5.83 Weekly records with exceptions
 
-Tables: Run type comparison. On **11 Counts by report period**.
+Tables: Compared records, Compared exceptions. On **11 Counts by report period**.
 
 1. Create a new worksheet and rename its tab **Weekly records with exceptions**.
 1. **Columns:** `Measure Names`.
@@ -3268,7 +3339,7 @@ Tables: Run type comparison. On **11 Counts by report period**.
 
 #### 5.84 Weekly denied records
 
-Tables: Run type comparison. On **11 Counts by report period**.
+Tables: Compared records. On **11 Counts by report period**.
 
 1. Create a new worksheet and rename its tab **Weekly denied records**.
 1. **Columns:** `Measure Names`.
@@ -3284,7 +3355,7 @@ Tables: Run type comparison. On **11 Counts by report period**.
 
 #### 5.85 Period record list
 
-Tables: Run type comparison. On **11 Counts by report period**.
+Tables: Compared records, Compared exceptions, Compared rules, Rules run. On **11 Counts by report period**.
 
 1. Create a new worksheet and rename its tab **Period record list**.
 1. **Rows:** drag, in this order, `RUN_TYPE_COMPARE_PAIR`, `RUN_TYPE_COMPARE_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_END_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_AUTHZN_ID`, `RUN_TYPE_COMPARE_REVSN_NUM`, `RUN_TYPE_COMPARE_SERVICE_AREA`, `RUN_TYPE_COMPARE_EARLIER_DETERMINATION`, `RUN_TYPE_COMPARE_LATER_DETERMINATION`, `RUN_TYPE_COMPARE_RECORD_OUTCOME`.
@@ -3293,14 +3364,14 @@ Tables: Run type comparison. On **11 Counts by report period**.
 1. Drag `RUN_TYPE_COMPARE_LATER_BTCH_ID` onto **Detail**.
 1. Drag `RUN_TYPE_COMPARE_RECORD_KEY` onto **Detail**.
 1. Right-click `First 1,000 rows`, **Compute Using > Table (down)**.
-1. Drag `RUN_TYPE_COMPARE_ROW_KIND` onto **Filters**, tick only **Record**, OK.
+1. Drag `RUN_TYPE_COMPARE_RECORD_KIND` onto **Filters**, tick only **Record**, OK.
 1. Drag `Report to list` onto **Filters**, tick only **True**, OK.
 1. Drag `First 1,000 rows` onto **Filters**, tick only **True**, OK.
 1. Double-click the title and type: **Record detail** *(bold, 12)*, then on the same line *first 1,000 rows* *(size 9, grey)*
 
 #### 5.86 Period exception list
 
-Tables: Run type comparison. On **11 Counts by report period**.
+Tables: Compared records, Compared exceptions, Compared rules, Rules run. On **11 Counts by report period**.
 
 1. Create a new worksheet and rename its tab **Period exception list**.
 1. **Rows:** drag, in this order, `RUN_TYPE_COMPARE_PAIR`, `RUN_TYPE_COMPARE_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_END_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RUN_TYPE_COMPARE_AUTHZN_ID`, `RUN_TYPE_COMPARE_REVSN_NUM`, `RUN_TYPE_COMPARE_SERVICE_AREA`, `RUN_TYPE_COMPARE_EXCEPTION_OUTCOME`, `RUN_TYPE_COMPARE_RISK_LEVEL`, `RUN_TYPE_COMPARE_DGR_NBR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `RUN_TYPE_COMPARE_RULE_NM`, `RUN_TYPE_COMPARE_ELEMENT_NAME`.
@@ -4127,3 +4198,15 @@ Do this last, when every sheet works. The ready workbook already has it.
 | RUN_TYPE_COMPARE_LATER_RECORD_CNT | Later records |
 | RUN_TYPE_COMPARE_EARLIER_EXCEPTION_CNT | Earlier exceptions |
 | RUN_TYPE_COMPARE_LATER_EXCEPTION_CNT | Later exceptions |
+| RUN_TYPE_COMPARE_RECORD_KIND | Record kind |
+| RUN_TYPE_COMPARE_EXC_PAIR | Exception comparison |
+| RUN_TYPE_COMPARE_EXC_LATER_BTCH_ID | Exception later batch ID |
+| RUN_TYPE_COMPARE_EXC_RECORD_KEY | Exception record key |
+| RUN_TYPE_COMPARE_EXC_EARLIER_IND | Failed in earlier report |
+| RUN_TYPE_COMPARE_EXC_LATER_IND | Failed in later report |
+| RUN_TYPE_COMPARE_EXC_INSIDE_IND | Exception inside the period |
+| RUN_TYPE_COMPARE_RULE_KEY | Compared rule ID |
+| RUN_TYPE_COMPARE_SEVERITY | Rule severity text |
+| RUN_TYPE_COMPARE_RUN_BTCH_ID | Batch the rule ran on |
+| RUN_TYPE_COMPARE_RUN_RULE_ID | Rule that ran |
+| RUN_TYPE_COMPARE_RULE_RUN_IND | Rule ran |

@@ -9,7 +9,8 @@ TABLE_NAMES = {"01": "Universe sample", "02": "Sampling runs", "03": "Sampling r
                "05": "Sampling run figures", "06": "Universe sample issues", "07": "Sampling revalidation",
                "08": "Sampling refinement", "09": "Request batches",
                "11": "GRE rules", "12": "GRE results", "13": "GRE exceptions",
-               "14": "GRE rule audit", "16": "Universe ODAG1", "17": "Selection", "18": "Run type comparison", "19": "Figure cases"}
+               "14": "GRE rule audit", "16": "Universe ODAG1", "17": "Selection", "18": "Compared records", "19": "Figure cases",
+               "20": "Compared exceptions", "21": "Compared rules", "22": "Rules run"}
 
 
 def _flat(text):
@@ -26,6 +27,14 @@ def _root():
 
 def _compare():
     return next(d for d in _root().iter("datasource") if d.get("name") == "federated.odag1_compare")
+
+
+def _compare_calcs():
+    return {c.get("name")[1:-1]: c.find("calculation").get("formula") for c in _compare().findall("column") if c.find("calculation") is not None}
+
+
+def _compare_sql():
+    return " ".join(_sql(next(SQL.glob(f"{n}_*.sql")).name) for n in ("18", "20", "21", "22"))
 
 
 def _field(name):
@@ -55,10 +64,10 @@ def test_every_copy_of_a_table_sql_is_the_same():
 def test_each_table_file_is_a_named_table_in_the_workbook():
     tables, _ = _tables()
     files = sorted(SQL.glob("*.sql"))
-    assert len(files) == 17 and len(tables) == 16
-    copies = [e.text for e in _compare().iter() if e.tag.endswith("relation") and e.get("type") == "text"]
-    assert len(copies) == 3 and len(set(copies)) == 1
-    tables["Run type comparison"] = copies[0]
+    assert len(files) == 20 and len(tables) == 16
+    copies = [(e.get("name"), e.text) for e in _compare().iter() if e.tag.endswith("relation") and e.get("type") == "text"]
+    assert len(copies) == 12 and len(set(copies)) == 4
+    tables.update(copies)
     for f in files:
         assert f.read_text().strip() == tables[TABLE_NAMES[f.name[:2]]].strip(), f.name
 
@@ -260,7 +269,7 @@ def test_the_workbook_opens_on_all_records_with_no_instruction_text():
 
 
 def test_each_universe_field_is_worked_out_once_per_query():
-    for name in ("01_Universe.sql", "04_Sample.sql", "06_Universe_risks_and_errors.sql", "16_ODAG1_data.sql", "18_Run_type_comparison.sql"):
+    for name in ("01_Universe.sql", "04_Sample.sql", "06_Universe_risks_and_errors.sql", "16_ODAG1_data.sql", "18_Compared_records.sql"):
         text = _sql(name)
         assert text.count("'CONCURRENTREVIEW'") == 1 and text.count("WHEN 'APPROVED' THEN 'Approved'") == 1, name
 
@@ -447,7 +456,8 @@ def test_every_column_is_named_after_its_table():
               "05": "SAMPLING_RUN_FIGURE_", "06": "UNIVERSE_SAMPLE_ISSUE_", "07": "SAMPLING_REVALIDATION_",
               "08": "SAMPLING_REFINEMENT_", "09": "REQUEST_BATCH_", "11": "GRE_RULE_",
               "12": "GRE_RESULT_", "13": "GRE_EXCEPTION_", "14": "GRE_RUN_",
-              "16": "UNIVERSE_ODAG1_", "17": "SAMPLE_SELECTION_", "18": "RUN_TYPE_COMPARE_", "19": "FIGURE_CASE_"}
+              "16": "UNIVERSE_ODAG1_", "17": "SAMPLE_SELECTION_", "18": "RUN_TYPE_COMPARE_", "19": "FIGURE_CASE_",
+              "20": "RUN_TYPE_COMPARE_", "21": "RUN_TYPE_COMPARE_", "22": "RUN_TYPE_COMPARE_"}
     root = _root()
     for d in root.iter("datasource"):
         conn = d.find("connection")
@@ -1179,7 +1189,7 @@ def test_a_records_list_shows_one_report_and_at_most_1000_rows():
 def test_every_query_reads_the_last_13_months_except_the_settings():
     window = re.compile(r"ADD_MONTHS\(CURRENT_DATE - \(EXTRACT\(DAY FROM CURRENT_DATE\) - 1\), -13\)")
     for f in SQL.glob("*.sql"):
-        assert bool(window.search(_flat(f.read_text()))) == (f.name[:2] not in ("03", "11")), f.name
+        assert bool(window.search(_flat(f.read_text()))) == (f.name[:2] not in ("03", "11", "21")), f.name
 
 
 def test_daily_trends_open_on_the_last_30_days():
@@ -1196,7 +1206,7 @@ def test_daily_trends_open_on_the_last_30_days():
 
 
 def test_the_comparison_page_shows_what_later_reports_fixed():
-    sql = _sql("18_Run_type_comparison.sql")
+    sql = " ".join(_compare_calcs().values())
     for outcome in ("Fixed", "Still open", "New in later report", "Not in later report", "Rule not run", "Same decision", "Decision changed",
                     "Added in later report"):
         assert f"'{outcome}'" in sql, outcome
@@ -1393,7 +1403,7 @@ def test_run_types_are_matched_however_they_are_spelled():
     rule = re.compile(r"CASE (UPPER\(OTRANSLATE\([\w.]+, ' -_/&\.,\(\)', ''\)\)) WHEN 'DAILY' THEN 'DLY' WHEN 'WEEKLY' THEN 'WKLY' "
                       r"WHEN 'MONTHLY' THEN 'MNTH' WHEN 'MONTH' THEN 'MNTH' WHEN 'MNTHLY' THEN 'MNTH' WHEN 'MNT' THEN 'MNTH' "
                       r"WHEN 'ADHOC' THEN 'ADH' ELSE \1 END")
-    for n in ("01", "02", "04", "05", "06", "07", "09", "12", "13", "14", "16", "18"):
+    for n in ("01", "02", "04", "05", "06", "07", "09", "12", "13", "14", "16"):
         text = _sql(next(SQL.glob(f"{n}_*.sql")).name)
         assert rule.search(text), n
         assert not re.search(r"OTRANSLATE\((\w+\.)?Run_Ty,", rule.sub("", text), re.I), n
@@ -1401,7 +1411,7 @@ def test_run_types_are_matched_however_they_are_spelled():
 
 def test_regex_is_used_only_where_the_text_needs_it():
     used = {f.name[:2]: f.read_text().count("REGEXP_") for f in SQL.glob("*.sql")}
-    assert {n: c for n, c in used.items() if c} == {"04": 2, "11": 3, "12": 3, "13": 5, "18": 2}
+    assert {n: c for n, c in used.items() if c} == {"04": 2, "11": 3, "12": 3, "13": 5, "18": 2, "20": 2}
 
 
 def test_rule_syntax_is_not_shown():
@@ -1713,14 +1723,31 @@ def test_the_dashboard_has_no_retention_and_the_comparison_query_has_no_substr()
     for f in (TWB, DOCS / "BUILD_COMPLETE_WORKBOOK.md", DOCS / "BUILD_FROM_SCRATCH.md"):
         assert "retention" not in f.read_text().lower(), f.name
     assert not (SQL / "10_Retention.sql").exists()
-    assert not re.search(r"(?<!_)SUBSTR(ING)?\(", _sql("18_Run_type_comparison.sql"))
+    assert not re.search(r"(?<!_)SUBSTR(ING)?\(", _compare_sql())
     assert "POSITION(': ' IN run_stat.Stat_Nm) - 1" not in _sql("19_Figure_cases.sql")
 
 
 def test_the_comparison_never_fails_on_text_in_a_rule_id_or_dgr_number():
-    sql = _sql("18_Run_type_comparison.sql")
+    sql = _compare_sql()
     assert not re.search(r"(?<!TRY)CAST\((\w+\.)?(rule_id|dgr_nbr) AS (INTEGER|BIGINT|DECIMAL)", sql, re.I)
     assert sql.count("TRYCAST(TRIM(TRAILING '.' FROM TRIM(CAST(") == 3
-    assert "ON gre_rule.Rule_Nbr = compared.Rule_ID" in sql
     columns = [c for c in _root().iter("column") if c.get("name") == "[RUN_TYPE_COMPARE_DGR_NBR]"]
     assert columns and {c.get("datatype") for c in columns} == {"string"}
+
+
+def test_the_comparison_is_four_small_tables_joined_in_tableau():
+    graph = next(e for e in _compare() if e.tag.endswith("object-graph"))
+    ids = {o.get("id"): o.get("caption") for o in graph.iter("object")}
+    links = {}
+    for r in graph.find("relationships"):
+        ends = ids[r.find("first-end-point").get("object-id")], ids[r.find("second-end-point").get("object-id")]
+        links[ends] = [(e[0].get("op")[18:-1], e[1].get("op")[18:-1]) for e in r.iter("expression") if e.get("op") == "="]
+    assert links == {
+        ("Compared records", "Compared exceptions"): [("PAIR", "EXC_PAIR"), ("LATER_BTCH_ID", "EXC_LATER_BTCH_ID"), ("RECORD_KEY", "EXC_RECORD_KEY")],
+        ("Compared exceptions", "Compared rules"): [("RULE_ID", "RULE_KEY")],
+        ("Compared exceptions", "Rules run"): [("EXC_LATER_BTCH_ID", "RUN_BTCH_ID"), ("RULE_ID", "RUN_RULE_ID")]}
+    calcs = _compare_calcs()
+    for f in ("ROW_KIND", "RECORD_OUTCOME", "EXCEPTION_OUTCOME", "RISK_CATEGORY", "EARLIER_EXCEPTION_CNT", "LATER_EXCEPTION_CNT"):
+        assert f"RUN_TYPE_COMPARE_{f}" in calcs, f
+    for n in ("Records by outcome", "Decision changes", "Period record list"):
+        assert _filters(_sheet(n))["RUN_TYPE_COMPARE_RECORD_KIND"][0].get("member") == '"Record"', n
