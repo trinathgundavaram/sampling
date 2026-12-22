@@ -1,24 +1,24 @@
 # ODAG1 Sampling dashboard: build it from scratch in Tableau
 
-The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: three data sources (**ODAG1 Sampling** with 16 tables, **ODAG1 Retention** with the Retention table and **ODAG1 Run type comparison** with the comparison table), 8 parameters, 149 calculated fields, 87 worksheets, 15 click actions and **11 dashboards**, listed below. It opens on **1 All records**. The dashboards hold the last 13 months; only the **Retention** sheet counts every year.
+The workbook `ODAG1_Sampling_Dashboard.twb` (in this folder) is already built: two data sources (**ODAG1 Sampling** with 16 tables and **ODAG1 Run type comparison** with the comparison table), 8 parameters, 149 calculated fields, 86 worksheets, 15 click actions and **11 dashboards**, listed below. It opens on **1 All records**. The dashboards hold the last 13 months.
 
 **Quick start: use the ready workbook**
 
 1. Pull the repository (Part 1, step 1).
-2. Put the server name in before you open the file, so Tableau asks only for your user name and password. The file says `TERADATA_SERVER` instead of the real server name, and each of its three data sources (**ODAG1 Sampling**, **ODAG1 Retention**, **ODAG1 Run type comparison**) has its own connection, so without this Tableau asks for the server three times, and every sheet of a data source you skip stays empty. In PowerShell, with your server in place of `YOUR_SERVER`, make your own copy in Documents and open that copy (run it again after each pull):
+2. Put the server name in before you open the file, so Tableau asks only for your user name and password. The file says `TERADATA_SERVER` instead of the real server name, and each of its two data sources (**ODAG1 Sampling**, **ODAG1 Run type comparison**) has its own connection, so without this Tableau asks for the server twice, and every sheet of a data source you skip stays empty. In PowerShell, with your server in place of `YOUR_SERVER`, make your own copy in Documents and open that copy (run it again after each pull):
 
     ```
     $f = "C:\Script\frameworks\GOV_RGLTRY\Sampling\airflow_resources\docs\tableau\ODAG1_Sampling_Dashboard.twb"; (Get-Content $f -Raw) -replace 'server="TERADATA_SERVER"', 'server="YOUR_SERVER"' | Set-Content "$env:USERPROFILE\Documents\ODAG1_Sampling_Dashboard.twb" -Encoding utf8
     ```
 
    Sign in once for each data source when Tableau asks. If you cancel one, its sheets stay empty and the **Data Source** tab lists only the data sources that signed in: close the workbook without saving and open it again.
-3. Make the extract before you open any dashboard: **Data > ODAG1 Sampling > Extract Data...**, **Data Storage: Logical Tables**, **Number of Rows: All rows**, **Extract**, and save the `.hyper` file in your Documents folder. Do the same for **ODAG1 Retention** and **ODAG1 Run type comparison**. Tableau runs each of the 18 queries once. On a live connection every sheet and filter sends its own query to Teradata, and a dashboard can take 30 minutes or more. If you opened a dashboard by mistake and a **Processing request** box appears, click **Cancel**. Then publish it (Part 6).
+3. Make the extract before you open any dashboard: **Data > ODAG1 Sampling > Extract Data...**, **Data Storage: Logical Tables**, **Number of Rows: All rows**, **Extract**, and save the `.hyper` file in your Documents folder. Do the same for **ODAG1 Run type comparison**. Tableau runs each of the 17 queries once. On a live connection every sheet and filter sends its own query to Teradata, and a dashboard can take 30 minutes or more. If you opened a dashboard by mistake and a **Processing request** box appears, click **Cancel**. Then publish it (Part 6).
 4. The click actions are already in the file (Part 5 lists them). On the **Run type** cards that open on **Weekly**, untick **Customize > Show "All" Value**. On **All records**, **All exceptions**, **All samples** and **ODAG1 record**, check **Analysis > Table Layout > Advanced**: **Maximum levels of row labels** must say **50**, or the columns after the first 16 are squeezed into one.
 5. Click the **1 All records** tab, then **File > Save**, so the workbook opens there next time. Before putting it back in git, take the server name out (Part 6, step 12).
 
 If a sheet shows a red error after you sign in, open it (right-click the dashboard item, **Go to Sheet**) and compare its pills with its step in Part 4.
 
-To build it yourself instead, follow every part in order. Part 4 builds the workbook in 17 steps, one table at a time, starting with the dashboard that needs the fewest tables. After each step every sheet you have built works, so a problem shows up in the step that caused it. If the ready workbook gives error 2805CF18 or opens with blank sheets, build it by hand this way. `BUILD_COMPLETE_WORKBOOK.md` builds the same workbook part by part (all tables first, then parameters, fields, sheets, dashboards) and lists every relationship with its join condition in its section 2.3.
+To build it yourself instead, follow every part in order. Part 4 builds the workbook in 16 steps, one table at a time, starting with the dashboard that needs the fewest tables. After each step every sheet you have built works, so a problem shows up in the step that caused it. If the ready workbook gives error 2805CF18 or opens with blank sheets, build it by hand this way. `BUILD_COMPLETE_WORKBOOK.md` builds the same workbook part by part (all tables first, then parameters, fields, sheets, dashboards) and lists every relationship with its join condition in its section 2.3.
 
 Nothing is created in Teradata: Tableau only reads. The sampling tables, the ODAG1 table and GOVT_RGLTRY_RequestControl are read from **HSLABBOSS**; the GRE rules engine tables from **HSABC_V**.
 
@@ -29,7 +29,7 @@ When building by hand, follow the parts in order and type every name exactly as 
 1. Before you start
 2. Connect (2.4: if the relationships stay red; 2.5: every run type)
 3. The parameters
-4. Build it in 17 steps, one table at a time
+4. Build it in 16 steps, one table at a time
 5. The actions (links between sheets)
 6. Publish, hide the sheets and check
 7. What each requirement uses
@@ -48,7 +48,7 @@ The dashboards:
 | 6 Universe risks and errors | Exceptions by risk level, service type and rule, the records behind them, trends and the rule library |
 | 7 Weekly sample | Sample by area, targets and caps, cases to audit and their exceptions |
 | 8 Sample metrics and CPT trends | Universe to sample, sample against universe, universe checks, CPT codes, run trend |
-| 9 Operations and configuration | Sampling runs, GRE runs, batches, revalidation, refinement, retention, sampling rules |
+| 9 Operations and configuration | Sampling runs, GRE runs, batches, revalidation, refinement, sampling rules |
 | 10 Daily vs weekly vs monthly | What changes from daily to weekly to monthly reports: exceptions fixed, still open or new, and records added or changed |
 | 11 Counts by report period | Daily, weekly and monthly counts side by side for each report period: records, exceptions, records with exceptions and denied records |
 
@@ -60,7 +60,7 @@ The dashboards:
    git -C C:\Script\frameworks\GOV_RGLTRY\Sampling pull
    ```
 
-2. Open `C:\Script\frameworks\GOV_RGLTRY\Sampling\airflow_resources\docs\tableau\custom_sql\`. Each of the 18 files holds one complete query: open it in Notepad, **Ctrl+A**, **Ctrl+C**, and paste it into Tableau.
+2. Open `C:\Script\frameworks\GOV_RGLTRY\Sampling\airflow_resources\docs\tableau\custom_sql\`. Each of the 17 files holds one complete query: open it in Notepad, **Ctrl+A**, **Ctrl+C**, and paste it into Tableau.
 3. Your Teradata user needs SELECT on **HSLABBOSS** and **HSABC_V**.
 4. Building by hand: start Tableau Desktop, **File > New**, and save straight away (**File > Save As**, type **Tableau Workbook (*.twb)**) as `C:\Script\frameworks\GOV_RGLTRY\Sampling\airflow_resources\docs\tableau\ODAG1_Sampling_Dashboard_v2.twb`. Press **Ctrl+S** often.
 
@@ -98,7 +98,6 @@ Which table holds what:
 | Sampling run figures | targets, caps, candidates and selections per bucket and cap |
 | Universe sample issues | one row per data issue found in the universe (10 row-level checks) |
 | Sampling revalidation, Sampling refinement, Request batches | internal controls and framework batches |
-| Retention | rows kept per run type and batch for every table; its own data source, **ODAG1 Retention** |
 | Run type comparison | what changed between daily, weekly and monthly reports of the same dates; its own data source, **ODAG1 Run type comparison** |
 | Sampling rules | the sampling configuration |
 | GRE rules, GRE results, GRE exceptions, GRE rule audit | the rules engine: data validation rules of rule group UMCM1 (the ODAG1 table and file), results per rule and run, one exception per record per rule, and runs |
@@ -128,7 +127,7 @@ Rename the data source in step 1 already: click its name at the top left and typ
 Signed in, but the lines between the tables stay red and say *This relationship references unknown field ...*: Tableau has not read the tables' columns. One query that fails in Teradata is enough to make every line red and stop the sheets opening (error 2805CF18). Find it first: run each file in Teradata SQL Assistant with `SAMPLE 10` added at the end, or in Tableau open each table's **Edit Custom SQL** and click **Preview Results...**. Fix or report the one that fails, then **Data > ODAG1 Sampling > Refresh**. If they are still red, build the data source in Tableau and swap it in. The sheets, calculated fields and parameters stay, because every field name is the same.
 
 1. **Data > New Data Source > Teradata**, sign in.
-2. Add the 15 tables of ODAG1 Sampling as in the steps of Part 4: paste each file, rename each table, set each relationship. ODAG1 Retention is a data source of its own and is not affected.
+2. Add the 16 tables of ODAG1 Sampling as in the steps of Part 4: paste each file, rename each table, set each relationship. ODAG1 Run type comparison is a data source of its own and is not affected.
 3. Rename the new data source: right-click its name at the top of the Data pane, **Rename**, `ODAG1 Sampling (new)`.
 4. Open any sheet, for example **Case list**. **Data > Replace Data Source...**: *Current* **ODAG1 Sampling**, *Replacement* **ODAG1 Sampling (new)**, **OK**. Every sheet now reads the new one; the calculated fields are copied over.
 5. Right-click the old **ODAG1 Sampling** in the Data pane, **Close**. Rename the new one to `ODAG1 Sampling`.
@@ -146,7 +145,7 @@ Sampling may run for any run type. No query is limited to one run type. `01_Univ
 - **Report end** lists the end dates. When one period has several batches, each is listed with its batch ID.
 - Spellings are cleaned in the queries: `Daily`, `DAILY` and `DLY` all count as Daily, and so on.
 - Trends compare a report with the one before it of the same run type, and leave ad hoc runs out. A daily trend opens on the last 30 days.
-- **13 months.** Every query keeps batches loaded since the first day of the month 13 months ago. Older reports stay in Teradata; only the Retention sheet counts them.
+- **13 months.** Every query keeps batches loaded since the first day of the month 13 months ago. Older reports stay in Teradata.
 - **Batch** is a card of its own only on pages 1 to 3, where one or several can be ticked.
 
 ## Part 3: The parameters
@@ -176,7 +175,7 @@ The run type, report start and report end are not parameters: each section picks
 - **Daily trend shows**: how many days a daily trend covers, counted back from the newest daily report. Weekly and monthly trends always show the full year, and so does a daily trend that **Trend by** adds up into months, quarters or years.
 - **Late** has no parameter: a record is late when it failed a GRE timeliness rule.
 
-## Part 4: Build it in 17 steps, one table at a time
+## Part 4: Build it in 16 steps, one table at a time
 
 Each step adds one table to the data source, then the calculated fields and sheets that table makes possible, then any dashboard whose sheets are now all there. Do the steps in order. At the end of each step, open each new sheet and check it shows data before you go on; if it does not, the problem is in that step.
 
@@ -196,9 +195,8 @@ Each step adds one table to the data source, then the calculated fields and shee
 | 12 | Request batches | Batches |  |
 | 13 | Sampling revalidation | Revalidation |  |
 | 14 | Sampling rules | Sampling rules |  |
-| 15 | Sampling refinement | Refinement, Data check |  |
-| 16 | Retention | Retention | 9 Operations and configuration |
-| 17 | Run type comparison | Comparison KPIs, Exceptions by outcome, Records by outcome, Records earlier and later, Exceptions per 100 records, Fixed exceptions trend, Rules by outcome, Areas by outcome, Decision changes, Compared records, Monthly records, Monthly exceptions, Monthly records with exceptions, Monthly denied records, Weekly records, Weekly exceptions, Weekly records with exceptions, Weekly denied records, Period record list, Period exception list | 10 Daily vs weekly vs monthly, 11 Counts by report period |
+| 15 | Sampling refinement | Refinement, Data check | 9 Operations and configuration |
+| 16 | Run type comparison | Comparison KPIs, Exceptions by outcome, Records by outcome, Records earlier and later, Exceptions per 100 records, Fixed exceptions trend, Rules by outcome, Areas by outcome, Decision changes, Compared records, Monthly records, Monthly exceptions, Monthly records with exceptions, Monthly denied records, Weekly records, Weekly exceptions, Weekly records with exceptions, Weekly denied records, Period record list, Period exception list | 10 Daily vs weekly vs monthly, 11 Counts by report period |
 
 ### 4.1 Rules for every step
 
@@ -223,7 +221,7 @@ Each step adds one table to the data source, then the calculated fields and shee
 6. **Cards.** Select the sheet named in the card's row, its arrow (**More options**), **Filters**, and the field; for a parameter, **Parameters**. On the card's arrow choose the style shown and **Only Relevant Values**, so every filter narrows the others. The one exception is the **Run type** card of records and exceptions: choose **All Values in Database**, so it always lists every run type. The same run type and report cards are shared: **Apply to Worksheets > Selected Worksheets** and tick every sheet that has the same filter (its section lists them).
 7. A sheet can sit on more than one dashboard (for example the KPI rows): drag the same sheet in again.
 
-Every dashboard has the same header: a text object at x **0**, y **0**, w **960**, h **56** with a dark background (`#17233f`), the page name *(size 18, bold, white)*. Right of it come the team name *(size 11, bold, white)*, the sheet **Data as of** and a blank, all with the same dark background. To change the team name, edit that text on each page. Items start 24 pixels from the left and have 20 pixels between them. The right end of the header is for the **Download** button (the part on exporting).
+Every dashboard has the same header: a text object at x **0**, y **0**, w **900**, h **104** with a dark background (`#17233f`), padding 14 and 16 at the top. It has two lines: **Utilization Management Care Management** *(size 13, bold, `#5fd3c6`)* and the page name *(size 24, bold, white)*. Right of it come the team name *(size 14, bold, white, 38 padding at the top)*, the sheet **Data as of** and a blank, all 104 high with the same dark background. Under them a blank, 6 high and the full width, has the background `#5fd3c6`, so the banner is 110 high. To change the team name, edit that text on each page. Items start 24 pixels from the left and have 20 pixels between them. The right end of the header is for the **Download** button (the part on exporting).
 
 Every colored sheet has its **color legend** right below it, touching it. If a legend is not on the dashboard, select the sheet, click its arrow (**More options**), **Legends**, and pick the color legend; then make it **Floating** and type the position from the table. Trends with two legends show the severity legend on the left and the alert legend on the right. Legends list only the values in the data shown.
 
@@ -682,22 +680,23 @@ Tables: Universe ODAG1. On **5 Universe data**.
 
 #### Dashboard: 1 All records
 
-Size **1600 x 1152**. Header text: **All records** *(size 18, bold, white)*
+Size **1600 x 1206**. Header text: **Utilization Management Care Management** *(size 13, bold, `#5fd3c6`)*, then **All records** *(size 24, bold, white)* on the next line
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
-| Text object: *HealthSpring UM* | 960 | 0 | 180 | 56 |
-| Sheet **Data as of** (Entire View) | 1140 | 0 | 240 | 56 |
-| Blank object, background `#17233f` | 1380 | 0 | 220 | 56 |
-| Filter card `Run type (ODAG1)` (Single value (dropdown)) on **All records**, titled **Run type** | 24 | 76 | 240 | 56 |
-| Filter card `Report start (ODAG1)` (Multiple values (dropdown)) on **All records**, titled **Report start** | 284 | 76 | 240 | 56 |
-| Filter card `Report end (ODAG1)` (Multiple values (dropdown)) on **All records**, titled **Report end** | 544 | 76 | 240 | 56 |
-| Filter card `UNIVERSE_ODAG1_BTCH_ID` (Multiple values (dropdown)) on **All records**, titled **Batch** | 804 | 76 | 240 | 56 |
-| Parameter control **Reports shown** (Compact list) | 1064 | 76 | 240 | 56 |
-| Parameter control **Search** (Type in) | 1324 | 76 | 240 | 56 |
-| Filter card `UNIVERSE_ODAG1_DETERMINATION` (Multiple values (dropdown)) on **All records**, titled **Determination** | 24 | 152 | 240 | 56 |
-| Filter card `UNIVERSE_ODAG1_PROCESSING` (Multiple values (dropdown)) on **All records**, titled **Standard or expedited** | 284 | 152 | 240 | 56 |
-| Sheet **All records** (Standard) | 24 | 228 | 1552 | 900 |
+| Text object: *HealthSpring UM* | 900 | 0 | 240 | 104 |
+| Sheet **Data as of** (Entire View) | 1140 | 0 | 260 | 104 |
+| Blank object, background `#17233f` | 1400 | 0 | 200 | 104 |
+| Blank object, background `#5fd3c6` | 0 | 104 | 1600 | 6 |
+| Filter card `Run type (ODAG1)` (Single value (dropdown)) on **All records**, titled **Run type** | 24 | 130 | 240 | 56 |
+| Filter card `Report start (ODAG1)` (Multiple values (dropdown)) on **All records**, titled **Report start** | 284 | 130 | 240 | 56 |
+| Filter card `Report end (ODAG1)` (Multiple values (dropdown)) on **All records**, titled **Report end** | 544 | 130 | 240 | 56 |
+| Filter card `UNIVERSE_ODAG1_BTCH_ID` (Multiple values (dropdown)) on **All records**, titled **Batch** | 804 | 130 | 240 | 56 |
+| Parameter control **Reports shown** (Compact list) | 1064 | 130 | 240 | 56 |
+| Parameter control **Search** (Type in) | 1324 | 130 | 240 | 56 |
+| Filter card `UNIVERSE_ODAG1_DETERMINATION` (Multiple values (dropdown)) on **All records**, titled **Determination** | 24 | 206 | 240 | 56 |
+| Filter card `UNIVERSE_ODAG1_PROCESSING` (Multiple values (dropdown)) on **All records**, titled **Standard or expedited** | 284 | 206 | 240 | 56 |
+| Sheet **All records** (Standard) | 24 | 282 | 1552 | 900 |
 
 **Check step 1:** open **Data as of**, **All records**, **Universe KPIs**, **Determination KPIs**, **Processing KPIs**, **Network KPIs**, **Part B KPIs**, **Extension KPIs**, **Medical necessity KPIs**, **Overview records**, **Determination by request type**, **Universe by area**, **Universe pulls**, **Universe records**: each shows data. Open **1 All records**: every item shows data. Save (**Ctrl+S**).
 
@@ -1340,58 +1339,60 @@ Tables: GRE exceptions, Universe ODAG1. On **6 Universe risks and errors**.
 
 #### Dashboard: 2 All exceptions
 
-Size **1600 x 1206**. Header text: **All exceptions** *(size 18, bold, white)*
+Size **1600 x 1260**. Header text: **Utilization Management Care Management** *(size 13, bold, `#5fd3c6`)*, then **All exceptions** *(size 24, bold, white)* on the next line
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
-| Text object: *HealthSpring UM* | 960 | 0 | 180 | 56 |
-| Sheet **Data as of** (Entire View) | 1140 | 0 | 240 | 56 |
-| Blank object, background `#17233f` | 1380 | 0 | 220 | 56 |
-| Filter card `Run type (Exceptions)` (Single value (dropdown)) on **All exceptions**, titled **Run type** | 24 | 76 | 240 | 56 |
-| Filter card `Report start (Exceptions)` (Multiple values (dropdown)) on **All exceptions**, titled **Report start** | 284 | 76 | 240 | 56 |
-| Filter card `Report end (Exceptions)` (Multiple values (dropdown)) on **All exceptions**, titled **Report end** | 544 | 76 | 240 | 56 |
-| Filter card `GRE_EXCEPTION_RUN_KEY` (Multiple values (dropdown)) on **All exceptions**, titled **Batch** | 804 | 76 | 240 | 56 |
-| Parameter control **Reports shown** (Compact list) | 1064 | 76 | 240 | 56 |
-| Parameter control **Search** (Type in) | 1324 | 76 | 240 | 56 |
-| Filter card `GRE_EXCEPTION_SEVERITY` (Multiple values (dropdown)) on **All exceptions**, titled **Severity** | 24 | 152 | 240 | 56 |
-| Filter card `GRE_EXCEPTION_RULE_NM` (Multiple values (dropdown)) on **All exceptions**, titled **Rule** | 284 | 152 | 240 | 56 |
-| Filter card `Record risk` (Multiple values (dropdown)) on **All exceptions**, titled **Record risk** | 544 | 152 | 240 | 56 |
-| Sheet **All exceptions** (Standard) | 24 | 228 | 1552 | 900 |
-| Color legend **Record risk** of **All exceptions** | 24 | 1128 | 1552 | 54 |
+| Text object: *HealthSpring UM* | 900 | 0 | 240 | 104 |
+| Sheet **Data as of** (Entire View) | 1140 | 0 | 260 | 104 |
+| Blank object, background `#17233f` | 1400 | 0 | 200 | 104 |
+| Blank object, background `#5fd3c6` | 0 | 104 | 1600 | 6 |
+| Filter card `Run type (Exceptions)` (Single value (dropdown)) on **All exceptions**, titled **Run type** | 24 | 130 | 240 | 56 |
+| Filter card `Report start (Exceptions)` (Multiple values (dropdown)) on **All exceptions**, titled **Report start** | 284 | 130 | 240 | 56 |
+| Filter card `Report end (Exceptions)` (Multiple values (dropdown)) on **All exceptions**, titled **Report end** | 544 | 130 | 240 | 56 |
+| Filter card `GRE_EXCEPTION_RUN_KEY` (Multiple values (dropdown)) on **All exceptions**, titled **Batch** | 804 | 130 | 240 | 56 |
+| Parameter control **Reports shown** (Compact list) | 1064 | 130 | 240 | 56 |
+| Parameter control **Search** (Type in) | 1324 | 130 | 240 | 56 |
+| Filter card `GRE_EXCEPTION_SEVERITY` (Multiple values (dropdown)) on **All exceptions**, titled **Severity** | 24 | 206 | 240 | 56 |
+| Filter card `GRE_EXCEPTION_RULE_NM` (Multiple values (dropdown)) on **All exceptions**, titled **Rule** | 284 | 206 | 240 | 56 |
+| Filter card `Record risk` (Multiple values (dropdown)) on **All exceptions**, titled **Record risk** | 544 | 206 | 240 | 56 |
+| Sheet **All exceptions** (Standard) | 24 | 282 | 1552 | 900 |
+| Color legend **Record risk** of **All exceptions** | 24 | 1182 | 1552 | 54 |
 
 #### Dashboard: 5 Universe data
 
-Size **1600 x 3478**. Header text: **Universe data** *(size 18, bold, white)*
+Size **1600 x 3532**. Header text: **Utilization Management Care Management** *(size 13, bold, `#5fd3c6`)*, then **Universe data** *(size 24, bold, white)* on the next line
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
-| Text object: *HealthSpring UM* | 960 | 0 | 180 | 56 |
-| Sheet **Data as of** (Entire View) | 1140 | 0 | 240 | 56 |
-| Blank object, background `#17233f` | 1380 | 0 | 220 | 56 |
-| Filter card `Run type (ODAG1)` (Single value (dropdown)) on **Universe KPIs**, titled **Run type** | 24 | 76 | 240 | 56 |
-| Filter card `Report start (ODAG1)` (Single value (dropdown)) on **Universe KPIs**, titled **Report start** | 284 | 76 | 240 | 56 |
-| Filter card `Report end (ODAG1)` (Single value (dropdown)) on **Universe KPIs**, titled **Report end** | 544 | 76 | 240 | 56 |
-| Sheet **Universe KPIs** (Entire View) | 24 | 152 | 1552 | 130 |
-| Sheet **Determination KPIs** (Entire View) | 24 | 302 | 504 | 160 |
-| Sheet **Processing KPIs** (Entire View) | 548 | 302 | 504 | 160 |
-| Sheet **Network KPIs** (Entire View) | 1072 | 302 | 504 | 160 |
-| Sheet **Part B KPIs** (Entire View) | 24 | 482 | 504 | 160 |
-| Sheet **Extension KPIs** (Entire View) | 548 | 482 | 504 | 160 |
-| Sheet **Medical necessity KPIs** (Entire View) | 1072 | 482 | 504 | 160 |
-| Sheet **Determination by request type** (Entire View) | 24 | 662 | 610 | 300 |
-| Color legend **Record key** of **Determination by request type** | 24 | 962 | 610 | 54 |
-| Sheet **Days to decision** (Entire View) | 654 | 662 | 600 | 354 |
-| Sheet **Late records KPIs** (Entire View) | 1274 | 662 | 302 | 354 |
-| Sheet **Universe by area** (Entire View) | 24 | 1036 | 1552 | 460 |
-| Color legend **Record key** of **Universe by area** | 24 | 1496 | 1552 | 54 |
-| Parameter control **Trend by** (Compact list) | 24 | 1570 | 240 | 56 |
-| Parameter control **Daily trend shows** (Compact list) | 284 | 1570 | 240 | 56 |
-| Parameter control **Split trend by** (Compact list) | 544 | 1570 | 240 | 56 |
-| Sheet **Record trends** (Entire View) | 24 | 1646 | 1552 | 620 |
-| Color legend **Trend lines** of **Record trends** | 24 | 2266 | 1552 | 72 |
-| Sheet **Universe pulls** (Standard) | 24 | 2358 | 1552 | 440 |
-| Text object: *Detail* | 24 | 2818 | 420 | 56 |
-| Sheet **Universe records** (Standard) | 24 | 2894 | 1552 | 560 |
+| Text object: *HealthSpring UM* | 900 | 0 | 240 | 104 |
+| Sheet **Data as of** (Entire View) | 1140 | 0 | 260 | 104 |
+| Blank object, background `#17233f` | 1400 | 0 | 200 | 104 |
+| Blank object, background `#5fd3c6` | 0 | 104 | 1600 | 6 |
+| Filter card `Run type (ODAG1)` (Single value (dropdown)) on **Universe KPIs**, titled **Run type** | 24 | 130 | 240 | 56 |
+| Filter card `Report start (ODAG1)` (Single value (dropdown)) on **Universe KPIs**, titled **Report start** | 284 | 130 | 240 | 56 |
+| Filter card `Report end (ODAG1)` (Single value (dropdown)) on **Universe KPIs**, titled **Report end** | 544 | 130 | 240 | 56 |
+| Sheet **Universe KPIs** (Entire View) | 24 | 206 | 1552 | 130 |
+| Sheet **Determination KPIs** (Entire View) | 24 | 356 | 504 | 160 |
+| Sheet **Processing KPIs** (Entire View) | 548 | 356 | 504 | 160 |
+| Sheet **Network KPIs** (Entire View) | 1072 | 356 | 504 | 160 |
+| Sheet **Part B KPIs** (Entire View) | 24 | 536 | 504 | 160 |
+| Sheet **Extension KPIs** (Entire View) | 548 | 536 | 504 | 160 |
+| Sheet **Medical necessity KPIs** (Entire View) | 1072 | 536 | 504 | 160 |
+| Sheet **Determination by request type** (Entire View) | 24 | 716 | 610 | 300 |
+| Color legend **Record key** of **Determination by request type** | 24 | 1016 | 610 | 54 |
+| Sheet **Days to decision** (Entire View) | 654 | 716 | 600 | 354 |
+| Sheet **Late records KPIs** (Entire View) | 1274 | 716 | 302 | 354 |
+| Sheet **Universe by area** (Entire View) | 24 | 1090 | 1552 | 460 |
+| Color legend **Record key** of **Universe by area** | 24 | 1550 | 1552 | 54 |
+| Parameter control **Trend by** (Compact list) | 24 | 1624 | 240 | 56 |
+| Parameter control **Daily trend shows** (Compact list) | 284 | 1624 | 240 | 56 |
+| Parameter control **Split trend by** (Compact list) | 544 | 1624 | 240 | 56 |
+| Sheet **Record trends** (Entire View) | 24 | 1700 | 1552 | 620 |
+| Color legend **Trend lines** of **Record trends** | 24 | 2320 | 1552 | 72 |
+| Sheet **Universe pulls** (Standard) | 24 | 2412 | 1552 | 440 |
+| Text object: *Detail* | 24 | 2872 | 420 | 56 |
+| Sheet **Universe records** (Standard) | 24 | 2948 | 1552 | 560 |
 
 **Check step 2:** open **All exceptions**, **Risk KPIs**, **Records by risk KPIs**, **Universe trends**, **Risk trends**, **Overview exceptions**, **Days to decision**, **Late records KPIs**, **Record trends**, **Timeliness KPIs**, **Decision making error KPIs**, **Data validation error KPIs**, **Compliance flag KPIs**, **Exceptions by service type**, **Severity trends by run type**, **Top failing rules by period**, **Risk and error list**, **ODAG1 record**: each shows data. Open **2 All exceptions**: every item shows data. Open **5 Universe data**: every item shows data. Save (**Ctrl+S**).
 
@@ -1446,41 +1447,42 @@ Tables: GRE exceptions, GRE results. On **6 Universe risks and errors**.
 
 #### Dashboard: 6 Universe risks and errors
 
-Size **1600 x 4510**. Header text: **Universe risks and errors** *(size 18, bold, white)*
+Size **1600 x 4564**. Header text: **Utilization Management Care Management** *(size 13, bold, `#5fd3c6`)*, then **Universe risks and errors** *(size 24, bold, white)* on the next line
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
-| Text object: *HealthSpring UM* | 960 | 0 | 180 | 56 |
-| Sheet **Data as of** (Entire View) | 1140 | 0 | 240 | 56 |
-| Blank object, background `#17233f` | 1380 | 0 | 220 | 56 |
-| Filter card `Run type (Exceptions)` (Single value (dropdown)) on **Exceptions by service type**, titled **Run type** | 24 | 76 | 240 | 56 |
-| Filter card `Report start (Exceptions)` (Single value (dropdown)) on **Exceptions by service type**, titled **Report start** | 284 | 76 | 240 | 56 |
-| Filter card `Report end (Exceptions)` (Single value (dropdown)) on **Exceptions by service type**, titled **Report end** | 544 | 76 | 240 | 56 |
-| Sheet **Timeliness KPIs** (Entire View) | 24 | 152 | 373 | 236 |
-| Sheet **Decision making error KPIs** (Entire View) | 417 | 152 | 373 | 236 |
-| Sheet **Data validation error KPIs** (Entire View) | 24 | 408 | 373 | 236 |
-| Sheet **Compliance flag KPIs** (Entire View) | 417 | 408 | 373 | 236 |
-| Sheet **Exceptions by service type** (Entire View) | 810 | 152 | 766 | 420 |
-| Color legend **Exception count** of **Exceptions by service type** | 810 | 572 | 766 | 72 |
-| Sheet **GRE results by rule** (Standard) | 24 | 664 | 1552 | 520 |
-| Color legend **Result status** of **GRE results by rule** | 24 | 1184 | 1552 | 54 |
-| Parameter control **Trend by** (Compact list) | 24 | 1258 | 240 | 56 |
-| Parameter control **Daily trend shows** (Compact list) | 284 | 1258 | 240 | 56 |
-| Parameter control **Alert threshold (% change)** (Slider) | 544 | 1258 | 240 | 56 |
-| Sheet **Severity trends by run type** (Entire View) | 24 | 1334 | 1552 | 620 |
-| Color legend **Risk level** of **Severity trends by run type** | 24 | 1954 | 1000 | 72 |
-| Color legend **Aberration (Exceptions)** of **Severity trends by run type** | 1024 | 1954 | 552 | 72 |
-| Sheet **Top failing rules by period** (Standard) | 24 | 2046 | 1552 | 520 |
-| Color legend **Exception count** of **Top failing rules by period** | 24 | 2566 | 1552 | 54 |
-| Sheet **GRE rules** (Standard) | 24 | 2640 | 1552 | 600 |
-| Text object: *Detail* | 24 | 3260 | 420 | 56 |
-| Filter card `GRE_EXCEPTION_SEVERITY` (Multiple values (dropdown)) on **Risk and error list**, titled **Severity** | 24 | 3336 | 240 | 56 |
-| Filter card `GRE_EXCEPTION_RULE_NM` (Multiple values (dropdown)) on **Risk and error list**, titled **Rule** | 284 | 3336 | 240 | 56 |
-| Filter card `Record risk` (Multiple values (dropdown)) on **Risk and error list**, titled **Record risk** | 544 | 3336 | 240 | 56 |
-| Parameter control **Search** (Type in) | 804 | 3336 | 240 | 56 |
-| Sheet **Risk and error list** (Standard) | 24 | 3412 | 1552 | 560 |
-| Color legend **Record risk** of **Risk and error list** | 24 | 3972 | 1552 | 54 |
-| Sheet **ODAG1 record** (Standard) | 24 | 4046 | 1552 | 440 |
+| Text object: *HealthSpring UM* | 900 | 0 | 240 | 104 |
+| Sheet **Data as of** (Entire View) | 1140 | 0 | 260 | 104 |
+| Blank object, background `#17233f` | 1400 | 0 | 200 | 104 |
+| Blank object, background `#5fd3c6` | 0 | 104 | 1600 | 6 |
+| Filter card `Run type (Exceptions)` (Single value (dropdown)) on **Exceptions by service type**, titled **Run type** | 24 | 130 | 240 | 56 |
+| Filter card `Report start (Exceptions)` (Single value (dropdown)) on **Exceptions by service type**, titled **Report start** | 284 | 130 | 240 | 56 |
+| Filter card `Report end (Exceptions)` (Single value (dropdown)) on **Exceptions by service type**, titled **Report end** | 544 | 130 | 240 | 56 |
+| Sheet **Timeliness KPIs** (Entire View) | 24 | 206 | 373 | 236 |
+| Sheet **Decision making error KPIs** (Entire View) | 417 | 206 | 373 | 236 |
+| Sheet **Data validation error KPIs** (Entire View) | 24 | 462 | 373 | 236 |
+| Sheet **Compliance flag KPIs** (Entire View) | 417 | 462 | 373 | 236 |
+| Sheet **Exceptions by service type** (Entire View) | 810 | 206 | 766 | 420 |
+| Color legend **Exception count** of **Exceptions by service type** | 810 | 626 | 766 | 72 |
+| Sheet **GRE results by rule** (Standard) | 24 | 718 | 1552 | 520 |
+| Color legend **Result status** of **GRE results by rule** | 24 | 1238 | 1552 | 54 |
+| Parameter control **Trend by** (Compact list) | 24 | 1312 | 240 | 56 |
+| Parameter control **Daily trend shows** (Compact list) | 284 | 1312 | 240 | 56 |
+| Parameter control **Alert threshold (% change)** (Slider) | 544 | 1312 | 240 | 56 |
+| Sheet **Severity trends by run type** (Entire View) | 24 | 1388 | 1552 | 620 |
+| Color legend **Risk level** of **Severity trends by run type** | 24 | 2008 | 1000 | 72 |
+| Color legend **Aberration (Exceptions)** of **Severity trends by run type** | 1024 | 2008 | 552 | 72 |
+| Sheet **Top failing rules by period** (Standard) | 24 | 2100 | 1552 | 520 |
+| Color legend **Exception count** of **Top failing rules by period** | 24 | 2620 | 1552 | 54 |
+| Sheet **GRE rules** (Standard) | 24 | 2694 | 1552 | 600 |
+| Text object: *Detail* | 24 | 3314 | 420 | 56 |
+| Filter card `GRE_EXCEPTION_SEVERITY` (Multiple values (dropdown)) on **Risk and error list**, titled **Severity** | 24 | 3390 | 240 | 56 |
+| Filter card `GRE_EXCEPTION_RULE_NM` (Multiple values (dropdown)) on **Risk and error list**, titled **Rule** | 284 | 3390 | 240 | 56 |
+| Filter card `Record risk` (Multiple values (dropdown)) on **Risk and error list**, titled **Record risk** | 544 | 3390 | 240 | 56 |
+| Parameter control **Search** (Type in) | 804 | 3390 | 240 | 56 |
+| Sheet **Risk and error list** (Standard) | 24 | 3466 | 1552 | 560 |
+| Color legend **Record risk** of **Risk and error list** | 24 | 4026 | 1552 | 54 |
+| Sheet **ODAG1 record** (Standard) | 24 | 4100 | 1552 | 440 |
 
 **Check step 4:** open **GRE results by rule**: it shows data. Open **6 Universe risks and errors**: every item shows data. Save (**Ctrl+S**).
 
@@ -2070,81 +2072,83 @@ Tables: GRE exceptions, Sample, Universe ODAG1. On **7 Weekly sample**.
 
 #### Dashboard: 3 All samples
 
-Size **1600 x 1546**. Header text: **All samples** *(size 18, bold, white)*
+Size **1600 x 1600**. Header text: **Utilization Management Care Management** *(size 13, bold, `#5fd3c6`)*, then **All samples** *(size 24, bold, white)* on the next line
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
-| Text object: *HealthSpring UM* | 960 | 0 | 180 | 56 |
-| Sheet **Data as of** (Entire View) | 1140 | 0 | 240 | 56 |
-| Blank object, background `#17233f` | 1380 | 0 | 220 | 56 |
-| Filter card `SAMPLE_RPT_RUN_TY` (Single value (dropdown)) on **All samples**, titled **Run type** | 24 | 76 | 240 | 56 |
-| Filter card `Report start (Sample)` (Multiple values (dropdown)) on **All samples**, titled **Report start** | 284 | 76 | 240 | 56 |
-| Filter card `Report end (Sample)` (Multiple values (dropdown)) on **All samples**, titled **Report end** | 544 | 76 | 240 | 56 |
-| Filter card `SAMPLE_SMPL_RUN_KEY` (Multiple values (dropdown)) on **All samples**, titled **Batch** | 804 | 76 | 240 | 56 |
-| Parameter control **Reports shown** (Compact list) | 1064 | 76 | 240 | 56 |
-| Parameter control **Search** (Type in) | 1324 | 76 | 240 | 56 |
-| Filter card `SAMPLE_FUNCTIONAL_AREA` (Multiple values (dropdown)) on **All samples**, titled **Functional area** | 24 | 152 | 240 | 56 |
-| Filter card `SAMPLE_AUDITOR_TYPE` (Multiple values (dropdown)) on **All samples**, titled **Auditor** | 284 | 152 | 240 | 56 |
-| Filter card `SAMPLE_CASE_SELECTION_STAT` (Multiple values (dropdown)) on **All samples**, titled **Selection status** | 544 | 152 | 240 | 56 |
-| Sheet **All samples** (Standard) | 24 | 228 | 1552 | 800 |
-| Color legend **Case risk** of **All samples** | 24 | 1028 | 1552 | 54 |
-| Sheet **Exceptions on sampled cases** (Standard) | 24 | 1102 | 1552 | 420 |
+| Text object: *HealthSpring UM* | 900 | 0 | 240 | 104 |
+| Sheet **Data as of** (Entire View) | 1140 | 0 | 260 | 104 |
+| Blank object, background `#17233f` | 1400 | 0 | 200 | 104 |
+| Blank object, background `#5fd3c6` | 0 | 104 | 1600 | 6 |
+| Filter card `SAMPLE_RPT_RUN_TY` (Single value (dropdown)) on **All samples**, titled **Run type** | 24 | 130 | 240 | 56 |
+| Filter card `Report start (Sample)` (Multiple values (dropdown)) on **All samples**, titled **Report start** | 284 | 130 | 240 | 56 |
+| Filter card `Report end (Sample)` (Multiple values (dropdown)) on **All samples**, titled **Report end** | 544 | 130 | 240 | 56 |
+| Filter card `SAMPLE_SMPL_RUN_KEY` (Multiple values (dropdown)) on **All samples**, titled **Batch** | 804 | 130 | 240 | 56 |
+| Parameter control **Reports shown** (Compact list) | 1064 | 130 | 240 | 56 |
+| Parameter control **Search** (Type in) | 1324 | 130 | 240 | 56 |
+| Filter card `SAMPLE_FUNCTIONAL_AREA` (Multiple values (dropdown)) on **All samples**, titled **Functional area** | 24 | 206 | 240 | 56 |
+| Filter card `SAMPLE_AUDITOR_TYPE` (Multiple values (dropdown)) on **All samples**, titled **Auditor** | 284 | 206 | 240 | 56 |
+| Filter card `SAMPLE_CASE_SELECTION_STAT` (Multiple values (dropdown)) on **All samples**, titled **Selection status** | 544 | 206 | 240 | 56 |
+| Sheet **All samples** (Standard) | 24 | 282 | 1552 | 800 |
+| Color legend **Case risk** of **All samples** | 24 | 1082 | 1552 | 54 |
+| Sheet **Exceptions on sampled cases** (Standard) | 24 | 1156 | 1552 | 420 |
 
 #### Dashboard: 4 Overview
 
-Size **1600 x 4004**. Header text: **Overview** *(size 18, bold, white)*
+Size **1600 x 4058**. Header text: **Utilization Management Care Management** *(size 13, bold, `#5fd3c6`)*, then **Overview** *(size 24, bold, white)* on the next line
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
-| Text object: *HealthSpring UM* | 960 | 0 | 180 | 56 |
-| Sheet **Data as of** (Entire View) | 1140 | 0 | 240 | 56 |
-| Blank object, background `#17233f` | 1380 | 0 | 220 | 56 |
-| Text object: *ODAG1 data* | 24 | 76 | 200 | 56 |
-| Filter card `Run type (ODAG1)` (Single value (dropdown)) on **Universe KPIs**, titled **Run type** | 244 | 76 | 240 | 56 |
-| Filter card `Report start (ODAG1)` (Single value (dropdown)) on **Universe KPIs**, titled **Report start** | 504 | 76 | 240 | 56 |
-| Filter card `Report end (ODAG1)` (Single value (dropdown)) on **Universe KPIs**, titled **Report end** | 764 | 76 | 240 | 56 |
-| Sheet **Universe KPIs** (Entire View) | 24 | 152 | 1552 | 130 |
-| Sheet **Determination KPIs** (Entire View) | 24 | 302 | 504 | 160 |
-| Sheet **Processing KPIs** (Entire View) | 548 | 302 | 504 | 160 |
-| Sheet **Network KPIs** (Entire View) | 1072 | 302 | 504 | 160 |
-| Sheet **Part B KPIs** (Entire View) | 24 | 482 | 504 | 160 |
-| Sheet **Extension KPIs** (Entire View) | 548 | 482 | 504 | 160 |
-| Sheet **Medical necessity KPIs** (Entire View) | 1072 | 482 | 504 | 160 |
-| Text object: *GRE exceptions* | 24 | 662 | 200 | 56 |
-| Filter card `Run type (Exceptions)` (Single value (dropdown)) on **Risk KPIs**, titled **Run type** | 244 | 662 | 240 | 56 |
-| Filter card `Report start (Exceptions)` (Single value (dropdown)) on **Risk KPIs**, titled **Report start** | 504 | 662 | 240 | 56 |
-| Filter card `Report end (Exceptions)` (Single value (dropdown)) on **Risk KPIs**, titled **Report end** | 764 | 662 | 240 | 56 |
-| Sheet **Risk KPIs** (Entire View) | 24 | 738 | 1028 | 170 |
-| Sheet **Records by risk KPIs** (Entire View) | 1072 | 738 | 504 | 170 |
-| Text object: *Sampling* | 24 | 928 | 200 | 56 |
-| Filter card `SAMPLE_RPT_RUN_TY` (Single value (dropdown)) on **Sample KPIs**, titled **Run type** | 244 | 928 | 240 | 56 |
-| Filter card `Report start (Sample)` (Single value (dropdown)) on **Sample KPIs**, titled **Report start** | 504 | 928 | 240 | 56 |
-| Filter card `Report end (Sample)` (Single value (dropdown)) on **Sample KPIs**, titled **Report end** | 764 | 928 | 240 | 56 |
-| Sheet **Sample KPIs** (Entire View) | 24 | 1004 | 1552 | 130 |
-| Sheet **Sample determination KPIs** (Entire View) | 24 | 1154 | 504 | 200 |
-| Sheet **Sample processing KPIs** (Entire View) | 548 | 1154 | 504 | 200 |
-| Sheet **Sample network KPIs** (Entire View) | 1072 | 1154 | 504 | 200 |
-| Sheet **Sample auditor KPIs** (Entire View) | 24 | 1374 | 504 | 200 |
-| Sheet **Sample area KPIs** (Entire View) | 548 | 1374 | 504 | 200 |
-| Sheet **Sample exception KPIs** (Entire View) | 1072 | 1374 | 504 | 200 |
-| Text object: *Trends* | 24 | 1594 | 200 | 56 |
-| Parameter control **Trend by** (Compact list) | 244 | 1594 | 240 | 56 |
-| Parameter control **Daily trend shows** (Compact list) | 504 | 1594 | 240 | 56 |
-| Parameter control **Alert threshold (% change)** (Slider) | 764 | 1594 | 240 | 56 |
-| Sheet **Universe trends** (Entire View) | 24 | 1670 | 504 | 700 |
-| Sheet **Risk trends** (Entire View) | 548 | 1670 | 504 | 700 |
-| Sheet **Sample trends** (Entire View) | 1072 | 1670 | 504 | 700 |
-| Color legend **Aberration (Universe)** of **Universe trends** | 24 | 2370 | 504 | 126 |
-| Color legend **Risk level** of **Risk trends** | 548 | 2370 | 302 | 126 |
-| Color legend **Aberration (Exceptions)** of **Risk trends** | 850 | 2370 | 202 | 126 |
-| Color legend **Area group** of **Sample trends** | 1072 | 2370 | 252 | 126 |
-| Color legend **Sample determination** of **Sample trends** | 1324 | 2370 | 252 | 126 |
-| Text object: *Detail* | 24 | 2516 | 420 | 56 |
-| Sheet **Overview records** (Standard) | 24 | 2592 | 1552 | 420 |
-| Sheet **Overview exceptions** (Standard) | 24 | 3032 | 1552 | 400 |
-| Color legend **Record risk** of **Overview exceptions** | 24 | 3432 | 1552 | 54 |
-| Sheet **Overview samples** (Standard) | 24 | 3506 | 1552 | 400 |
-| Color legend **Case risk** of **Overview samples** | 24 | 3906 | 1552 | 54 |
+| Text object: *HealthSpring UM* | 900 | 0 | 240 | 104 |
+| Sheet **Data as of** (Entire View) | 1140 | 0 | 260 | 104 |
+| Blank object, background `#17233f` | 1400 | 0 | 200 | 104 |
+| Blank object, background `#5fd3c6` | 0 | 104 | 1600 | 6 |
+| Text object: *ODAG1 data* | 24 | 130 | 200 | 56 |
+| Filter card `Run type (ODAG1)` (Single value (dropdown)) on **Universe KPIs**, titled **Run type** | 244 | 130 | 240 | 56 |
+| Filter card `Report start (ODAG1)` (Single value (dropdown)) on **Universe KPIs**, titled **Report start** | 504 | 130 | 240 | 56 |
+| Filter card `Report end (ODAG1)` (Single value (dropdown)) on **Universe KPIs**, titled **Report end** | 764 | 130 | 240 | 56 |
+| Sheet **Universe KPIs** (Entire View) | 24 | 206 | 1552 | 130 |
+| Sheet **Determination KPIs** (Entire View) | 24 | 356 | 504 | 160 |
+| Sheet **Processing KPIs** (Entire View) | 548 | 356 | 504 | 160 |
+| Sheet **Network KPIs** (Entire View) | 1072 | 356 | 504 | 160 |
+| Sheet **Part B KPIs** (Entire View) | 24 | 536 | 504 | 160 |
+| Sheet **Extension KPIs** (Entire View) | 548 | 536 | 504 | 160 |
+| Sheet **Medical necessity KPIs** (Entire View) | 1072 | 536 | 504 | 160 |
+| Text object: *GRE exceptions* | 24 | 716 | 200 | 56 |
+| Filter card `Run type (Exceptions)` (Single value (dropdown)) on **Risk KPIs**, titled **Run type** | 244 | 716 | 240 | 56 |
+| Filter card `Report start (Exceptions)` (Single value (dropdown)) on **Risk KPIs**, titled **Report start** | 504 | 716 | 240 | 56 |
+| Filter card `Report end (Exceptions)` (Single value (dropdown)) on **Risk KPIs**, titled **Report end** | 764 | 716 | 240 | 56 |
+| Sheet **Risk KPIs** (Entire View) | 24 | 792 | 1028 | 170 |
+| Sheet **Records by risk KPIs** (Entire View) | 1072 | 792 | 504 | 170 |
+| Text object: *Sampling* | 24 | 982 | 200 | 56 |
+| Filter card `SAMPLE_RPT_RUN_TY` (Single value (dropdown)) on **Sample KPIs**, titled **Run type** | 244 | 982 | 240 | 56 |
+| Filter card `Report start (Sample)` (Single value (dropdown)) on **Sample KPIs**, titled **Report start** | 504 | 982 | 240 | 56 |
+| Filter card `Report end (Sample)` (Single value (dropdown)) on **Sample KPIs**, titled **Report end** | 764 | 982 | 240 | 56 |
+| Sheet **Sample KPIs** (Entire View) | 24 | 1058 | 1552 | 130 |
+| Sheet **Sample determination KPIs** (Entire View) | 24 | 1208 | 504 | 200 |
+| Sheet **Sample processing KPIs** (Entire View) | 548 | 1208 | 504 | 200 |
+| Sheet **Sample network KPIs** (Entire View) | 1072 | 1208 | 504 | 200 |
+| Sheet **Sample auditor KPIs** (Entire View) | 24 | 1428 | 504 | 200 |
+| Sheet **Sample area KPIs** (Entire View) | 548 | 1428 | 504 | 200 |
+| Sheet **Sample exception KPIs** (Entire View) | 1072 | 1428 | 504 | 200 |
+| Text object: *Trends* | 24 | 1648 | 200 | 56 |
+| Parameter control **Trend by** (Compact list) | 244 | 1648 | 240 | 56 |
+| Parameter control **Daily trend shows** (Compact list) | 504 | 1648 | 240 | 56 |
+| Parameter control **Alert threshold (% change)** (Slider) | 764 | 1648 | 240 | 56 |
+| Sheet **Universe trends** (Entire View) | 24 | 1724 | 504 | 700 |
+| Sheet **Risk trends** (Entire View) | 548 | 1724 | 504 | 700 |
+| Sheet **Sample trends** (Entire View) | 1072 | 1724 | 504 | 700 |
+| Color legend **Aberration (Universe)** of **Universe trends** | 24 | 2424 | 504 | 126 |
+| Color legend **Risk level** of **Risk trends** | 548 | 2424 | 302 | 126 |
+| Color legend **Aberration (Exceptions)** of **Risk trends** | 850 | 2424 | 202 | 126 |
+| Color legend **Area group** of **Sample trends** | 1072 | 2424 | 252 | 126 |
+| Color legend **Sample determination** of **Sample trends** | 1324 | 2424 | 252 | 126 |
+| Text object: *Detail* | 24 | 2570 | 420 | 56 |
+| Sheet **Overview records** (Standard) | 24 | 2646 | 1552 | 420 |
+| Sheet **Overview exceptions** (Standard) | 24 | 3086 | 1552 | 400 |
+| Color legend **Record risk** of **Overview exceptions** | 24 | 3486 | 1552 | 54 |
+| Sheet **Overview samples** (Standard) | 24 | 3560 | 1552 | 400 |
+| Color legend **Case risk** of **Overview samples** | 24 | 3960 | 1552 | 54 |
 
 **Check step 7:** open **All samples**, **Exceptions on sampled cases**, **Sample KPIs**, **Sample determination KPIs**, **Sample processing KPIs**, **Sample network KPIs**, **Sample auditor KPIs**, **Sample area KPIs**, **Sample exception KPIs**, **Sample trends**, **Overview samples**, **Sample mix**, **Case list**, **Exceptions of a case**: each shows data. Open **3 All samples**: every item shows data. Open **4 Overview**: every item shows data. Save (**Ctrl+S**).
 
@@ -2428,31 +2432,32 @@ Tables: Sampling runs. On **9 Operations and configuration**.
 
 #### Dashboard: 8 Sample metrics and CPT trends
 
-Size **1600 x 3906**. Header text: **Sample metrics and CPT trends** *(size 18, bold, white)*
+Size **1600 x 3960**. Header text: **Utilization Management Care Management** *(size 13, bold, `#5fd3c6`)*, then **Sample metrics and CPT trends** *(size 24, bold, white)* on the next line
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
-| Text object: *HealthSpring UM* | 960 | 0 | 180 | 56 |
-| Sheet **Data as of** (Entire View) | 1140 | 0 | 240 | 56 |
-| Blank object, background `#17233f` | 1380 | 0 | 220 | 56 |
-| Filter card `UNIVERSE_SAMPLE_RUN_TY` (Single value (dropdown)) on **Universe funnel**, titled **Run type** | 24 | 76 | 240 | 56 |
-| Filter card `Report start (Universe sample)` (Single value (dropdown)) on **Universe funnel**, titled **Report start** | 284 | 76 | 240 | 56 |
-| Filter card `Report end (Universe sample)` (Single value (dropdown)) on **Universe funnel**, titled **Report end** | 544 | 76 | 240 | 56 |
-| Parameter control **Trend by** (Compact list) | 804 | 76 | 240 | 56 |
-| Parameter control **Alert threshold (% change)** (Slider) | 1064 | 76 | 240 | 56 |
-| Sheet **Universe funnel** (Entire View) | 24 | 152 | 1552 | 440 |
-| Color legend **Exclusion check** of **Universe funnel** | 24 | 592 | 1552 | 54 |
-| Sheet **Sample vs universe** (Entire View) | 24 | 666 | 1552 | 820 |
-| Color legend **Universe determination** of **Sample vs universe** | 24 | 1486 | 1552 | 54 |
-| Sheet **Engine checks** (Standard) | 24 | 1560 | 1552 | 420 |
-| Sheet **Top CPT codes** (Entire View) | 24 | 2000 | 500 | 520 |
-| Color legend **Sample status** of **Top CPT codes** | 24 | 2520 | 500 | 72 |
-| Sheet **CPT trends** (Standard) | 544 | 2000 | 1032 | 520 |
-| Color legend **Universe case count** of **CPT trends** | 544 | 2520 | 1032 | 72 |
-| Sheet **Run trends** (Entire View) | 24 | 2612 | 1552 | 560 |
-| Color legend **Aberration (Runs)** of **Run trends** | 24 | 3172 | 1552 | 54 |
-| Text object: *Detail* | 24 | 3246 | 420 | 56 |
-| Sheet **Universe sample records** (Standard) | 24 | 3322 | 1552 | 560 |
+| Text object: *HealthSpring UM* | 900 | 0 | 240 | 104 |
+| Sheet **Data as of** (Entire View) | 1140 | 0 | 260 | 104 |
+| Blank object, background `#17233f` | 1400 | 0 | 200 | 104 |
+| Blank object, background `#5fd3c6` | 0 | 104 | 1600 | 6 |
+| Filter card `UNIVERSE_SAMPLE_RUN_TY` (Single value (dropdown)) on **Universe funnel**, titled **Run type** | 24 | 130 | 240 | 56 |
+| Filter card `Report start (Universe sample)` (Single value (dropdown)) on **Universe funnel**, titled **Report start** | 284 | 130 | 240 | 56 |
+| Filter card `Report end (Universe sample)` (Single value (dropdown)) on **Universe funnel**, titled **Report end** | 544 | 130 | 240 | 56 |
+| Parameter control **Trend by** (Compact list) | 804 | 130 | 240 | 56 |
+| Parameter control **Alert threshold (% change)** (Slider) | 1064 | 130 | 240 | 56 |
+| Sheet **Universe funnel** (Entire View) | 24 | 206 | 1552 | 440 |
+| Color legend **Exclusion check** of **Universe funnel** | 24 | 646 | 1552 | 54 |
+| Sheet **Sample vs universe** (Entire View) | 24 | 720 | 1552 | 820 |
+| Color legend **Universe determination** of **Sample vs universe** | 24 | 1540 | 1552 | 54 |
+| Sheet **Engine checks** (Standard) | 24 | 1614 | 1552 | 420 |
+| Sheet **Top CPT codes** (Entire View) | 24 | 2054 | 500 | 520 |
+| Color legend **Sample status** of **Top CPT codes** | 24 | 2574 | 500 | 72 |
+| Sheet **CPT trends** (Standard) | 544 | 2054 | 1032 | 520 |
+| Color legend **Universe case count** of **CPT trends** | 544 | 2574 | 1032 | 72 |
+| Sheet **Run trends** (Entire View) | 24 | 2666 | 1552 | 560 |
+| Color legend **Aberration (Runs)** of **Run trends** | 24 | 3226 | 1552 | 54 |
+| Text object: *Detail* | 24 | 3300 | 420 | 56 |
+| Sheet **Universe sample records** (Standard) | 24 | 3376 | 1552 | 560 |
 
 **Check step 10:** open **Run trends**, **Run log**: each shows data. Open **8 Sample metrics and CPT trends**: every item shows data. Save (**Ctrl+S**).
 
@@ -2651,37 +2656,38 @@ Tables: Figure cases, Sample, Sampling run figures. On **7 Weekly sample**.
 
 #### Dashboard: 7 Weekly sample
 
-Size **1600 x 3732**. Header text: **Weekly sample** *(size 18, bold, white)*
+Size **1600 x 3786**. Header text: **Utilization Management Care Management** *(size 13, bold, `#5fd3c6`)*, then **Weekly sample** *(size 24, bold, white)* on the next line
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
-| Text object: *HealthSpring UM* | 960 | 0 | 180 | 56 |
-| Sheet **Data as of** (Entire View) | 1140 | 0 | 240 | 56 |
-| Blank object, background `#17233f` | 1380 | 0 | 220 | 56 |
-| Filter card `SAMPLE_RPT_RUN_TY` (Single value (dropdown)) on **Sample mix**, titled **Run type** | 24 | 76 | 240 | 56 |
-| Filter card `Report start (Sample)` (Single value (dropdown)) on **Sample mix**, titled **Report start** | 284 | 76 | 240 | 56 |
-| Filter card `Report end (Sample)` (Single value (dropdown)) on **Sample mix**, titled **Report end** | 544 | 76 | 240 | 56 |
-| Parameter control **Color bars by** (Compact list) | 804 | 76 | 240 | 56 |
-| Sheet **Sample KPIs** (Entire View) | 24 | 152 | 1552 | 130 |
-| Sheet **Sample determination KPIs** (Entire View) | 24 | 302 | 504 | 200 |
-| Sheet **Sample processing KPIs** (Entire View) | 548 | 302 | 504 | 200 |
-| Sheet **Sample network KPIs** (Entire View) | 1072 | 302 | 504 | 200 |
-| Sheet **Sample auditor KPIs** (Entire View) | 24 | 522 | 504 | 200 |
-| Sheet **Sample area KPIs** (Entire View) | 548 | 522 | 504 | 200 |
-| Sheet **Sample exception KPIs** (Entire View) | 1072 | 522 | 504 | 200 |
-| Sheet **Sample mix** (Entire View) | 24 | 742 | 1552 | 440 |
-| Color legend **Bar color** of **Sample mix** | 24 | 1182 | 1552 | 54 |
-| Sheet **Target vs picked** (Standard) | 24 | 1256 | 764 | 480 |
-| Sheet **Cases left out** (Standard) | 808 | 1256 | 768 | 480 |
-| Sheet **Caps** (Standard) | 24 | 1756 | 1552 | 360 |
-| Sheet **Figure cases** (Standard) | 24 | 2136 | 1552 | 440 |
-| Text object: *Detail* | 24 | 2596 | 420 | 56 |
-| Filter card `SAMPLE_FUNCTIONAL_AREA` (Multiple values (dropdown)) on **Case list**, titled **Functional area** | 24 | 2672 | 240 | 56 |
-| Filter card `SAMPLE_DETERMINATION` (Multiple values (dropdown)) on **Case list**, titled **Determination** | 284 | 2672 | 240 | 56 |
-| Filter card `SAMPLE_AUDITOR_TYPE` (Multiple values (dropdown)) on **Case list**, titled **Auditor** | 544 | 2672 | 240 | 56 |
-| Parameter control **Search** (Type in) | 804 | 2672 | 240 | 56 |
-| Sheet **Case list** (Standard) | 24 | 2748 | 1552 | 560 |
-| Sheet **Exceptions of a case** (Standard) | 24 | 3328 | 1552 | 380 |
+| Text object: *HealthSpring UM* | 900 | 0 | 240 | 104 |
+| Sheet **Data as of** (Entire View) | 1140 | 0 | 260 | 104 |
+| Blank object, background `#17233f` | 1400 | 0 | 200 | 104 |
+| Blank object, background `#5fd3c6` | 0 | 104 | 1600 | 6 |
+| Filter card `SAMPLE_RPT_RUN_TY` (Single value (dropdown)) on **Sample mix**, titled **Run type** | 24 | 130 | 240 | 56 |
+| Filter card `Report start (Sample)` (Single value (dropdown)) on **Sample mix**, titled **Report start** | 284 | 130 | 240 | 56 |
+| Filter card `Report end (Sample)` (Single value (dropdown)) on **Sample mix**, titled **Report end** | 544 | 130 | 240 | 56 |
+| Parameter control **Color bars by** (Compact list) | 804 | 130 | 240 | 56 |
+| Sheet **Sample KPIs** (Entire View) | 24 | 206 | 1552 | 130 |
+| Sheet **Sample determination KPIs** (Entire View) | 24 | 356 | 504 | 200 |
+| Sheet **Sample processing KPIs** (Entire View) | 548 | 356 | 504 | 200 |
+| Sheet **Sample network KPIs** (Entire View) | 1072 | 356 | 504 | 200 |
+| Sheet **Sample auditor KPIs** (Entire View) | 24 | 576 | 504 | 200 |
+| Sheet **Sample area KPIs** (Entire View) | 548 | 576 | 504 | 200 |
+| Sheet **Sample exception KPIs** (Entire View) | 1072 | 576 | 504 | 200 |
+| Sheet **Sample mix** (Entire View) | 24 | 796 | 1552 | 440 |
+| Color legend **Bar color** of **Sample mix** | 24 | 1236 | 1552 | 54 |
+| Sheet **Target vs picked** (Standard) | 24 | 1310 | 764 | 480 |
+| Sheet **Cases left out** (Standard) | 808 | 1310 | 768 | 480 |
+| Sheet **Caps** (Standard) | 24 | 1810 | 1552 | 360 |
+| Sheet **Figure cases** (Standard) | 24 | 2190 | 1552 | 440 |
+| Text object: *Detail* | 24 | 2650 | 420 | 56 |
+| Filter card `SAMPLE_FUNCTIONAL_AREA` (Multiple values (dropdown)) on **Case list**, titled **Functional area** | 24 | 2726 | 240 | 56 |
+| Filter card `SAMPLE_DETERMINATION` (Multiple values (dropdown)) on **Case list**, titled **Determination** | 284 | 2726 | 240 | 56 |
+| Filter card `SAMPLE_AUDITOR_TYPE` (Multiple values (dropdown)) on **Case list**, titled **Auditor** | 544 | 2726 | 240 | 56 |
+| Parameter control **Search** (Type in) | 804 | 2726 | 240 | 56 |
+| Sheet **Case list** (Standard) | 24 | 2802 | 1552 | 560 |
+| Sheet **Exceptions of a case** (Standard) | 24 | 3382 | 1552 | 380 |
 
 **Check step 11:** open **Target vs picked**, **Cases left out**, **Caps**, **Figure cases**: each shows data. Open **7 Weekly sample**: every item shows data. Save (**Ctrl+S**).
 
@@ -2833,61 +2839,38 @@ Tables: all 15 of ODAG1 Sampling. It shows at a glance which table has no rows.
 1. Add no filter: the sheet counts every row loaded.
 1. Double-click the title and type: **Data check** *(bold, 12)*, then on the same line *rows loaded from each table; 0 = nothing to show* *(size 9, grey)*
 
-**Check step 15:** open **Refinement**, **Data check**: each shows data. Save (**Ctrl+S**).
-
-### Step 16: Retention
-
-Retention goes in **its own data source**, not in ODAG1 Sampling. It counts the rows each batch keeps in every table (ODAG1, the sample and the sampling tables), so no single table is its parent, and linking it to one would drop the batches that table does not have. **Data > New Data Source > Teradata**, sign in as in 2.1, drag **New Custom SQL** onto the empty canvas, paste `10_Retention.sql`, **OK**, rename the table **Retention** and the data source **ODAG1 Retention** (top left). Make it an extract the same way as in step 1. Each sheet reads one data source: pick **ODAG1 Retention** at the top of the Data pane before you build the Retention sheet.
-
-#### Sheet: Retention
-
-Tables: Retention. On **9 Operations and configuration**.
-
-1. Create a new worksheet and rename its tab **Retention**.
-1. **Columns:** `RETENTION_OBJECT_NM`.
-1. **Rows:** drag, in this order, `RETENTION_RUN_TY`, `RETENTION_DATA_YEAR` (if it turns green, right-click it: **Dimension**, then **Discrete**), `RETENTION_RPT_START_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RETENTION_RPT_END_DT` (right-click the pill: **Exact Date**, then **Discrete**), `RETENTION_BTCH_ID`.
-1. On the Marks card choose **Text**.
-1. Drag `SUM(RETENTION_ROW_CNT)` onto **Text**.
-1. Right-click a number in the sheet, **Format...**, **Pane** tab, **Alignment > Horizontal**: **Right**.
-1. Drag `RETENTION_RUN_TY` onto **Filters**, tick only **Weekly**, OK.
-1. Sort `RETENTION_DATA_YEAR`: click the pill's arrow, **Sort**, Sort By **Alphabetic**, **Descending**, close.
-1. Sort `RETENTION_RPT_START_DT`: click the pill's arrow, **Sort**, Sort By **Alphabetic**, **Descending**, close.
-1. Sort `RETENTION_BTCH_ID`: click the pill's arrow, **Sort**, Sort By **Alphabetic**, **Descending**, close.
-1. Double-click the title and type: **10-year retention** *(bold, 12)*
-
 #### Dashboard: 9 Operations and configuration
 
-Size **1600 x 3980**. Header text: **Operations and configuration** *(size 18, bold, white)*
+Size **1600 x 3538**. Header text: **Utilization Management Care Management** *(size 13, bold, `#5fd3c6`)*, then **Operations and configuration** *(size 24, bold, white)* on the next line
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
-| Text object: *HealthSpring UM* | 960 | 0 | 180 | 56 |
-| Sheet **Data as of** (Entire View) | 1140 | 0 | 240 | 56 |
-| Blank object, background `#17233f` | 1380 | 0 | 220 | 56 |
-| Filter card `SAMPLING_RUN_RPT_RUN_TY` (Single value (dropdown)) on **Run log**, titled **Sampling run type** | 24 | 76 | 240 | 56 |
-| Filter card `Report start (Runs)` (Single value (dropdown)) on **Run log**, titled **Report start** | 284 | 76 | 240 | 56 |
-| Filter card `Report end (Runs)` (Single value (dropdown)) on **Run log**, titled **Report end** | 544 | 76 | 240 | 56 |
-| Parameter control **Delivery deadline hour (Friday, CT)** (Slider) | 804 | 76 | 240 | 56 |
-| Sheet **Run log** (Standard) | 24 | 152 | 1552 | 420 |
-| Filter card `Run type (GRE runs)` (Single value (dropdown)) on **GRE run log**, titled **GRE run type** | 24 | 592 | 240 | 56 |
-| Sheet **GRE run log** (Standard) | 24 | 668 | 1552 | 380 |
-| Filter card `REQUEST_BATCH_RPT_RUN_TY` (Single value (dropdown)) on **Batches**, titled **Batch run type** | 24 | 1068 | 240 | 56 |
-| Filter card `Report start (Batches)` (Single value (dropdown)) on **Batches**, titled **Report start** | 284 | 1068 | 240 | 56 |
-| Filter card `Report end (Batches)` (Single value (dropdown)) on **Batches**, titled **Report end** | 544 | 1068 | 240 | 56 |
-| Sheet **Batches** (Standard) | 24 | 1144 | 1552 | 380 |
-| Filter card `SAMPLING_REVALIDATION_RUN_TY` (Single value (dropdown)) on **Revalidation**, titled **Revalidation run type** | 24 | 1544 | 240 | 56 |
-| Sheet **Revalidation** (Standard) | 24 | 1620 | 1552 | 340 |
-| Sheet **Refinement** (Standard) | 24 | 1980 | 1552 | 340 |
-| Filter card `RETENTION_RUN_TY` (Single value (dropdown)) on **Retention**, titled **Retention run type** | 24 | 2340 | 240 | 56 |
-| Sheet **Retention** (Standard) | 24 | 2416 | 1552 | 400 |
-| Sheet **Sampling rules** (Standard) | 24 | 2836 | 1552 | 560 |
-| Sheet **Data check** (Standard) | 24 | 3416 | 1552 | 540 |
+| Text object: *HealthSpring UM* | 900 | 0 | 240 | 104 |
+| Sheet **Data as of** (Entire View) | 1140 | 0 | 260 | 104 |
+| Blank object, background `#17233f` | 1400 | 0 | 200 | 104 |
+| Blank object, background `#5fd3c6` | 0 | 104 | 1600 | 6 |
+| Filter card `SAMPLING_RUN_RPT_RUN_TY` (Single value (dropdown)) on **Run log**, titled **Sampling run type** | 24 | 130 | 240 | 56 |
+| Filter card `Report start (Runs)` (Single value (dropdown)) on **Run log**, titled **Report start** | 284 | 130 | 240 | 56 |
+| Filter card `Report end (Runs)` (Single value (dropdown)) on **Run log**, titled **Report end** | 544 | 130 | 240 | 56 |
+| Parameter control **Delivery deadline hour (Friday, CT)** (Slider) | 804 | 130 | 240 | 56 |
+| Sheet **Run log** (Standard) | 24 | 206 | 1552 | 420 |
+| Filter card `Run type (GRE runs)` (Single value (dropdown)) on **GRE run log**, titled **GRE run type** | 24 | 646 | 240 | 56 |
+| Sheet **GRE run log** (Standard) | 24 | 722 | 1552 | 380 |
+| Filter card `REQUEST_BATCH_RPT_RUN_TY` (Single value (dropdown)) on **Batches**, titled **Batch run type** | 24 | 1122 | 240 | 56 |
+| Filter card `Report start (Batches)` (Single value (dropdown)) on **Batches**, titled **Report start** | 284 | 1122 | 240 | 56 |
+| Filter card `Report end (Batches)` (Single value (dropdown)) on **Batches**, titled **Report end** | 544 | 1122 | 240 | 56 |
+| Sheet **Batches** (Standard) | 24 | 1198 | 1552 | 380 |
+| Filter card `SAMPLING_REVALIDATION_RUN_TY` (Single value (dropdown)) on **Revalidation**, titled **Revalidation run type** | 24 | 1598 | 240 | 56 |
+| Sheet **Revalidation** (Standard) | 24 | 1674 | 1552 | 340 |
+| Sheet **Refinement** (Standard) | 24 | 2034 | 1552 | 340 |
+| Sheet **Sampling rules** (Standard) | 24 | 2394 | 1552 | 560 |
+| Sheet **Data check** (Standard) | 24 | 2974 | 1552 | 540 |
 
-**Check step 16:** open **Retention**: it shows data. Open **9 Operations and configuration**: every item shows data. Save (**Ctrl+S**).
+**Check step 15:** open **Refinement**, **Data check**: each shows data. Open **9 Operations and configuration**: every item shows data. Save (**Ctrl+S**).
 
-### Step 17: Run type comparison
+### Step 16: Run type comparison
 
-This goes in **its own data source** too, because one row compares two reports. **Data > New Data Source > Teradata**, sign in as in 2.1, drag **New Custom SQL** onto the empty canvas, paste `18_Run_type_comparison.sql`, **OK**, rename the table **Run type comparison** and the data source **ODAG1 Run type comparison** (top left). Make it an extract the same way as in step 1. Pick it at the top of the Data pane before you create the fields and sheets of this step.
+This goes in **its own data source**, because one row compares two reports. **Data > New Data Source > Teradata**, sign in as in 2.1, drag **New Custom SQL** onto the empty canvas, paste `18_Run_type_comparison.sql`, **OK**, rename the table **Run type comparison** and the data source **ODAG1 Run type comparison** (top left). Make it an extract the same way as in step 1. Pick it at the top of the Data pane before you create the fields and sheets of this step.
 
 The **ODAG1 Run type comparison** data source reads `18_Run_type_comparison.sql`. It compares each weekly or monthly report with the earlier reports of the same dates (daily to weekly, daily to monthly, weekly to monthly), record by record and rule by rule, over the last 13 months:
 
@@ -3510,58 +3493,60 @@ Tables: Run type comparison. On **11 Counts by report period**.
 
 #### Dashboard: 10 Daily vs weekly vs monthly
 
-Size **1600 x 2856**. Header text: **Daily vs weekly vs monthly** *(size 18, bold, white)*
+Size **1600 x 2910**. Header text: **Utilization Management Care Management** *(size 13, bold, `#5fd3c6`)*, then **Daily vs weekly vs monthly** *(size 24, bold, white)* on the next line
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
-| Text object: *HealthSpring UM* | 960 | 0 | 180 | 56 |
-| Sheet **Data as of** (Entire View) | 1140 | 0 | 240 | 56 |
-| Blank object, background `#17233f` | 1380 | 0 | 220 | 56 |
-| Filter card `RUN_TYPE_COMPARE_PAIR` (Single value (dropdown)) on **Comparison KPIs**, titled **Comparison** | 24 | 76 | 240 | 56 |
-| Filter card `RUN_TYPE_COMPARE_PERIOD` (Single value (dropdown)) on **Comparison KPIs**, titled **Later report** | 284 | 76 | 240 | 56 |
-| Sheet **Comparison KPIs** (Entire View) | 24 | 152 | 1552 | 130 |
-| Sheet **Exceptions by outcome** (Entire View) | 24 | 302 | 766 | 300 |
-| Color legend **Exception outcome** of **Exceptions by outcome** | 24 | 602 | 766 | 54 |
-| Sheet **Records by outcome** (Entire View) | 810 | 302 | 766 | 300 |
-| Color legend **Record outcome** of **Records by outcome** | 810 | 602 | 766 | 54 |
-| Sheet **Records earlier and later** (Entire View) | 24 | 676 | 504 | 460 |
-| Color legend **Measure Names** of **Records earlier and later** | 24 | 1136 | 504 | 72 |
-| Sheet **Exceptions per 100 records** (Entire View) | 548 | 676 | 504 | 460 |
-| Color legend **Measure Names** of **Exceptions per 100 records** | 548 | 1136 | 504 | 72 |
-| Sheet **Fixed exceptions trend** (Entire View) | 1072 | 676 | 504 | 532 |
-| Sheet **Rules by outcome** (Standard) | 24 | 1228 | 1552 | 520 |
-| Color legend **Exceptions** of **Rules by outcome** | 24 | 1748 | 1552 | 54 |
-| Sheet **Areas by outcome** (Entire View) | 24 | 1822 | 766 | 300 |
-| Color legend **Exceptions** of **Areas by outcome** | 24 | 2122 | 766 | 54 |
-| Sheet **Decision changes** (Entire View) | 810 | 1822 | 766 | 300 |
-| Color legend **Records** of **Decision changes** | 810 | 2122 | 766 | 54 |
-| Text object: *Detail* | 24 | 2196 | 420 | 56 |
-| Sheet **Compared records** (Standard) | 24 | 2272 | 1552 | 560 |
+| Text object: *HealthSpring UM* | 900 | 0 | 240 | 104 |
+| Sheet **Data as of** (Entire View) | 1140 | 0 | 260 | 104 |
+| Blank object, background `#17233f` | 1400 | 0 | 200 | 104 |
+| Blank object, background `#5fd3c6` | 0 | 104 | 1600 | 6 |
+| Filter card `RUN_TYPE_COMPARE_PAIR` (Single value (dropdown)) on **Comparison KPIs**, titled **Comparison** | 24 | 130 | 240 | 56 |
+| Filter card `RUN_TYPE_COMPARE_PERIOD` (Single value (dropdown)) on **Comparison KPIs**, titled **Later report** | 284 | 130 | 240 | 56 |
+| Sheet **Comparison KPIs** (Entire View) | 24 | 206 | 1552 | 130 |
+| Sheet **Exceptions by outcome** (Entire View) | 24 | 356 | 766 | 300 |
+| Color legend **Exception outcome** of **Exceptions by outcome** | 24 | 656 | 766 | 54 |
+| Sheet **Records by outcome** (Entire View) | 810 | 356 | 766 | 300 |
+| Color legend **Record outcome** of **Records by outcome** | 810 | 656 | 766 | 54 |
+| Sheet **Records earlier and later** (Entire View) | 24 | 730 | 504 | 460 |
+| Color legend **Measure Names** of **Records earlier and later** | 24 | 1190 | 504 | 72 |
+| Sheet **Exceptions per 100 records** (Entire View) | 548 | 730 | 504 | 460 |
+| Color legend **Measure Names** of **Exceptions per 100 records** | 548 | 1190 | 504 | 72 |
+| Sheet **Fixed exceptions trend** (Entire View) | 1072 | 730 | 504 | 532 |
+| Sheet **Rules by outcome** (Standard) | 24 | 1282 | 1552 | 520 |
+| Color legend **Exceptions** of **Rules by outcome** | 24 | 1802 | 1552 | 54 |
+| Sheet **Areas by outcome** (Entire View) | 24 | 1876 | 766 | 300 |
+| Color legend **Exceptions** of **Areas by outcome** | 24 | 2176 | 766 | 54 |
+| Sheet **Decision changes** (Entire View) | 810 | 1876 | 766 | 300 |
+| Color legend **Records** of **Decision changes** | 810 | 2176 | 766 | 54 |
+| Text object: *Detail* | 24 | 2250 | 420 | 56 |
+| Sheet **Compared records** (Standard) | 24 | 2326 | 1552 | 560 |
 
 #### Dashboard: 11 Counts by report period
 
-Size **1600 x 2708**. Header text: **Counts by report period** *(size 18, bold, white)*
+Size **1600 x 2762**. Header text: **Utilization Management Care Management** *(size 13, bold, `#5fd3c6`)*, then **Counts by report period** *(size 24, bold, white)* on the next line
 
 | Item | x | y | w | h |
 |---|---|---|---|---|
-| Text object: *HealthSpring UM* | 960 | 0 | 180 | 56 |
-| Sheet **Data as of** (Entire View) | 1140 | 0 | 240 | 56 |
-| Blank object, background `#17233f` | 1380 | 0 | 220 | 56 |
-| Text object: *Monthly reports* | 24 | 76 | 1552 | 56 |
-| Sheet **Monthly records** (Fit Width) | 24 | 132 | 766 | 360 |
-| Sheet **Monthly exceptions** (Fit Width) | 810 | 132 | 766 | 360 |
-| Sheet **Monthly records with exceptions** (Fit Width) | 24 | 512 | 766 | 360 |
-| Sheet **Monthly denied records** (Fit Width) | 810 | 512 | 766 | 360 |
-| Text object: *Weekly reports* | 24 | 892 | 1552 | 56 |
-| Sheet **Weekly records** (Fit Width) | 24 | 948 | 766 | 360 |
-| Sheet **Weekly exceptions** (Fit Width) | 810 | 948 | 766 | 360 |
-| Sheet **Weekly records with exceptions** (Fit Width) | 24 | 1328 | 766 | 360 |
-| Sheet **Weekly denied records** (Fit Width) | 810 | 1328 | 766 | 360 |
-| Text object: *Detail* | 24 | 1708 | 420 | 56 |
-| Sheet **Period record list** (Standard) | 24 | 1784 | 1552 | 440 |
-| Sheet **Period exception list** (Standard) | 24 | 2244 | 1552 | 440 |
+| Text object: *HealthSpring UM* | 900 | 0 | 240 | 104 |
+| Sheet **Data as of** (Entire View) | 1140 | 0 | 260 | 104 |
+| Blank object, background `#17233f` | 1400 | 0 | 200 | 104 |
+| Blank object, background `#5fd3c6` | 0 | 104 | 1600 | 6 |
+| Text object: *Monthly reports* | 24 | 130 | 1552 | 56 |
+| Sheet **Monthly records** (Fit Width) | 24 | 186 | 766 | 360 |
+| Sheet **Monthly exceptions** (Fit Width) | 810 | 186 | 766 | 360 |
+| Sheet **Monthly records with exceptions** (Fit Width) | 24 | 566 | 766 | 360 |
+| Sheet **Monthly denied records** (Fit Width) | 810 | 566 | 766 | 360 |
+| Text object: *Weekly reports* | 24 | 946 | 1552 | 56 |
+| Sheet **Weekly records** (Fit Width) | 24 | 1002 | 766 | 360 |
+| Sheet **Weekly exceptions** (Fit Width) | 810 | 1002 | 766 | 360 |
+| Sheet **Weekly records with exceptions** (Fit Width) | 24 | 1382 | 766 | 360 |
+| Sheet **Weekly denied records** (Fit Width) | 810 | 1382 | 766 | 360 |
+| Text object: *Detail* | 24 | 1762 | 420 | 56 |
+| Sheet **Period record list** (Standard) | 24 | 1838 | 1552 | 440 |
+| Sheet **Period exception list** (Standard) | 24 | 2298 | 1552 | 440 |
 
-**Check step 17:** open **Comparison KPIs**, **Exceptions by outcome**, **Records by outcome**, **Records earlier and later**, **Exceptions per 100 records**, **Fixed exceptions trend**, **Rules by outcome**, **Areas by outcome**, **Decision changes**, **Compared records**, **Monthly records**, **Monthly exceptions**, **Monthly records with exceptions**, **Monthly denied records**, **Weekly records**, **Weekly exceptions**, **Weekly records with exceptions**, **Weekly denied records**, **Period record list**, **Period exception list**: each shows data. Open **10 Daily vs weekly vs monthly**: every item shows data. Open **11 Counts by report period**: every item shows data. Save (**Ctrl+S**).
+**Check step 16:** open **Comparison KPIs**, **Exceptions by outcome**, **Records by outcome**, **Records earlier and later**, **Exceptions per 100 records**, **Fixed exceptions trend**, **Rules by outcome**, **Areas by outcome**, **Decision changes**, **Compared records**, **Monthly records**, **Monthly exceptions**, **Monthly records with exceptions**, **Monthly denied records**, **Weekly records**, **Weekly exceptions**, **Weekly records with exceptions**, **Weekly denied records**, **Period record list**, **Period exception list**: each shows data. Open **10 Daily vs weekly vs monthly**: every item shows data. Open **11 Counts by report period**: every item shows data. Save (**Ctrl+S**).
 
 ## Part 5: The actions (links between sheets)
 
@@ -3605,7 +3590,7 @@ The drill-through reads the record key from each exception: `13_GRE_exceptions.s
 
 Publish the data source so Tableau Server refreshes it:
 
-1. Publish the three data sources, **ODAG1 Sampling**, **ODAG1 Retention** and **ODAG1 Run type comparison**, the same way: **Server > Publish Data Source > ODAG1 Sampling**. Choose the project; under **Authentication** choose **Embedded password**; tick **Update workbook to use the published data source**; **Publish**.
+1. Publish the two data sources, **ODAG1 Sampling** and **ODAG1 Run type comparison**, the same way: **Server > Publish Data Source > ODAG1 Sampling**. Choose the project; under **Authentication** choose **Embedded password**; tick **Update workbook to use the published data source**; **Publish**.
 2. On Tableau Server, open the published data source, **Extract Refreshes** tab, **New Extract Refresh**: **Full refresh**, the schedule you want (for example daily at 6 AM and 2 PM), **Create**.
 
 **Let the extract do the work.** After the extract is made, choose **Data > ODAG1 Sampling > Extract > Compute Calculations Now**. Tableau then stores the fields that depend on one row only (risk levels, labels, record keys). It cannot store totals, shares, change against the prior report or anything that uses a parameter; those are worked out from the extract when a page opens. On Tableau Server the refresh keeps the stored fields.
@@ -3614,7 +3599,7 @@ Why this does not run out of spool:
 
 - Every query of **ODAG1 Sampling** reads one big table, with no cross join and no join between two big tables. Which report is newest, how many batches share a date and how many exceptions a record has are worked out in Teradata, so Tableau does not work them out on every click. `18_Run_type_comparison.sql` is the one query that compares the big tables with themselves, and only over batches whose dates match. The joins that used to run in Teradata (Universe to SampleSelection, Universe to the issue list) are now relationships, and Tableau does them inside the extract.
 - **Logical tables** makes Tableau pull each table with its own query, so no query joins the tables.
-- The queries read the last 13 months, so the extract holds about a tenth of the 110 million rows of ten years. `10_Retention.sql` reads every year, but it only counts. If the refresh of **Universe ODAG1** alone still reports *No more spool space*, the query itself is fine but the answer is bigger than your Teradata user's spool limit: ask the DBA to raise spool for the account that refreshes the extract.
+- The queries read the last 13 months, so the extract holds about a tenth of the 110 million rows of ten years. If the refresh of **Universe ODAG1** alone still reports *No more spool space*, the query itself is fine but the answer is bigger than your Teradata user's spool limit: ask the DBA to raise spool for the account that refreshes the extract.
 
 Then hide the sheets and check:
 
@@ -3648,7 +3633,6 @@ From *Clinical Audit Sample Optimization* (Phase 1, HealthSpring UM).
 | 2.04 Summary and detail: rule, category (the severity), risk, priority | 4 Overview, 2 All exceptions, 6 Universe risks and errors | Risk KPIs, Records by risk KPIs, the four tiles by type (Timeliness KPIs to Compliance flag KPIs), Risk and error list (sorted by risk), ODAG1 record |
 | 2.05 Notify teams | not a dashboard item | outside the dashboards |
 | 2.06 Runs every day, many users | 9 Operations and configuration | GRE run log |
-| 3.01, 3.02, 6.01, 6.02 Store inputs and outputs 10 years | 9 Operations and configuration | Retention |
 | 4.01 Weekly sample criteria and mix | 3 All samples, 7 Weekly sample, 8 Sample metrics and CPT trends | All samples, Sample mix, Target vs picked, Caps, Cases left out, Universe funnel, Sample vs universe, Top CPT codes, CPT trends |
 | 4.02 Validate against history | 9 Operations and configuration | Revalidation |
 | 4.03 Sample by Friday 3pm CT: prioritized cases, area, clinical auditor, risks | 7 Weekly sample, 3 All samples, 9 Operations and configuration | Case list, Exceptions of a case, All samples, Exceptions on sampled cases, Run log (Delivery on time or late) |
@@ -4006,13 +3990,6 @@ Do this last, when every sheet works. The ready workbook already has it.
 | GRE_EXCEPTION_RUN_TY_LABEL | Exception run type label |
 | GRE_EXCEPTION_BATCH_RECORDS | Records checked |
 | UNIVERSE_SAMPLE_AREA_GROUP | Universe area group |
-| RETENTION_RUN_TY | Run type |
-| RETENTION_DATA_YEAR | Data year |
-| RETENTION_RPT_START_DT | Report start date |
-| RETENTION_RPT_END_DT | Report end date |
-| RETENTION_BTCH_ID | Batch ID |
-| RETENTION_OBJECT_NM | Object name |
-| RETENTION_ROW_CNT | Row count |
 | UNIVERSE_ODAG1_REPORT_RANK | Report rank |
 | UNIVERSE_ODAG1_NEWEST_LOAD_IND | Newest load flag |
 | UNIVERSE_ODAG1_PERIOD_BATCHES | Batches in the period |

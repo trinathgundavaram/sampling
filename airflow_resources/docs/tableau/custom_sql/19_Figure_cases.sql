@@ -77,5 +77,5 @@ FROM (
         OR (UPPER(REGEXP_REPLACE(run_stat.Stat_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'CAP'
             AND case_rows.Selected_Ind = 0
             AND SIGN(POSITION(': ' IN run_stat.Stat_Nm)) = 1
-            AND case_rows.Not_Selected_Rsn_Txt LIKE 'Over cap ' || SUBSTR(run_stat.Stat_Nm, 1, POSITION(': ' IN run_stat.Stat_Nm) - 1) || ': bucket ' || TRIM(SUBSTR(run_stat.Stat_Nm, POSITION(': ' IN run_stat.Stat_Nm) + 2)) || ' already%')
+            AND case_rows.Not_Selected_Rsn_Txt LIKE 'Over cap ' || REGEXP_REPLACE(run_stat.Stat_Nm, ': .*$', '', 1, 1, 'c') || ': bucket ' || TRIM(SUBSTR(run_stat.Stat_Nm, POSITION(': ' IN run_stat.Stat_Nm) + 2)) || ' already%')
 ) figure_cases

@@ -8,7 +8,7 @@ SQL = DOCS / "custom_sql"
 TABLE_NAMES = {"01": "Universe sample", "02": "Sampling runs", "03": "Sampling rules", "04": "Sample",
                "05": "Sampling run figures", "06": "Universe sample issues", "07": "Sampling revalidation",
                "08": "Sampling refinement", "09": "Request batches",
-               "10": "Retention", "11": "GRE rules", "12": "GRE results", "13": "GRE exceptions",
+               "11": "GRE rules", "12": "GRE results", "13": "GRE exceptions",
                "14": "GRE rule audit", "16": "Universe ODAG1", "17": "Selection", "18": "Run type comparison", "19": "Figure cases"}
 
 
@@ -22,10 +22,6 @@ def _sql(name):
 
 def _root():
     return ET.parse(TWB).getroot()
-
-
-def _retention():
-    return next(d for d in _root().iter("datasource") if d.get("name") == "federated.odag1_retention")
 
 
 def _compare():
@@ -53,40 +49,13 @@ def test_every_copy_of_a_table_sql_is_the_same():
 
 def test_each_table_file_is_a_named_table_in_the_workbook():
     tables, _ = _tables()
-    retention = _retention()
     files = sorted(SQL.glob("*.sql"))
-    assert len(files) == 18 and len(tables) == 16 and "Retention" not in tables
-    tables["Retention"] = retention.find("connection").find("_.fcp.ObjectModelEncapsulateLegacy.true...relation").text
+    assert len(files) == 17 and len(tables) == 16
     copies = [e.text for e in _compare().iter() if e.tag.endswith("relation") and e.get("type") == "text"]
     assert len(copies) == 3 and len(set(copies)) == 1
     tables["Run type comparison"] = copies[0]
     for f in files:
         assert f.read_text().strip() == tables[TABLE_NAMES[f.name[:2]]].strip(), f.name
-
-
-def test_retention_is_its_own_data_source_with_no_link():
-    retention = _retention()
-    graph = next(e for e in retention if e.tag.endswith("object-graph"))
-    assert [o.get("caption") for o in graph.iter("object")] == ["Retention"]
-    assert graph.find("relationships") is None
-    sheet = next(w for w in _root().find("worksheets") if w.get("name") == "Retention")
-    assert [d.get("name") for d in sheet.find("table/view/datasources")] == ["federated.odag1_retention"]
-
-
-def test_retention_counts_rows_per_run_type_and_batch_grouped_by_year():
-    sql = _sql("10_Retention.sql")
-    assert sql.count("AS Run_Ty, TRIM(") == 6 and sql.count("GROUP BY 1, 2, 3") == 6
-    assert "SamplingRefinement" not in sql
-    assert "ON report_period.Rc_Btch_ID = retention_rows.Btch_ID AND report_period.Rc_Run_Ty = retention_rows.Run_Ty" in sql
-    root = _root()
-    sheet = next(w for w in root.find("worksheets") if w.get("name") == "Retention")
-    assert re.findall(r"RETENTION_\w+", sheet.find("table/rows").text) == [
-        "RETENTION_RUN_TY", "RETENTION_DATA_YEAR", "RETENTION_RPT_START_DT", "RETENTION_RPT_END_DT", "RETENTION_BTCH_ID"]
-    run_type = "[federated.odag1_retention].[none:RETENTION_RUN_TY:nk]"
-    picked = next(f for f in sheet.iter("filter") if f.get("column") == run_type)
-    assert [g.get("member") for g in picked.iter("groupfilter")] == ['"WKLY"']
-    dash = next(d for d in root.find("dashboards") if d.get("name").startswith("9 "))
-    assert run_type in [z.get("param") for z in dash.iter("zone") if z.get("type") == "filter"]
 
 
 PICKS = {"UNIVERSE_ODAG1_RUN_TY": "Calculation_065", "GRE_EXCEPTION_RPT_RUN_TY": "Calculation_066",
@@ -178,7 +147,7 @@ def test_the_workbook_has_every_sheet_dashboard_parameter_and_calculation():
     sheets = [w.get("name") for w in root.find("worksheets")]
     assert len(params.findall("column")) == 8
     assert len(calcs) == 115
-    assert len(sheets) == 87
+    assert len(sheets) == 86
     assert [d.get("name") for d in root.find("dashboards")] == [
         "1 All records", "2 All exceptions", "3 All samples", "4 Overview", "5 Universe data",
         "6 Universe risks and errors", "7 Weekly sample", "8 Sample metrics and CPT trends",
@@ -339,7 +308,7 @@ def test_every_sheet_dashboard_and_window_carries_the_id_tableau_tracks_it_by():
     ids = {}
     for e in list(root.find("worksheets")) + list(root.find("dashboards")):
         ids[e.get("name")] = e.find("simple-id").get("uuid")
-    assert len(set(ids.values())) == len(ids) == 98
+    assert len(set(ids.values())) == len(ids) == 97
     for w in root.find("windows"):
         assert w.find("simple-id").get("uuid") == ids[w.get("name")], w.get("name")
 
@@ -382,8 +351,6 @@ def test_the_sdo_tables_read_only_current_rows_that_are_not_deleted():
     for name in ("01_Universe.sql", "04_Sample.sql", "06_Universe_risks_and_errors.sql", "16_ODAG1_data.sql"):
         text = _sql(name)
         assert "ETL_IS_CURR_IND)) = 'Y'" in text and "ETL_IS_DEL_IND)) = 'N'" in text, name
-    retention = _sql("10_Retention.sql")
-    assert retention.count("UPPER(TRIM(ETL_IS_CURR_IND)) = 'Y' AND UPPER(TRIM(ETL_IS_DEL_IND)) = 'N'") == 2
 
 
 def test_gre_exceptions_read_the_record_key_from_the_key_values_by_name():
@@ -410,7 +377,7 @@ def test_no_calendar_or_run_parameter_drives_the_dates():
     params = {c.get("caption") for c in next(d for d in root.iter("datasource") if d.get("name") == "Parameters")}
     assert not params & {"Report from", "Report to", "GRE run", "Batch", "Report period", "Run type"}
     assert {d.get("name") for d in root.find("datasources")} == {
-        "Parameters", "federated.odag1_sampling", "federated.odag1_retention", "federated.odag1_compare"}
+        "Parameters", "federated.odag1_sampling", "federated.odag1_compare"}
     text = TWB.read_text()
     for gone in ("Parameter 7]", "Parameter 10]", "Parameter 11]", "odag1_report_periods"):
         assert gone not in text, gone
@@ -472,7 +439,7 @@ def test_clicks_open_the_records_behind_them():
 def test_every_column_is_named_after_its_table():
     prefix = {"01": "UNIVERSE_SAMPLE_", "02": "SAMPLING_RUN_", "03": "SAMPLING_RULE_", "04": "SAMPLE_",
               "05": "SAMPLING_RUN_FIGURE_", "06": "UNIVERSE_SAMPLE_ISSUE_", "07": "SAMPLING_REVALIDATION_",
-              "08": "SAMPLING_REFINEMENT_", "09": "REQUEST_BATCH_", "10": "RETENTION_", "11": "GRE_RULE_",
+              "08": "SAMPLING_REFINEMENT_", "09": "REQUEST_BATCH_", "11": "GRE_RULE_",
               "12": "GRE_RESULT_", "13": "GRE_EXCEPTION_", "14": "GRE_RUN_",
               "16": "UNIVERSE_ODAG1_", "17": "SAMPLE_SELECTION_", "18": "RUN_TYPE_COMPARE_", "19": "FIGURE_CASE_"}
     root = _root()
@@ -1204,10 +1171,10 @@ def test_a_records_list_shows_one_report_and_at_most_1000_rows():
                                        "Period exception list"]
 
 
-def test_every_query_reads_the_last_13_months_except_the_settings_and_retention():
+def test_every_query_reads_the_last_13_months_except_the_settings():
     window = re.compile(r"ADD_MONTHS\(CURRENT_DATE - \(EXTRACT\(DAY FROM CURRENT_DATE\) - 1\), -13\)")
     for f in SQL.glob("*.sql"):
-        assert bool(window.search(_flat(f.read_text()))) == (f.name[:2] not in ("03", "08", "10", "11")), f.name
+        assert bool(window.search(_flat(f.read_text()))) == (f.name[:2] not in ("03", "08", "11")), f.name
 
 
 def test_daily_trends_open_on_the_last_30_days():
@@ -1240,7 +1207,7 @@ def test_the_comparison_page_shows_what_later_reports_fixed():
 def test_top_lists_have_no_keep_only_button_and_number_tables_line_up():
     for n in ("Top failing rules by period", "Top CPT codes", "CPT trends", "Rules by outcome"):
         assert _sheet(n).find("table/panes/pane/customized-tooltip").get("show-buttons") == "false", n
-    for n in ("Target vs picked", "Caps", "Cases left out", "Days to decision", "Universe pulls", "GRE run log", "Batches", "Revalidation", "Sampling rules", "Retention"):
+    for n in ("Target vs picked", "Caps", "Cases left out", "Days to decision", "Universe pulls", "GRE run log", "Batches", "Revalidation", "Sampling rules"):
         assert any(f.get("attr") == "text-align" and f.get("value") == "right" for f in _sheet(n).iter("format")), n
 
 
@@ -1419,7 +1386,7 @@ def test_dismissed_is_shown_beside_approved_and_denied():
 
 def test_run_types_are_matched_however_they_are_spelled():
     rule = re.compile(r"OREPLACE\(OREPLACE\(OREPLACE\(UPPER\(REGEXP_REPLACE\([\w.]+, '\[\^A-Za-z0-9\]', '', 1, 0, 'c'\)\), 'DAI', 'D'\), 'WEE', 'W'\), 'ADHOC', 'ADH'\)")
-    for n in ("01", "02", "04", "05", "06", "07", "09", "10", "12", "13", "14", "16"):
+    for n in ("01", "02", "04", "05", "06", "07", "09", "12", "13", "14", "16"):
         text = _sql(next(SQL.glob(f"{n}_*.sql")).name)
         assert rule.search(text), n
         bare = re.sub(rule, "", text)
@@ -1644,8 +1611,11 @@ def test_every_page_names_the_team_and_the_data_date():
         top = [z for z in d.iter("zone") if z.get("type") != "layout-basic" and int(z.get("y")) == 0]
         assert "HealthSpring UM" in ["".join(r.text or "" for r in z.iter("run")) for z in top], d.get("name")
         assert sum(int(z.get("w")) for z in top) == 100000, d.get("name")
-        assert all(abs(int(z.get("h")) * height / 100000 - 56) <= 1 for z in top), d.get("name")
+        assert all(abs(int(z.get("h")) * height / 100000 - 104) <= 1 for z in top), d.get("name")
         assert [z.get("name") for z in top if z.get("name")] == [HEADER], d.get("name")
+        assert any("Utilization Management Care Management" in "".join(r.text or "" for r in z.iter("run")) for z in top), d.get("name")
+        rest = [round(int(z.get("y")) * height / 100000) for z in d.iter("zone") if z.get("type") != "layout-basic" and z not in top]
+        assert min(rest) == 104 and sorted(rest)[1] >= 130, d.get("name")
     assert not _filters(_sheet(HEADER)) and "[max:UNIVERSE_ODAG1_ETL_LOAD_DT_TM:qk]" in ET.tostring(_sheet(HEADER), encoding="unicode")
     for a in _root().find("actions"):
         assert HEADER in next(p.get("value") for p in a.iter("param") if p.get("name") == "exclude").split(","), a.get("caption")
@@ -1725,3 +1695,11 @@ def test_the_period_page_shows_daily_weekly_and_monthly_counts_side_by_side():
             assert view.find("natural-sort").get("direction") == "DESC"
         for w in ("Daily", "Weekly", "Monthly"):
             assert calcs[f"{w} {s}"].startswith("IFNULL("), (w, s)
+
+
+def test_the_dashboard_has_no_retention_and_the_comparison_query_has_no_substr():
+    for f in (TWB, DOCS / "BUILD_COMPLETE_WORKBOOK.md", DOCS / "BUILD_FROM_SCRATCH.md"):
+        assert "retention" not in f.read_text().lower(), f.name
+    assert not (SQL / "10_Retention.sql").exists()
+    assert not re.search(r"(?<!_)SUBSTR(ING)?\(", _sql("18_Run_type_comparison.sql"))
+    assert "POSITION(': ' IN run_stat.Stat_Nm) - 1" not in _sql("19_Figure_cases.sql")

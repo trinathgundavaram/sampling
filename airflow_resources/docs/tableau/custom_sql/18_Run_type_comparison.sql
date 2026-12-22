@@ -6,8 +6,8 @@ SELECT
     compared.Period_End_Dt AS RUN_TYPE_COMPARE_END_DT,
     CAST(CAST(CAST(compared.Period_Start_Dt AS FORMAT 'MM/DD/YYYY') AS CHAR(10)) || ' to ' || CAST(CAST(compared.Period_End_Dt AS FORMAT 'MM/DD/YYYY') AS CHAR(10)) AS VARCHAR(40)) AS RUN_TYPE_COMPARE_PERIOD,
     CAST(compared.Record_Key AS VARCHAR(250)) AS RUN_TYPE_COMPARE_RECORD_KEY,
-    CAST(SUBSTR(STRTOK(compared.Record_Key, '|', 1), 11) AS VARCHAR(100)) AS RUN_TYPE_COMPARE_AUTHZN_ID,
-    CAST(SUBSTR(STRTOK(compared.Record_Key, '|', 2), 18) AS VARCHAR(40)) AS RUN_TYPE_COMPARE_REVSN_NUM,
+    CAST(REGEXP_REPLACE(STRTOK(compared.Record_Key, '|', 1), '^[^=]*=', '', 1, 1, 'c') AS VARCHAR(100)) AS RUN_TYPE_COMPARE_AUTHZN_ID,
+    CAST(REGEXP_REPLACE(STRTOK(compared.Record_Key, '|', 2), '^[^=]*=', '', 1, 1, 'c') AS VARCHAR(40)) AS RUN_TYPE_COMPARE_REVSN_NUM,
     CAST(COALESCE(compared.Service_Area, 'Unknown') AS VARCHAR(30)) AS RUN_TYPE_COMPARE_SERVICE_AREA,
     CAST(COALESCE(compared.Earlier_Determination, 'Not in report') AS VARCHAR(30)) AS RUN_TYPE_COMPARE_EARLIER_DETERMINATION,
     CAST(COALESCE(compared.Later_Determination, 'Not in report') AS VARCHAR(30)) AS RUN_TYPE_COMPARE_LATER_DETERMINATION,
@@ -64,7 +64,7 @@ FROM (
                 MAX(batch_role.Earlier_Ind) AS Earlier_Ind,
                 MAX(batch_role.Later_Ind) AS Later_Ind,
                 MAX(batch_role.Inside_Ind) AS Inside_Ind,
-                SUBSTR(MAX(CASE WHEN batch_role.Earlier_Ind = 1 THEN batch_role.Seen_Txt || odag1_row.Determination END), 11) AS Earlier_Determination,
+                CAST(REGEXP_REPLACE(MAX(CASE WHEN batch_role.Earlier_Ind = 1 THEN batch_role.Seen_Txt || odag1_row.Determination END), '^[0-9]+-[0-9]+-[0-9][0-9]', '', 1, 1, 'c') AS VARCHAR(30)) AS Earlier_Determination,
                 MAX(CASE WHEN batch_role.Later_Ind = 1 THEN odag1_row.Determination END) AS Later_Determination,
                 MAX(odag1_row.Service_Area) AS Service_Area
             FROM (
@@ -247,7 +247,7 @@ FROM (
         FROM (
             SELECT
                 TRIM(gre_exception.run_key) AS Btch_ID,
-                CAST('AUTHZN_ID=' || REGEXP_REPLACE(TRIM(SUBSTR(REGEXP_SUBSTR(gre_exception.src_key_value, 'AUTHZN_ID *=[^|]*', 1, 1, 'i'), INDEX(REGEXP_SUBSTR(gre_exception.src_key_value, 'AUTHZN_ID *=[^|]*', 1, 1, 'i'), '=') + 1)), '[.]0*$', '', 1, 0, 'c') || '|AUTHZN_REVSN_NUM=' || REGEXP_REPLACE(TRIM(SUBSTR(REGEXP_SUBSTR(gre_exception.src_key_value, 'AUTHZN_REVSN_NUM *=[^|]*', 1, 1, 'i'), INDEX(REGEXP_SUBSTR(gre_exception.src_key_value, 'AUTHZN_REVSN_NUM *=[^|]*', 1, 1, 'i'), '=') + 1)), '[.]0*$', '', 1, 0, 'c') AS VARCHAR(250)) AS Record_Key,
+                CAST('AUTHZN_ID=' || REGEXP_REPLACE(TRIM(REGEXP_REPLACE(REGEXP_SUBSTR(gre_exception.src_key_value, 'AUTHZN_ID *=[^|]*', 1, 1, 'i'), '^[^=]*=', '', 1, 1, 'c')), '[.]0*$', '', 1, 0, 'c') || '|AUTHZN_REVSN_NUM=' || REGEXP_REPLACE(TRIM(REGEXP_REPLACE(REGEXP_SUBSTR(gre_exception.src_key_value, 'AUTHZN_REVSN_NUM *=[^|]*', 1, 1, 'i'), '^[^=]*=', '', 1, 1, 'c')), '[.]0*$', '', 1, 0, 'c') AS VARCHAR(250)) AS Record_Key,
                 CAST(gre_exception.rule_id AS INTEGER) AS Rule_ID,
                 gre_exception.rule_nm AS Rule_Nm,
                 gre_exception.element_name AS Element_Nm
@@ -355,7 +355,7 @@ FROM (
             MAX(batch_role.Earlier_Ind) AS Earlier_Ind,
             MAX(batch_role.Later_Ind) AS Later_Ind,
             MAX(batch_role.Inside_Ind) AS Inside_Ind,
-            SUBSTR(MAX(CASE WHEN batch_role.Earlier_Ind = 1 THEN batch_role.Seen_Txt || odag1_row.Determination END), 11) AS Earlier_Determination,
+            CAST(REGEXP_REPLACE(MAX(CASE WHEN batch_role.Earlier_Ind = 1 THEN batch_role.Seen_Txt || odag1_row.Determination END), '^[0-9]+-[0-9]+-[0-9][0-9]', '', 1, 1, 'c') AS VARCHAR(30)) AS Earlier_Determination,
             MAX(CASE WHEN batch_role.Later_Ind = 1 THEN odag1_row.Determination END) AS Later_Determination,
             MAX(odag1_row.Service_Area) AS Service_Area
         FROM (
