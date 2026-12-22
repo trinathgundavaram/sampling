@@ -143,24 +143,26 @@ LEFT JOIN (
     QUALIFY ROW_NUMBER() OVER (PARTITION BY rule_id ORDER BY act_ind DESC, seq_no DESC) = 1
 ) gre_rule
     ON gre_rule.rule_id = exception_row.rule_id
-WHERE exception_row.Run_Key IS NOT NULL
-    AND exception_row.Run_Key NOT IN (
+LEFT JOIN (
+    SELECT
+        batch_run_type.Rc_Btch_ID
+    FROM (
         SELECT
-            batch_run_type.Rc_Btch_ID
-        FROM (
-            SELECT
-                TRIM(Btch_ID) AS Rc_Btch_ID,
-                CAST(CASE UPPER(OTRANSLATE(Run_Ty, ' -_/&amp;.,()', '')) WHEN 'DAILY' THEN 'DLY' WHEN 'WEEKLY' THEN 'WKLY' WHEN 'MONTHLY' THEN 'MNTH' WHEN 'MONTH' THEN 'MNTH' WHEN 'MNTHLY' THEN 'MNTH' WHEN 'MNT' THEN 'MNTH' WHEN 'ADHOC' THEN 'ADH' ELSE UPPER(OTRANSLATE(Run_Ty, ' -_/&amp;.,()', '')) END AS VARCHAR(50)) AS Rc_Run_Ty,
-                MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
-            FROM HSLABBOSS.GOVT_RGLTRY_RequestControl
-            WHERE UPPER(OTRANSLATE(Project_Cd, ' -_/&amp;.,()', '')) = 'UMCM'
-                AND UPPER(OTRANSLATE(Table_Nm, ' -_/&amp;.,()', '')) = 'ODAG1'
-                AND TRIM(Btch_ID) IS NOT NULL
-            GROUP BY 1, 2
-        ) batch_run_type
-        QUALIFY batch_run_type.Rc_End_Dt NOT BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
-            AND ROW_NUMBER() OVER (PARTITION BY batch_run_type.Rc_Btch_ID ORDER BY CASE batch_run_type.Rc_Run_Ty WHEN 'DLY' THEN 1 WHEN 'WKLY' THEN 2 WHEN 'MNTH' THEN 3 ELSE 4 END, batch_run_type.Rc_Run_Ty) = 1
-    )</relation><relation connection="teradata.odag1" name="Exception reports" type="text">SELECT
+            TRIM(Btch_ID) AS Rc_Btch_ID,
+            CAST(CASE UPPER(OTRANSLATE(Run_Ty, ' -_/&amp;.,()', '')) WHEN 'DAILY' THEN 'DLY' WHEN 'WEEKLY' THEN 'WKLY' WHEN 'MONTHLY' THEN 'MNTH' WHEN 'MONTH' THEN 'MNTH' WHEN 'MNTHLY' THEN 'MNTH' WHEN 'MNT' THEN 'MNTH' WHEN 'ADHOC' THEN 'ADH' ELSE UPPER(OTRANSLATE(Run_Ty, ' -_/&amp;.,()', '')) END AS VARCHAR(50)) AS Rc_Run_Ty,
+            MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
+        FROM HSLABBOSS.GOVT_RGLTRY_RequestControl
+        WHERE UPPER(OTRANSLATE(Project_Cd, ' -_/&amp;.,()', '')) = 'UMCM'
+            AND UPPER(OTRANSLATE(Table_Nm, ' -_/&amp;.,()', '')) = 'ODAG1'
+            AND TRIM(Btch_ID) IS NOT NULL
+        GROUP BY 1, 2
+    ) batch_run_type
+    QUALIFY batch_run_type.Rc_End_Dt NOT BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
+        AND ROW_NUMBER() OVER (PARTITION BY batch_run_type.Rc_Btch_ID ORDER BY CASE batch_run_type.Rc_Run_Ty WHEN 'DLY' THEN 1 WHEN 'WKLY' THEN 2 WHEN 'MNTH' THEN 3 ELSE 4 END, batch_run_type.Rc_Run_Ty) = 1
+) older_report
+    ON older_report.Rc_Btch_ID = exception_row.Run_Key
+WHERE exception_row.Run_Key IS NOT NULL
+    AND older_report.Rc_Btch_ID IS NULL</relation><relation connection="teradata.odag1" name="Exception reports" type="text">SELECT
     CAST(report_period.Rc_Btch_ID AS VARCHAR(250)) AS GRE_EXCEPTION_REPORT_RUN_KEY,
     COALESCE(report_period.Rc_Run_Ty, 'No run type') AS GRE_EXCEPTION_RPT_RUN_TY,
     report_period.Rc_Start_Dt AS GRE_EXCEPTION_RPT_START_DT,
@@ -1204,24 +1206,26 @@ LEFT JOIN (
     QUALIFY ROW_NUMBER() OVER (PARTITION BY rule_id ORDER BY act_ind DESC, seq_no DESC) = 1
 ) gre_rule
     ON gre_rule.rule_id = exception_row.rule_id
-WHERE exception_row.Run_Key IS NOT NULL
-    AND exception_row.Run_Key NOT IN (
+LEFT JOIN (
+    SELECT
+        batch_run_type.Rc_Btch_ID
+    FROM (
         SELECT
-            batch_run_type.Rc_Btch_ID
-        FROM (
-            SELECT
-                TRIM(Btch_ID) AS Rc_Btch_ID,
-                CAST(CASE UPPER(OTRANSLATE(Run_Ty, ' -_/&amp;.,()', '')) WHEN 'DAILY' THEN 'DLY' WHEN 'WEEKLY' THEN 'WKLY' WHEN 'MONTHLY' THEN 'MNTH' WHEN 'MONTH' THEN 'MNTH' WHEN 'MNTHLY' THEN 'MNTH' WHEN 'MNT' THEN 'MNTH' WHEN 'ADHOC' THEN 'ADH' ELSE UPPER(OTRANSLATE(Run_Ty, ' -_/&amp;.,()', '')) END AS VARCHAR(50)) AS Rc_Run_Ty,
-                MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
-            FROM HSLABBOSS.GOVT_RGLTRY_RequestControl
-            WHERE UPPER(OTRANSLATE(Project_Cd, ' -_/&amp;.,()', '')) = 'UMCM'
-                AND UPPER(OTRANSLATE(Table_Nm, ' -_/&amp;.,()', '')) = 'ODAG1'
-                AND TRIM(Btch_ID) IS NOT NULL
-            GROUP BY 1, 2
-        ) batch_run_type
-        QUALIFY batch_run_type.Rc_End_Dt NOT BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
-            AND ROW_NUMBER() OVER (PARTITION BY batch_run_type.Rc_Btch_ID ORDER BY CASE batch_run_type.Rc_Run_Ty WHEN 'DLY' THEN 1 WHEN 'WKLY' THEN 2 WHEN 'MNTH' THEN 3 ELSE 4 END, batch_run_type.Rc_Run_Ty) = 1
-    )</relation><relation connection="teradata.odag1" name="Exception reports" type="text">SELECT
+            TRIM(Btch_ID) AS Rc_Btch_ID,
+            CAST(CASE UPPER(OTRANSLATE(Run_Ty, ' -_/&amp;.,()', '')) WHEN 'DAILY' THEN 'DLY' WHEN 'WEEKLY' THEN 'WKLY' WHEN 'MONTHLY' THEN 'MNTH' WHEN 'MONTH' THEN 'MNTH' WHEN 'MNTHLY' THEN 'MNTH' WHEN 'MNT' THEN 'MNTH' WHEN 'ADHOC' THEN 'ADH' ELSE UPPER(OTRANSLATE(Run_Ty, ' -_/&amp;.,()', '')) END AS VARCHAR(50)) AS Rc_Run_Ty,
+            MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
+        FROM HSLABBOSS.GOVT_RGLTRY_RequestControl
+        WHERE UPPER(OTRANSLATE(Project_Cd, ' -_/&amp;.,()', '')) = 'UMCM'
+            AND UPPER(OTRANSLATE(Table_Nm, ' -_/&amp;.,()', '')) = 'ODAG1'
+            AND TRIM(Btch_ID) IS NOT NULL
+        GROUP BY 1, 2
+    ) batch_run_type
+    QUALIFY batch_run_type.Rc_End_Dt NOT BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
+        AND ROW_NUMBER() OVER (PARTITION BY batch_run_type.Rc_Btch_ID ORDER BY CASE batch_run_type.Rc_Run_Ty WHEN 'DLY' THEN 1 WHEN 'WKLY' THEN 2 WHEN 'MNTH' THEN 3 ELSE 4 END, batch_run_type.Rc_Run_Ty) = 1
+) older_report
+    ON older_report.Rc_Btch_ID = exception_row.Run_Key
+WHERE exception_row.Run_Key IS NOT NULL
+    AND older_report.Rc_Btch_ID IS NULL</relation><relation connection="teradata.odag1" name="Exception reports" type="text">SELECT
     CAST(report_period.Rc_Btch_ID AS VARCHAR(250)) AS GRE_EXCEPTION_REPORT_RUN_KEY,
     COALESCE(report_period.Rc_Run_Ty, 'No run type') AS GRE_EXCEPTION_RPT_RUN_TY,
     report_period.Rc_Start_Dt AS GRE_EXCEPTION_RPT_START_DT,
@@ -2265,24 +2269,26 @@ LEFT JOIN (
     QUALIFY ROW_NUMBER() OVER (PARTITION BY rule_id ORDER BY act_ind DESC, seq_no DESC) = 1
 ) gre_rule
     ON gre_rule.rule_id = exception_row.rule_id
-WHERE exception_row.Run_Key IS NOT NULL
-    AND exception_row.Run_Key NOT IN (
+LEFT JOIN (
+    SELECT
+        batch_run_type.Rc_Btch_ID
+    FROM (
         SELECT
-            batch_run_type.Rc_Btch_ID
-        FROM (
-            SELECT
-                TRIM(Btch_ID) AS Rc_Btch_ID,
-                CAST(CASE UPPER(OTRANSLATE(Run_Ty, ' -_/&amp;.,()', '')) WHEN 'DAILY' THEN 'DLY' WHEN 'WEEKLY' THEN 'WKLY' WHEN 'MONTHLY' THEN 'MNTH' WHEN 'MONTH' THEN 'MNTH' WHEN 'MNTHLY' THEN 'MNTH' WHEN 'MNT' THEN 'MNTH' WHEN 'ADHOC' THEN 'ADH' ELSE UPPER(OTRANSLATE(Run_Ty, ' -_/&amp;.,()', '')) END AS VARCHAR(50)) AS Rc_Run_Ty,
-                MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
-            FROM HSLABBOSS.GOVT_RGLTRY_RequestControl
-            WHERE UPPER(OTRANSLATE(Project_Cd, ' -_/&amp;.,()', '')) = 'UMCM'
-                AND UPPER(OTRANSLATE(Table_Nm, ' -_/&amp;.,()', '')) = 'ODAG1'
-                AND TRIM(Btch_ID) IS NOT NULL
-            GROUP BY 1, 2
-        ) batch_run_type
-        QUALIFY batch_run_type.Rc_End_Dt NOT BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
-            AND ROW_NUMBER() OVER (PARTITION BY batch_run_type.Rc_Btch_ID ORDER BY CASE batch_run_type.Rc_Run_Ty WHEN 'DLY' THEN 1 WHEN 'WKLY' THEN 2 WHEN 'MNTH' THEN 3 ELSE 4 END, batch_run_type.Rc_Run_Ty) = 1
-    )</relation></properties></object><object caption="Exception reports" id="Exception reports_833AC02AF9015CDCA468A23CEEFF34A9"><properties context=""><relation connection="teradata.odag1" name="Exception reports" type="text">SELECT
+            TRIM(Btch_ID) AS Rc_Btch_ID,
+            CAST(CASE UPPER(OTRANSLATE(Run_Ty, ' -_/&amp;.,()', '')) WHEN 'DAILY' THEN 'DLY' WHEN 'WEEKLY' THEN 'WKLY' WHEN 'MONTHLY' THEN 'MNTH' WHEN 'MONTH' THEN 'MNTH' WHEN 'MNTHLY' THEN 'MNTH' WHEN 'MNT' THEN 'MNTH' WHEN 'ADHOC' THEN 'ADH' ELSE UPPER(OTRANSLATE(Run_Ty, ' -_/&amp;.,()', '')) END AS VARCHAR(50)) AS Rc_Run_Ty,
+            MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
+        FROM HSLABBOSS.GOVT_RGLTRY_RequestControl
+        WHERE UPPER(OTRANSLATE(Project_Cd, ' -_/&amp;.,()', '')) = 'UMCM'
+            AND UPPER(OTRANSLATE(Table_Nm, ' -_/&amp;.,()', '')) = 'ODAG1'
+            AND TRIM(Btch_ID) IS NOT NULL
+        GROUP BY 1, 2
+    ) batch_run_type
+    QUALIFY batch_run_type.Rc_End_Dt NOT BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
+        AND ROW_NUMBER() OVER (PARTITION BY batch_run_type.Rc_Btch_ID ORDER BY CASE batch_run_type.Rc_Run_Ty WHEN 'DLY' THEN 1 WHEN 'WKLY' THEN 2 WHEN 'MNTH' THEN 3 ELSE 4 END, batch_run_type.Rc_Run_Ty) = 1
+) older_report
+    ON older_report.Rc_Btch_ID = exception_row.Run_Key
+WHERE exception_row.Run_Key IS NOT NULL
+    AND older_report.Rc_Btch_ID IS NULL</relation></properties></object><object caption="Exception reports" id="Exception reports_833AC02AF9015CDCA468A23CEEFF34A9"><properties context=""><relation connection="teradata.odag1" name="Exception reports" type="text">SELECT
     CAST(report_period.Rc_Btch_ID AS VARCHAR(250)) AS GRE_EXCEPTION_REPORT_RUN_KEY,
     COALESCE(report_period.Rc_Run_Ty, 'No run type') AS GRE_EXCEPTION_RPT_RUN_TY,
     report_period.Rc_Start_Dt AS GRE_EXCEPTION_RPT_START_DT,

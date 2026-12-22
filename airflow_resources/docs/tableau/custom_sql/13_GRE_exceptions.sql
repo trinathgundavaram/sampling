@@ -42,21 +42,23 @@ LEFT JOIN (
     QUALIFY ROW_NUMBER() OVER (PARTITION BY rule_id ORDER BY act_ind DESC, seq_no DESC) = 1
 ) gre_rule
     ON gre_rule.rule_id = exception_row.rule_id
-WHERE exception_row.Run_Key IS NOT NULL
-    AND exception_row.Run_Key NOT IN (
+LEFT JOIN (
+    SELECT
+        batch_run_type.Rc_Btch_ID
+    FROM (
         SELECT
-            batch_run_type.Rc_Btch_ID
-        FROM (
-            SELECT
-                TRIM(Btch_ID) AS Rc_Btch_ID,
-                CAST(CASE UPPER(OTRANSLATE(Run_Ty, ' -_/&.,()', '')) WHEN 'DAILY' THEN 'DLY' WHEN 'WEEKLY' THEN 'WKLY' WHEN 'MONTHLY' THEN 'MNTH' WHEN 'MONTH' THEN 'MNTH' WHEN 'MNTHLY' THEN 'MNTH' WHEN 'MNT' THEN 'MNTH' WHEN 'ADHOC' THEN 'ADH' ELSE UPPER(OTRANSLATE(Run_Ty, ' -_/&.,()', '')) END AS VARCHAR(50)) AS Rc_Run_Ty,
-                MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
-            FROM HSLABBOSS.GOVT_RGLTRY_RequestControl
-            WHERE UPPER(OTRANSLATE(Project_Cd, ' -_/&.,()', '')) = 'UMCM'
-                AND UPPER(OTRANSLATE(Table_Nm, ' -_/&.,()', '')) = 'ODAG1'
-                AND TRIM(Btch_ID) IS NOT NULL
-            GROUP BY 1, 2
-        ) batch_run_type
-        QUALIFY batch_run_type.Rc_End_Dt NOT BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
-            AND ROW_NUMBER() OVER (PARTITION BY batch_run_type.Rc_Btch_ID ORDER BY CASE batch_run_type.Rc_Run_Ty WHEN 'DLY' THEN 1 WHEN 'WKLY' THEN 2 WHEN 'MNTH' THEN 3 ELSE 4 END, batch_run_type.Rc_Run_Ty) = 1
-    )
+            TRIM(Btch_ID) AS Rc_Btch_ID,
+            CAST(CASE UPPER(OTRANSLATE(Run_Ty, ' -_/&.,()', '')) WHEN 'DAILY' THEN 'DLY' WHEN 'WEEKLY' THEN 'WKLY' WHEN 'MONTHLY' THEN 'MNTH' WHEN 'MONTH' THEN 'MNTH' WHEN 'MNTHLY' THEN 'MNTH' WHEN 'MNT' THEN 'MNTH' WHEN 'ADHOC' THEN 'ADH' ELSE UPPER(OTRANSLATE(Run_Ty, ' -_/&.,()', '')) END AS VARCHAR(50)) AS Rc_Run_Ty,
+            MAX(Rpt_End_Dt_Key) AS Rc_End_Dt
+        FROM HSLABBOSS.GOVT_RGLTRY_RequestControl
+        WHERE UPPER(OTRANSLATE(Project_Cd, ' -_/&.,()', '')) = 'UMCM'
+            AND UPPER(OTRANSLATE(Table_Nm, ' -_/&.,()', '')) = 'ODAG1'
+            AND TRIM(Btch_ID) IS NOT NULL
+        GROUP BY 1, 2
+    ) batch_run_type
+    QUALIFY batch_run_type.Rc_End_Dt NOT BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
+        AND ROW_NUMBER() OVER (PARTITION BY batch_run_type.Rc_Btch_ID ORDER BY CASE batch_run_type.Rc_Run_Ty WHEN 'DLY' THEN 1 WHEN 'WKLY' THEN 2 WHEN 'MNTH' THEN 3 ELSE 4 END, batch_run_type.Rc_Run_Ty) = 1
+) older_report
+    ON older_report.Rc_Btch_ID = exception_row.Run_Key
+WHERE exception_row.Run_Key IS NOT NULL
+    AND older_report.Rc_Btch_ID IS NULL

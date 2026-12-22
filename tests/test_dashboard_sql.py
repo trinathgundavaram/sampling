@@ -1773,5 +1773,20 @@ def test_reports_and_sample_exceptions_are_tables_of_their_own_and_no_formula_mi
                         ("Calculation_043", "Exception reports"), ("Calculation_052", "Exception reports"), ("Calculation_040", "Exception reports"),
                         ("Calculation_081", "Sample exceptions"), ("Calculation_157", "Sample exceptions")):
         assert read(f"[{name}]", set()) == {table}, name
-    for f in ("13_GRE_exceptions.sql", "16_ODAG1_data.sql"):
-        assert re.search(r"NOT IN \( ?SELECT", _sql(f)) and "NOT BETWEEN ADD_MONTHS" in _sql(f), f
+    assert re.search(r"NOT IN \( ?SELECT", _sql("16_ODAG1_data.sql")) and "NOT BETWEEN ADD_MONTHS" in _sql("16_ODAG1_data.sql")
+    assert "older_report.Rc_Btch_ID IS NULL" in _sql("13_GRE_exceptions.sql") and "NOT BETWEEN ADD_MONTHS" in _sql("13_GRE_exceptions.sql")
+
+
+def test_no_ranking_sits_inside_an_in_or_exists_subquery():
+    found = 0
+    for f in SQL.glob("*.sql"):
+        text = _flat(f.read_text())
+        for m in re.finditer(r"\b(?:IN|EXISTS|ANY|ALL|SOME) ?\( ?SELECT\b", text):
+            start, depth = text.index("(", m.start()), 0
+            for end in range(start, len(text)):
+                depth += (text[end] == "(") - (text[end] == ")")
+                if depth == 0:
+                    break
+            found += 1
+            assert not re.search(r"\bOVER ?\(|\bQUALIFY\b", text[start:end]), f.name
+    assert found
