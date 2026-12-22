@@ -1,5 +1,5 @@
 SELECT
-    universe.BTCH_ID AS UNIVERSE_SAMPLE_BTCH_ID,
+    CAST(TRIM(universe.BTCH_ID) AS VARCHAR(250)) AS UNIVERSE_SAMPLE_BTCH_ID,
     universe.AUTHZN_ID AS UNIVERSE_SAMPLE_AUTHZN_ID,
     universe.SRC_DATA_KEY AS UNIVERSE_SAMPLE_SRC_DATA_KEY,
     universe.AUTHZN_REVSN_NUM AS UNIVERSE_SAMPLE_AUTHZN_REVSN_NUM,
@@ -115,6 +115,7 @@ FROM (
                         FROM HSLABBOSS.GOVT_RGLTRY_SamplingRun
                         WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
                             AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+                            AND CAST(Start_Dtts AS DATE) BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
                     )
             ) odag1_request_type
         ) universe_case

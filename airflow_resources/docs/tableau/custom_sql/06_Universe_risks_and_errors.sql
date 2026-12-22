@@ -1,5 +1,5 @@
 SELECT
-    CAST(universe_case.BTCH_ID AS VARCHAR(50)) AS UNIVERSE_SAMPLE_ISSUE_BTCH_ID,
+    CAST(TRIM(universe_case.BTCH_ID) AS VARCHAR(50)) AS UNIVERSE_SAMPLE_ISSUE_BTCH_ID,
     universe_case.AUTHZN_ID AS UNIVERSE_SAMPLE_ISSUE_AUTHZN_ID,
     universe_case.SRC_DATA_KEY AS UNIVERSE_SAMPLE_ISSUE_SRC_DATA_KEY,
     CAST(universe_case.Case_Key AS VARCHAR(1000)) AS UNIVERSE_SAMPLE_ISSUE_CASE_KEY,
@@ -73,13 +73,14 @@ FROM (
                 FROM HSLABBOSS.GOVT_RGLTRY_SamplingRun
                 WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
                     AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+                    AND CAST(Start_Dtts AS DATE) BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
             )
     ) odag1_request_type
 ) universe_case
 WHERE universe_case.Determination IN ('Missing', 'Other')
 UNION ALL
 SELECT
-    CAST(universe_case.BTCH_ID AS VARCHAR(50)) AS DQ_BTCH_ID,
+    CAST(TRIM(universe_case.BTCH_ID) AS VARCHAR(50)) AS DQ_BTCH_ID,
     universe_case.AUTHZN_ID AS DQ_AUTHZN_ID,
     universe_case.SRC_DATA_KEY AS DQ_SRC_DATA_KEY,
     CAST(universe_case.Case_Key AS VARCHAR(1000)) AS DQ_Case_Key,
@@ -153,13 +154,14 @@ FROM (
                 FROM HSLABBOSS.GOVT_RGLTRY_SamplingRun
                 WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
                     AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+                    AND CAST(Start_Dtts AS DATE) BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
             )
     ) odag1_request_type
 ) universe_case
 WHERE universe_case.Functional_Area = 'OTHER'
 UNION ALL
 SELECT
-    CAST(universe_case.BTCH_ID AS VARCHAR(50)) AS DQ_BTCH_ID,
+    CAST(TRIM(universe_case.BTCH_ID) AS VARCHAR(50)) AS DQ_BTCH_ID,
     universe_case.AUTHZN_ID AS DQ_AUTHZN_ID,
     universe_case.SRC_DATA_KEY AS DQ_SRC_DATA_KEY,
     CAST(universe_case.Case_Key AS VARCHAR(1000)) AS DQ_Case_Key,
@@ -233,13 +235,14 @@ FROM (
                 FROM HSLABBOSS.GOVT_RGLTRY_SamplingRun
                 WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
                     AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+                    AND CAST(Start_Dtts AS DATE) BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
             )
     ) odag1_request_type
 ) universe_case
 WHERE universe_case.CPT_List IS NULL
 UNION ALL
 SELECT
-    CAST(universe_case.BTCH_ID AS VARCHAR(50)) AS DQ_BTCH_ID,
+    CAST(TRIM(universe_case.BTCH_ID) AS VARCHAR(50)) AS DQ_BTCH_ID,
     universe_case.AUTHZN_ID AS DQ_AUTHZN_ID,
     universe_case.SRC_DATA_KEY AS DQ_SRC_DATA_KEY,
     CAST(universe_case.Case_Key AS VARCHAR(1000)) AS DQ_Case_Key,
@@ -313,13 +316,14 @@ FROM (
                 FROM HSLABBOSS.GOVT_RGLTRY_SamplingRun
                 WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
                     AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+                    AND CAST(Start_Dtts AS DATE) BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
             )
     ) odag1_request_type
 ) universe_case
 WHERE universe_case.Network = 'Unknown'
 UNION ALL
 SELECT
-    CAST(universe_case.BTCH_ID AS VARCHAR(50)) AS DQ_BTCH_ID,
+    CAST(TRIM(universe_case.BTCH_ID) AS VARCHAR(50)) AS DQ_BTCH_ID,
     universe_case.AUTHZN_ID AS DQ_AUTHZN_ID,
     universe_case.SRC_DATA_KEY AS DQ_SRC_DATA_KEY,
     CAST(universe_case.Case_Key AS VARCHAR(1000)) AS DQ_Case_Key,
@@ -393,13 +397,14 @@ FROM (
                 FROM HSLABBOSS.GOVT_RGLTRY_SamplingRun
                 WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
                     AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+                    AND CAST(Start_Dtts AS DATE) BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
             )
     ) odag1_request_type
 ) universe_case
 WHERE universe_case.Processing = 'Unknown'
 UNION ALL
 SELECT
-    CAST(universe_case.BTCH_ID AS VARCHAR(50)) AS DQ_BTCH_ID,
+    CAST(TRIM(universe_case.BTCH_ID) AS VARCHAR(50)) AS DQ_BTCH_ID,
     universe_case.AUTHZN_ID AS DQ_AUTHZN_ID,
     universe_case.SRC_DATA_KEY AS DQ_SRC_DATA_KEY,
     CAST(universe_case.Case_Key AS VARCHAR(1000)) AS DQ_Case_Key,
@@ -473,13 +478,14 @@ FROM (
                 FROM HSLABBOSS.GOVT_RGLTRY_SamplingRun
                 WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
                     AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+                    AND CAST(Start_Dtts AS DATE) BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
             )
     ) odag1_request_type
 ) universe_case
 WHERE universe_case.Request_Dt IS NULL
 UNION ALL
 SELECT
-    CAST(universe_case.BTCH_ID AS VARCHAR(50)) AS DQ_BTCH_ID,
+    CAST(TRIM(universe_case.BTCH_ID) AS VARCHAR(50)) AS DQ_BTCH_ID,
     universe_case.AUTHZN_ID AS DQ_AUTHZN_ID,
     universe_case.SRC_DATA_KEY AS DQ_SRC_DATA_KEY,
     CAST(universe_case.Case_Key AS VARCHAR(1000)) AS DQ_Case_Key,
@@ -553,6 +559,7 @@ FROM (
                 FROM HSLABBOSS.GOVT_RGLTRY_SamplingRun
                 WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
                     AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+                    AND CAST(Start_Dtts AS DATE) BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
             )
     ) odag1_request_type
 ) universe_case
@@ -560,7 +567,7 @@ WHERE universe_case.Determination_Dt IS NULL
     AND NOT (universe_case.Determination = 'Missing')
 UNION ALL
 SELECT
-    CAST(universe_case.BTCH_ID AS VARCHAR(50)) AS DQ_BTCH_ID,
+    CAST(TRIM(universe_case.BTCH_ID) AS VARCHAR(50)) AS DQ_BTCH_ID,
     universe_case.AUTHZN_ID AS DQ_AUTHZN_ID,
     universe_case.SRC_DATA_KEY AS DQ_SRC_DATA_KEY,
     CAST(universe_case.Case_Key AS VARCHAR(1000)) AS DQ_Case_Key,
@@ -634,13 +641,14 @@ FROM (
                 FROM HSLABBOSS.GOVT_RGLTRY_SamplingRun
                 WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
                     AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+                    AND CAST(Start_Dtts AS DATE) BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
             )
     ) odag1_request_type
 ) universe_case
 WHERE SIGN(universe_case.Determination_Dt - universe_case.Request_Dt) = -1
 UNION ALL
 SELECT
-    CAST(universe_case.BTCH_ID AS VARCHAR(50)) AS DQ_BTCH_ID,
+    CAST(TRIM(universe_case.BTCH_ID) AS VARCHAR(50)) AS DQ_BTCH_ID,
     universe_case.AUTHZN_ID AS DQ_AUTHZN_ID,
     universe_case.SRC_DATA_KEY AS DQ_SRC_DATA_KEY,
     CAST(universe_case.Case_Key AS VARCHAR(1000)) AS DQ_Case_Key,
@@ -714,6 +722,7 @@ FROM (
                 FROM HSLABBOSS.GOVT_RGLTRY_SamplingRun
                 WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
                     AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+                    AND CAST(Start_Dtts AS DATE) BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
             )
     ) odag1_request_type
 ) universe_case
@@ -721,7 +730,7 @@ WHERE universe_case.Determination = 'Denied'
     AND COALESCE(TRIM(universe_case.REQ_DENY_FOR_LACK_OF_MED_NECTY_IND), '') = ''
 UNION ALL
 SELECT
-    CAST(universe_case.BTCH_ID AS VARCHAR(50)) AS DQ_BTCH_ID,
+    CAST(TRIM(universe_case.BTCH_ID) AS VARCHAR(50)) AS DQ_BTCH_ID,
     universe_case.AUTHZN_ID AS DQ_AUTHZN_ID,
     universe_case.SRC_DATA_KEY AS DQ_SRC_DATA_KEY,
     CAST(universe_case.Case_Key AS VARCHAR(1000)) AS DQ_Case_Key,
@@ -795,6 +804,7 @@ FROM (
                 FROM HSLABBOSS.GOVT_RGLTRY_SamplingRun
                 WHERE UPPER(REGEXP_REPLACE(Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
                     AND UPPER(REGEXP_REPLACE(Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+                    AND CAST(Start_Dtts AS DATE) BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
             )
     ) odag1_request_type
 ) universe_case

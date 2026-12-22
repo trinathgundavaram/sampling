@@ -1,5 +1,5 @@
 SELECT
-    CAST(sample_selection.Run_Key AS VARCHAR(250)) AS SAMPLE_SELECTION_RUN_KEY,
+    CAST(TRIM(sample_selection.Run_Key) AS VARCHAR(250)) AS SAMPLE_SELECTION_RUN_KEY,
     CAST(sample_selection.Case_Key AS VARCHAR(1000)) AS SAMPLE_SELECTION_CASE_KEY,
     CAST(sample_selection.Smpl_Run_ID AS VARCHAR(250)) AS SAMPLE_SELECTION_SMPL_RUN_ID,
     sample_selection.Exclusion_Rsn_Txt AS SAMPLE_SELECTION_EXCLUSION_RSN_TXT,
@@ -24,3 +24,9 @@ FROM HSLABBOSS.GOVT_RGLTRY_SampleSelection sample_selection
 WHERE UPPER(REGEXP_REPLACE(sample_selection.Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
     AND UPPER(REGEXP_REPLACE(sample_selection.Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
     AND sample_selection.Curr_Ind = 1
+    AND sample_selection.Smpl_Run_ID IN (
+        SELECT
+            Smpl_Run_ID
+        FROM HSLABBOSS.GOVT_RGLTRY_SamplingRun
+        WHERE CAST(Start_Dtts AS DATE) BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
+    )

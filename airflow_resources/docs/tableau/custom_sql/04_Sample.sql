@@ -1,6 +1,6 @@
 SELECT
     sample_rows.Smp_SRC_DATA_KEY AS SAMPLE_SRC_DATA_KEY,
-    sample_rows.SMPL_RUN_KEY AS SAMPLE_SMPL_RUN_KEY,
+    CAST(TRIM(sample_rows.SMPL_RUN_KEY) AS VARCHAR(250)) AS SAMPLE_SMPL_RUN_KEY,
     sample_rows.SMPL_ORDER_NBR AS SAMPLE_SMPL_ORDER_NBR,
     sample_rows.SMPL_STRATUM_PATH AS SAMPLE_SMPL_STRATUM_PATH,
     CAST(sample_rows.Smp_Case_Key AS VARCHAR(1000)) AS SAMPLE_CASE_KEY,
@@ -250,5 +250,6 @@ FROM (
         ) case_exception
             ON case_exception.Exc_Run_Key = TRIM(sample_flags.SMPL_RUN_KEY)
             AND case_exception.Exc_Record_Key = 'AUTHZN_ID=' || REGEXP_REPLACE(TRIM(CAST(sample_flags.AUTHZN_ID AS VARCHAR(100))), '[.]0*$', '', 1, 0, 'c') || '|AUTHZN_REVSN_NUM=' || REGEXP_REPLACE(TRIM(CAST(sample_flags.AUTHZN_REVSN_NUM AS VARCHAR(100))), '[.]0*$', '', 1, 0, 'c')
+        WHERE COALESCE(report_period.Rc_End_Dt, CAST(sampling_run.Start_Dtts AS DATE)) BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
     ) sample_with_run
 ) sample_rows

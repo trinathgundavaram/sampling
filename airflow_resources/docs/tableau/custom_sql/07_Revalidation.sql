@@ -1,6 +1,6 @@
 SELECT
     CAST(revalidations.Reval_Smpl_Run_ID AS VARCHAR(250)) AS SAMPLING_REVALIDATION_SMPL_RUN_ID,
-    revalidations.Reval_Run_Key AS SAMPLING_REVALIDATION_RUN_KEY,
+    CAST(TRIM(revalidations.Reval_Run_Key) AS VARCHAR(250)) AS SAMPLING_REVALIDATION_RUN_KEY,
     revalidations.Reval_Dtts AS SAMPLING_REVALIDATION_DTTS,
     CAST(UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(revalidations.Reval_Stat, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS VARCHAR(100)) AS SAMPLING_REVALIDATION_STAT,
     revalidations.Orig_Selected_Cnt AS SAMPLING_REVALIDATION_ORIG_SELECTED_CNT,
@@ -58,6 +58,7 @@ FROM (
         FROM HSLABBOSS.GOVT_RGLTRY_SamplingRevalidation revalidation
         WHERE UPPER(REGEXP_REPLACE(revalidation.Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
             AND UPPER(REGEXP_REPLACE(revalidation.Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+            AND CAST(revalidation.Reval_Dtts AS DATE) BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
         UNION ALL
         SELECT
             CAST(NULL AS VARCHAR(250)) AS Reval_ID,

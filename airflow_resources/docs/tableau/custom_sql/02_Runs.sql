@@ -1,7 +1,7 @@
 SELECT
     CAST(runs.Runs_Smpl_Run_ID AS VARCHAR(250)) AS SAMPLING_RUN_SMPL_RUN_ID,
     CAST(REGEXP_REPLACE(OREPLACE(OREPLACE(OREPLACE(UPPER(REGEXP_REPLACE(runs.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')), 'DAI', 'D'), 'WEE', 'W'), 'ADHOC', 'ADH'), '^(MONTHLY|MONTH|MNTHLY|MNT)$', 'MNTH', 1, 0, 'c') AS VARCHAR(50)) AS SAMPLING_RUN_TY,
-    runs.Run_Key AS SAMPLING_RUN_KEY,
+    CAST(TRIM(runs.Run_Key) AS VARCHAR(250)) AS SAMPLING_RUN_KEY,
     runs.As_Of_Dt_Key AS SAMPLING_RUN_AS_OF_DT_KEY,
     CAST(UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(runs.Run_Stat, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS VARCHAR(100)) AS SAMPLING_RUN_STAT,
     runs.Curr_Ind AS SAMPLING_RUN_CURR_IND,
@@ -115,5 +115,6 @@ FROM (
             AND report_period.Rc_Run_Ty = REGEXP_REPLACE(OREPLACE(OREPLACE(OREPLACE(UPPER(REGEXP_REPLACE(sampling_run.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')), 'DAI', 'D'), 'WEE', 'W'), 'ADHOC', 'ADH'), '^(MONTHLY|MONTH|MNTHLY|MNT)$', 'MNTH', 1, 0, 'c')
         WHERE UPPER(REGEXP_REPLACE(sampling_run.Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
             AND UPPER(REGEXP_REPLACE(sampling_run.Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+            AND COALESCE(report_period.Rc_End_Dt, CAST(sampling_run.Start_Dtts AS DATE)) BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
     ) run_with_period
 ) runs

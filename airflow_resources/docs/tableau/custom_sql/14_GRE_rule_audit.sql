@@ -1,7 +1,7 @@
 SELECT
     gre_audit.run_id AS GRE_RUN_ID,
     gre_audit.rule_group AS GRE_RUN_RULE_GROUP,
-    gre_audit.run_key AS GRE_RUN_KEY,
+    CAST(TRIM(gre_audit.run_key) AS VARCHAR(250)) AS GRE_RUN_KEY,
     CAST(SUBSTR(gre_audit.run_params, 1, 2000) AS VARCHAR(2000)) AS GRE_RUN_PARAMS,
     gre_audit.started_at AS GRE_RUN_STARTED_DTTS,
     CAST(UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(gre_audit.status, ' *- *', ' - ', 1, 0, 'c'), ' +', ' ', 1, 0, 'c'))) AS VARCHAR(100)) AS GRE_RUN_STATUS,
@@ -39,3 +39,4 @@ LEFT JOIN (
 ) report_period
     ON report_period.Rc_Btch_ID = TRIM(gre_audit.run_key)
 WHERE UPPER(REGEXP_REPLACE(gre_audit.rule_group, '[^A-Za-z0-9]', '', 1, 0, 'c')) LIKE 'UMCM1%'
+    AND COALESCE(report_period.Rc_End_Dt, CAST(gre_audit.started_at AS DATE)) BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'

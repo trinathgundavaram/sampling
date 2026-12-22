@@ -1,6 +1,6 @@
 SELECT
     CAST(REGEXP_REPLACE(OREPLACE(OREPLACE(OREPLACE(UPPER(REGEXP_REPLACE(batches.Batch_Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')), 'DAI', 'D'), 'WEE', 'W'), 'ADHOC', 'ADH'), '^(MONTHLY|MONTH|MNTHLY|MNT)$', 'MNTH', 1, 0, 'c') AS VARCHAR(50)) AS REQUEST_BATCH_RUN_TY,
-    batches.Batch_Btch_ID AS REQUEST_BATCH_BTCH_ID,
+    CAST(TRIM(batches.Batch_Btch_ID) AS VARCHAR(250)) AS REQUEST_BATCH_BTCH_ID,
     batches.Source_Cnt AS REQUEST_BATCH_SOURCE_CNT,
     batches.Closed_Source_Cnt AS REQUEST_BATCH_CLOSED_SOURCE_CNT,
     batches.Batch_Status AS REQUEST_BATCH_STATUS,
@@ -91,5 +91,6 @@ FROM (
         ) report_period
             ON report_period.Rc_Btch_ID = TRIM(COALESCE(request_control.Btch_ID, sampling_run.Run_Key))
             AND report_period.Rc_Run_Ty = COALESCE(request_control.Run_Ty, sampling_run.Run_Ty)
+        WHERE COALESCE(report_period.Rc_End_Dt, CURRENT_DATE) BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
     ) batch_status
 ) batches

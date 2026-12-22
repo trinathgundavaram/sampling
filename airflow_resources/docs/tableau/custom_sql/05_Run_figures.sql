@@ -1,6 +1,6 @@
 SELECT
     CAST(run_figures.Stat_Smpl_Run_ID AS VARCHAR(250)) AS SAMPLING_RUN_FIGURE_SMPL_RUN_ID,
-    run_figures.Stat_Run_Key AS SAMPLING_RUN_FIGURE_RUN_KEY,
+    CAST(TRIM(run_figures.Stat_Run_Key) AS VARCHAR(250)) AS SAMPLING_RUN_FIGURE_RUN_KEY,
     run_figures.Stat_Nm AS SAMPLING_RUN_FIGURE_NM,
     CAST(run_figures.Stat_Rule_ID AS INTEGER) AS SAMPLING_RUN_FIGURE_RULE_ID,
     run_figures.Stat_Candidate_Cnt AS SAMPLING_RUN_FIGURE_CANDIDATE_CNT,
@@ -11,6 +11,9 @@ SELECT
     run_figures.Replaced_Cnt AS SAMPLING_RUN_FIGURE_REPLACED_CNT,
     run_figures.Stat_Case_Cnt AS SAMPLING_RUN_FIGURE_CASE_CNT,
     run_figures.Stat_Txt AS SAMPLING_RUN_FIGURE_TXT,
+    run_figures.Stat_Label AS SAMPLING_RUN_FIGURE_LABEL,
+    run_figures.Stat_Area AS SAMPLING_RUN_FIGURE_AREA,
+    run_figures.Stat_Seq AS SAMPLING_RUN_FIGURE_STAT_SEQ_NBR,
     run_figures.Run_Curr_Ind AS SAMPLING_RUN_FIGURE_RUN_CURR_IND,
     run_figures.Stat_Sampling_Fraction AS SAMPLING_RUN_FIGURE_SAMPLING_FRACTION,
     run_figures.Stat_Kind AS SAMPLING_RUN_FIGURE_KIND,
@@ -34,6 +37,9 @@ FROM (
         figure_with_period.Replaced_Cnt,
         figure_with_period.Case_Cnt AS Stat_Case_Cnt,
         figure_with_period.Stat_Txt,
+        figure_with_period.Stat_Label,
+        figure_with_period.Stat_Area,
+        figure_with_period.Stat_Seq,
         figure_with_period.Run_Curr_Ind,
         figure_with_period.Sampling_Fraction AS Stat_Sampling_Fraction,
         figure_with_period.Stat_Kind,
@@ -60,6 +66,24 @@ FROM (
             run_stat.Replaced_Cnt,
             run_stat.Case_Cnt,
             run_stat.Stat_Txt,
+            CAST(CASE
+                WHEN UPPER(REGEXP_REPLACE(run_stat.Stat_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) IN ('CAP', 'EXCLUSION') THEN COALESCE(NULLIF(TRIM(rule_text.Rule_Desc), ''), run_stat.Stat_Nm)
+                WHEN UPPER(REGEXP_REPLACE(run_stat.Stat_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'NOTPICKED' THEN CASE
+                    WHEN UPPER(REGEXP_REPLACE(run_stat.Stat_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) LIKE 'CAP%' THEN 'Over a cap'
+                    WHEN UPPER(REGEXP_REPLACE(run_stat.Stat_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'BUCKETFULL' THEN 'Area already had enough cases'
+                    WHEN UPPER(REGEXP_REPLACE(run_stat.Stat_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'BUCKETATITSMOST' THEN 'Area at its maximum'
+                    WHEN UPPER(REGEXP_REPLACE(run_stat.Stat_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'BUCKETNOTSAMPLED' THEN 'Area not sampled'
+                    WHEN UPPER(REGEXP_REPLACE(run_stat.Stat_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'SAMPLEFULL' THEN 'Sample already full'
+                    WHEN UPPER(REGEXP_REPLACE(run_stat.Stat_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'DIVERSITYCAP' THEN 'Too many similar cases'
+                    ELSE run_stat.Stat_Nm
+                END
+                ELSE OREPLACE(run_stat.Stat_Nm, '/', ' / ')
+            END AS VARCHAR(1000)) AS Stat_Label,
+            CAST(CASE
+                WHEN UPPER(REGEXP_REPLACE(run_stat.Stat_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'CAP' AND POSITION(': ' IN run_stat.Stat_Nm) = 0 THEN 'Whole sample'
+                WHEN UPPER(REGEXP_REPLACE(run_stat.Stat_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'CAP' THEN OREPLACE(TRIM(SUBSTR(run_stat.Stat_Nm, POSITION(': ' IN run_stat.Stat_Nm) + 2)), '/', ' / ')
+            END AS VARCHAR(1000)) AS Stat_Area,
+            CAST(run_stat.Stat_Seq_Nbr AS INTEGER) AS Stat_Seq,
             sampling_run.Curr_Ind AS Run_Curr_Ind,
             sampling_run.Run_Stat AS Run_Stat,
             CASE
@@ -80,6 +104,14 @@ FROM (
             AND sampling_run.Curr_Ind = 1
         LEFT JOIN (
             SELECT
+                Rule_ID AS Rule_ID,
+                MAX(Rule_Desc) AS Rule_Desc
+            FROM HSLABBOSS.GOVT_RGLTRY_SamplingRule
+            GROUP BY 1
+        ) rule_text
+            ON rule_text.Rule_ID = run_stat.Rule_ID
+        LEFT JOIN (
+            SELECT
                 TRIM(Btch_ID) AS Rc_Btch_ID,
                 CAST(REGEXP_REPLACE(OREPLACE(OREPLACE(OREPLACE(UPPER(REGEXP_REPLACE(Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')), 'DAI', 'D'), 'WEE', 'W'), 'ADHOC', 'ADH'), '^(MONTHLY|MONTH|MNTHLY|MNT)$', 'MNTH', 1, 0, 'c') AS VARCHAR(50)) AS Rc_Run_Ty,
                 MIN(Rpt_Start_Dt_Key) AS Rc_Start_Dt,
@@ -93,5 +125,6 @@ FROM (
             AND report_period.Rc_Run_Ty = REGEXP_REPLACE(OREPLACE(OREPLACE(OREPLACE(UPPER(REGEXP_REPLACE(run_stat.Run_Ty, '[^A-Za-z0-9]', '', 1, 0, 'c')), 'DAI', 'D'), 'WEE', 'W'), 'ADHOC', 'ADH'), '^(MONTHLY|MONTH|MNTHLY|MNT)$', 'MNTH', 1, 0, 'c')
         WHERE UPPER(REGEXP_REPLACE(run_stat.Project_Cd, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'UMCM'
             AND UPPER(REGEXP_REPLACE(run_stat.Table_Nm, '[^A-Za-z0-9]', '', 1, 0, 'c')) = 'ODAG1'
+            AND COALESCE(report_period.Rc_End_Dt, CAST(sampling_run.Start_Dtts AS DATE)) BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
     ) figure_with_period
 ) run_figures

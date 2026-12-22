@@ -5,7 +5,7 @@ SELECT
     gre_rule.dgr_nbr AS GRE_RESULT_DGR_NBR,
     CAST(UPPER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(gre_rule.severity, '[[:space:]]*-[[:space:]]*', ' - ', 1, 0, 'c'), '[[:space:]]*,[[:space:]]*', ', ', 1, 0, 'c'), '[[:space:]]+', ' ', 1, 0, 'c'))) AS VARCHAR(500)) AS GRE_RESULT_SEVERITY,
     gre_rule.business_rule AS GRE_RESULT_BUSINESS_RULE,
-    gre_result.run_key AS GRE_RESULT_RUN_KEY,
+    CAST(TRIM(gre_result.run_key) AS VARCHAR(250)) AS GRE_RESULT_RUN_KEY,
     gre_result.total_records AS GRE_RESULT_TOTAL_RECORDS,
     gre_result.failed_records AS GRE_RESULT_FAILED_RECORDS,
     gre_result.failure_pct AS GRE_RESULT_FAILURE_PCT,
@@ -63,3 +63,4 @@ LEFT JOIN (
     ON report_period.Rc_Btch_ID = TRIM(gre_result.run_key)
 WHERE gre_result.active_ind = 'Y'
     AND UPPER(REGEXP_REPLACE(gre_result.rule_group, '[^A-Za-z0-9]', '', 1, 0, 'c')) LIKE 'UMCM1%'
+    AND COALESCE(report_period.Rc_End_Dt, CAST(gre_run.Run_Started_Dtts AS DATE), CURRENT_DATE) BETWEEN ADD_MONTHS(CURRENT_DATE - (EXTRACT(DAY FROM CURRENT_DATE) - 1), -13) AND DATE '9999-12-31'
